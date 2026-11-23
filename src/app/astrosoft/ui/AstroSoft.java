@@ -1742,6 +1742,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 	}
 
 
+	public boolean hasMyMuhurtaView() {
+		return myMuhurtaView != null;
+	}
+
 	public app.astrosoft.ui.view.MyMuhurtaView getMyMuhurtaView() {
 		if (myMuhurtaView == null) {
 			myMuhurtaView = new app.astrosoft.ui.view.MyMuhurtaView(new Point(30, 20), h);

@@ -147,6 +147,26 @@ public class PrintDialog extends AstrosoftDialog {
 		setVisible(true);
 	}
 
+	@Override
+	public void setVisible(boolean visible) {
+		if (visible && (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended"))) {
+			return;
+		}
+		super.setVisible(visible);
+	}
+
+	public AstrosoftExporter.Type getSelectedPrintType() {
+		return (AstrosoftExporter.Type) printTypes.getSelectedItem();
+	}
+
+	public boolean isPanchangOptionsEnabled() {
+		return arrow.isEnabled();
+	}
+
+	public String getOutputFilePath() {
+		return outputFileChooser != null ? outputFileChooser.getFilePath() : null;
+	}
+
 	private void addComponents() {
 		//dlgPanel.setLayout(new SpringLayout());
 		
@@ -162,7 +182,8 @@ public class PrintDialog extends AstrosoftDialog {
 	    updatePrintButtonState();
 	    
 	    //Allow user to directly open if previous printed file already exists.
-	    if (new File(outputFileChooser.getFilePath()).exists()){
+	    String initialPath = outputFileChooser.getFilePath();
+	    if (initialPath != null && new File(initialPath).exists()){
 	    	printCompleted();
 	    }
 	}
@@ -352,7 +373,7 @@ public class PrintDialog extends AstrosoftDialog {
 
 			public void itemStateChanged(ItemEvent e) {
 				
-				if (((app.astrosoft.export.AstrosoftExporter.Type)printTypes.getSelectedItem()).equals(AstrosoftExporter.Type.Panchang)){
+				if (AstrosoftExporter.Type.Panchang.equals(printTypes.getSelectedItem())){
 					arrow.setEnabled(true);
 				}else{
 					arrow.setEnabled(false);
@@ -362,7 +383,7 @@ public class PrintDialog extends AstrosoftDialog {
 					String outputFile = getDefaultFile();
 					outputFileChooser.setFilePath(outputFile);
 					
-					if(new File(outputFile).exists()){
+					if(outputFile != null && new File(outputFile).exists()){
 						printCompleted();
 					}else{
 						refresh();
@@ -372,7 +393,7 @@ public class PrintDialog extends AstrosoftDialog {
 			
 		});
 		
-		if (parent.getCurrentView() == View.MY_MUHURTA_VIEW || parent.getMyMuhurtaView() != null) {
+		if (parent.getCurrentView() == View.MY_MUHURTA_VIEW || parent.hasMyMuhurtaView()) {
 			printTypes.addItem(AstrosoftExporter.Type.Muhurta);
 		}
 		
@@ -390,12 +411,20 @@ public class PrintDialog extends AstrosoftDialog {
 		
 		printTypes.addItem(AstrosoftExporter.Type.Panchang);
 
-		if (parent.getCurrentView() == View.MY_MUHURTA_VIEW) {
+		View currentView = parent.getCurrentView();
+		if (currentView == View.MY_MUHURTA_VIEW) {
 			printTypes.setSelectedItem(AstrosoftExporter.Type.Muhurta);
-		} else if (parent.getCurrentView() == View.MARRIAGE_MATCH_VIEW) {
-			printTypes.setSelectedItem(AstrosoftExporter.Type.MarriageMatch);
-		} else if (parent.getCurrentView() == View.COMPATIBILITY_VIEW) {
-			printTypes.setSelectedItem(AstrosoftExporter.Type.Compatibility);
+		} else if ((currentView == View.MARRIAGE_MATCH_VIEW || currentView == View.COMPATIBILITY_VIEW)
+				&& parent.getCompatibility() != null) {
+			printTypes.setSelectedItem(parent.getCompatibility().hasHoroscope()
+					? AstrosoftExporter.Type.MarriageMatch
+					: AstrosoftExporter.Type.Compatibility);
+		} else if (currentView == View.PANCHANG_VIEW) {
+			printTypes.setSelectedItem(AstrosoftExporter.Type.Panchang);
+		} else if (parent.getHoroscope() != null) {
+			printTypes.setSelectedItem(AstrosoftExporter.Type.Horosocope);
+		} else {
+			printTypes.setSelectedItem(AstrosoftExporter.Type.Panchang);
 		}
 		
 		arrow.addActionListener(new ActionListener(){
