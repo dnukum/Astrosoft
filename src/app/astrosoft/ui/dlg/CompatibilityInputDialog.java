@@ -74,7 +74,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		this.isMarriageMatch = isMarriageMatch;
 		initComponents();
 		addComponents();
-		if (autoShow) {
+		if (autoShow && !java.awt.GraphicsEnvironment.isHeadless() && !Boolean.getBoolean("astrosoft.test.unattended")) {
 			setVisible(true);
 		}
 	}

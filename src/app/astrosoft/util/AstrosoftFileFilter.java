@@ -77,5 +77,27 @@ public class AstrosoftFileFilter extends FileFilter {
 		return extension;
 	}
 
+    /** Returns all extensions accepted by this filter (or {"*"} for all files). */
+    public String[] getExtensions() {
+		return (extensions != null) ? extensions.clone() : new String[] { extension };
+	}
+
+    /** Returns true if fileName ends with one of this filter's extensions (case-insensitive). */
+    public boolean matchesExtension(String fileName) {
+		if (fileName == null || "*".equals(extension)) {
+			return false;
+		}
+		String lower = fileName.toLowerCase();
+		if (extensions != null) {
+			for (String ext : extensions) {
+				if (ext != null && lower.endsWith(ext.toLowerCase())) {
+					return true;
+				}
+			}
+			return false;
+		}
+		return extension != null && lower.endsWith(extension.toLowerCase());
+	}
+
 }
 

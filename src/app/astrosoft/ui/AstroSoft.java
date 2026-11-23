@@ -724,6 +724,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		}
 		h.setModified(true);
 		enableActions(true);
+		currentView = View.CHART_VIEW;
 		viewManager.showView(View.CHART_VIEW);
 	}
 
@@ -865,6 +866,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	public void onSwitchToMarriageMatchView() {
 		currentView = View.MARRIAGE_MATCH_VIEW;
+		hideChartFloatingDialogs();
 		if (chartNotesPanel != null) {
 			chartNotesPanel.flushToOwner();
 			chartNotesPanel.bindNotesOwner(compatibility);
@@ -878,6 +880,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	public void onSwitchToCompatibilityView() {
 		currentView = View.COMPATIBILITY_VIEW;
+		hideChartFloatingDialogs();
 		if (chartNotesPanel != null) {
 			chartNotesPanel.flushToOwner();
 			chartNotesPanel.bindNotesOwner(compatibility);
@@ -983,6 +986,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 		if (currentView == View.MY_MUHURTA_VIEW && myMuhurtaView != null && !promptSaveIfModified(myMuhurtaView.getDocument())) {
 			return;
 		}
+		if (compatibility != null && !promptSaveIfModified(compatibility)) {
+			return;
+		}
 		if (!promptSaveIfModified(h)) {
 			return;
 		}
@@ -1065,6 +1071,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 		log.fine("openHoroscope(file) invoked for: " + horoscopeFile);
 		if (currentView == View.MY_MUHURTA_VIEW && myMuhurtaView != null && !promptSaveIfModified(myMuhurtaView.getDocument())) {
 			log.fine("openHoroscope(file) cancelled by promptSaveIfModified on Muhurta document");
+			return;
+		}
+		if (compatibility != null && !promptSaveIfModified(compatibility)) {
+			log.fine("openHoroscope(file) cancelled by promptSaveIfModified on Compatibility");
 			return;
 		}
 		if (!promptSaveIfModified(h)) {
@@ -1822,6 +1832,14 @@ public class AstroSoft extends javax.swing.JFrame implements
 	}
 
 	public void viewChanged(View view) {
+		if (view == View.COMPATIBILITY_VIEW) {
+			new CompatibilityInputDialog(this);
+			return;
+		}
+		if (view == View.MARRIAGE_MATCH_VIEW) {
+			new CompatibilityInputDialog(this, true);
+			return;
+		}
 
 		currentView = view;
 		if (isHoroscopeView(view)) {
@@ -1849,14 +1867,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 				viewManager.showView(view);
 				break;
 
-			case COMPATIBILITY_VIEW:
-				onSwitchToUtilityView();
-				new CompatibilityInputDialog(this);
-				break;
-			case MARRIAGE_MATCH_VIEW:
-				onSwitchToUtilityView();
-				new CompatibilityInputDialog(this, true);
-				break;
 			case MUHURTHA_VIEW:
 				onSwitchToUtilityView();
 				setTitle("Astrosoft 2.0 - Muhurtha");

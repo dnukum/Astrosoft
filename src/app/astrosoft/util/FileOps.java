@@ -17,6 +17,7 @@ import java.util.logging.Logger;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileFilter;
 
 import app.astrosoft.exception.AstrosoftException;
 import app.astrosoft.pref.AstrosoftPref;
@@ -68,8 +69,15 @@ public class FileOps {
         fd.setOpaque(true);
         
         if (astrosoftFileFilters != null && astrosoftFileFilters.length > 0) {
+            boolean hasAllFiles = false;
             for (AstrosoftFileFilter filter : astrosoftFileFilters) {
                 fd.addChoosableFileFilter(filter);
+                if ("*".equals(filter.getExtension())) {
+                    hasAllFiles = true;
+                }
+            }
+            if (mode == FileDialogMode.SAVE && !hasAllFiles) {
+                fd.setAcceptAllFileFilterUsed(false);
             }
             fd.setFileFilter(astrosoftFileFilters[0]);
         }
@@ -144,20 +152,35 @@ public class FileOps {
     private static String getSelectedFile(JFileChooser fd){
     	
     	String selectedFile = ( fd.getSelectedFile(  ) ).getAbsolutePath(  );
-        
-        javax.swing.filechooser.FileFilter currentFilter = fd.getFileFilter();
+        return normalizeSelectedFile(selectedFile, fd.getFileFilter(), fd.getChoosableFileFilters());
+    }
+
+    /**
+     * Normalizes a chosen file path by appending the active filter's extension when
+     * the path does not already end with an extension accepted by the active filter
+     * or any sibling AstrosoftFileFilter in the dialog.
+     */
+    public static String normalizeSelectedFile(String selectedFile, FileFilter currentFilter, FileFilter[] choosableFilters) {
+        if (selectedFile == null) {
+            return null;
+        }
         if (currentFilter instanceof AstrosoftFileFilter) {
-            String fileExtn = ((AstrosoftFileFilter) currentFilter).getExtension();
-            if (!fileExtn.equals("*")) {
-                String lower = selectedFile.toLowerCase();
-                if (lower.endsWith(".pdf") || lower.endsWith(".md") || lower.endsWith(".xml") || lower.endsWith(".ash") || lower.endsWith(".asc") || lower.endsWith(".asm")) {
-                    // Keep user-specified supported extension
-                } else if (!selectedFile.endsWith(fileExtn)) {
-                    selectedFile = selectedFile + fileExtn;
+            AstrosoftFileFilter active = (AstrosoftFileFilter) currentFilter;
+            String fileExtn = active.getExtension();
+            if (!"*".equals(fileExtn)) {
+                if (active.matchesExtension(selectedFile)) {
+                    return selectedFile;
                 }
+                if (choosableFilters != null) {
+                    for (FileFilter f : choosableFilters) {
+                        if (f instanceof AstrosoftFileFilter && ((AstrosoftFileFilter) f).matchesExtension(selectedFile)) {
+                            return selectedFile;
+                        }
+                    }
+                }
+                selectedFile = selectedFile + fileExtn;
             }
         }
-        
         return selectedFile;
     }
     public static int getFromFile( String filename, int row, int col ) {
