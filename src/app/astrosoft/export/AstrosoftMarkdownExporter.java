@@ -26,6 +26,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import app.astrosoft.consts.Rasi;
+
 public class AstrosoftMarkdownExporter {
 
     private static final Logger log = Logger.getLogger(AstrosoftMarkdownExporter.class.getName());
@@ -430,13 +432,13 @@ public class AstrosoftMarkdownExporter {
     // ==========================================
 
     private static void writeChartHorizontalTable(Element chart, Writer w, String rowLabel) throws Exception {
-        List<Element> houses = getDirectChildren(chart, "House");
+        List<Element> signNodes = sortBySignNumber(getDirectChildren(chart, "House"));
         List<String> headers = new ArrayList<>();
         List<String> rowValues = new ArrayList<>();
 
-        for (Element h : houses) {
-            headers.add(h.getAttribute("No"));
-            List<Element> planets = getDirectChildren(h, "Planet");
+        for (Element signNode : signNodes) {
+            headers.add(formatSignHeader(signNode.getAttribute("No")));
+            List<Element> planets = getDirectChildren(signNode, "Planet");
             if (planets.isEmpty()) {
                 rowValues.add("-");
             } else {
@@ -449,29 +451,61 @@ public class AstrosoftMarkdownExporter {
             }
         }
 
-        w.write("| House | " + String.join(" | ", headers) + " |\n");
+        writeSignHorizontalTable(headers, rowLabel, rowValues, w);
+    }
+
+    private static void writeAshtavargaChartHorizontalTable(Element chart, Writer w) throws Exception {
+        List<Element> signNodes = sortBySignNumber(getDirectChildren(chart, "House"));
+        List<String> headers = new ArrayList<>();
+        List<String> rowValues = new ArrayList<>();
+
+        for (Element signNode : signNodes) {
+            headers.add(formatSignHeader(signNode.getAttribute("No")));
+            String val = getText(signNode);
+            rowValues.add(val.isEmpty() ? "0" : val);
+        }
+
+        writeSignHorizontalTable(headers, "Value", rowValues, w);
+    }
+
+    private static List<Element> sortBySignNumber(List<Element> signNodes) {
+        List<Element> sorted = new ArrayList<>(signNodes);
+        sorted.sort((a, b) -> Integer.compare(parseSignNo(a.getAttribute("No")), parseSignNo(b.getAttribute("No"))));
+        return sorted;
+    }
+
+    private static int parseSignNo(String signNoText) {
+        if (signNoText == null) return Integer.MAX_VALUE;
+        try {
+            return Integer.parseInt(signNoText.trim());
+        } catch (NumberFormatException e) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    private static void writeSignHorizontalTable(List<String> headers, String rowLabel, List<String> rowValues, Writer w) throws Exception {
+        w.write("| Sign | " + String.join(" | ", headers) + " |\n");
         StringBuilder sep = new StringBuilder("|---|");
         for (int i = 0; i < headers.size(); i++) sep.append("---|");
         w.write(sep.toString() + "\n");
         w.write("| " + rowLabel + " | " + String.join(" | ", rowValues) + " |\n\n");
     }
 
-    private static void writeAshtavargaChartHorizontalTable(Element chart, Writer w) throws Exception {
-        List<Element> houses = getDirectChildren(chart, "House");
-        List<String> headers = new ArrayList<>();
-        List<String> rowValues = new ArrayList<>();
-
-        for (Element h : houses) {
-            headers.add(h.getAttribute("No"));
-            String val = getText(h);
-            rowValues.add(val.isEmpty() ? "0" : val);
+    private static String formatSignHeader(String signNoText) {
+        if (signNoText == null) {
+            return "";
         }
-
-        w.write("| House | " + String.join(" | ", headers) + " |\n");
-        StringBuilder sep = new StringBuilder("|---|");
-        for (int i = 0; i < headers.size(); i++) sep.append("---|");
-        w.write(sep.toString() + "\n");
-        w.write("| Value | " + String.join(" | ", rowValues) + " |\n\n");
+        String trimmed = signNoText.trim();
+        try {
+            int signNo = Integer.parseInt(trimmed);
+            Rasi[] rasis = Rasi.values();
+            if (signNo >= 1 && signNo <= rasis.length) {
+                return signNo + " (" + rasis[signNo - 1].name() + ")";
+            }
+        } catch (NumberFormatException ignored) {
+            // Fall back to raw attribute text
+        }
+        return trimmed;
     }
 
     private static void writeBalaSection(Element shadbalasNode, String balaTag, Writer w) throws Exception {

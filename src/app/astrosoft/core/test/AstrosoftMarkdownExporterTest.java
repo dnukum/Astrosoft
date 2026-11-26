@@ -52,6 +52,13 @@ public class AstrosoftMarkdownExporterTest extends TestCase {
 
         String mdContent = readEntireFile(mdFile);
 
+        assertTrue("MD must label Varga/Ashtavarga tables by Sign with Rasi names",
+                mdContent.contains("| Sign | 1 (Mesha) | 2 (Vrishabha) |"));
+        assertTrue("MD must include 12 (Meena) Sign header",
+                mdContent.contains("| 12 (Meena) |"));
+        assertFalse("MD must not label Varga/Ashtavarga tables as House 1..12",
+                mdContent.contains("| House | 1 |"));
+
         // Verify XML to Markdown equivalence
         verifyXmlEquivalence(xmlFile, mdContent);
     }
@@ -92,6 +99,10 @@ public class AstrosoftMarkdownExporterTest extends TestCase {
                 assertTrue("Newly exported MD must contain Functional Benefics", mdContent.contains("Functional Benefics"));
                 assertTrue("Newly exported MD must contain Functional Neutrals", mdContent.contains("Functional Neutrals"));
                 assertTrue("Newly exported MD must contain Functional Malefics", mdContent.contains("Functional Malefics"));
+                assertTrue("Newly exported MD must label Varga/Ashtavarga tables by Sign",
+                        mdContent.contains("| Sign | 1 (Mesha) | 2 (Vrishabha) |"));
+                assertFalse("Newly exported MD must not label Varga/Ashtavarga tables as House 1..12",
+                        mdContent.contains("| House | 1 |"));
                 verifyXmlEquivalence(xml, mdContent);
             } catch (Exception e) {
                 fail("Failed to export and verify " + ash.getName() + ": " + e.getMessage());
