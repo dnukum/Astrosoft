@@ -789,6 +789,7 @@ public class EphemerisView extends AstrosoftView {
 
 		UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 		Chart d1Chart = new Chart(chartData, D1_CHART_SIZE);
+		d1Chart.setSmartPlanetLayout(true);
 		d1Chart.setGridLineThickness(2.0f);
 		d1Chart.setTitleBadge(theme.getPrimaryAccentColor(), theme.getBorderColor(), Color.WHITE);
 
