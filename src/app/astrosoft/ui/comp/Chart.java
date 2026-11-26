@@ -68,6 +68,7 @@ import app.astrosoft.ui.table.Table;
 import app.astrosoft.ui.comp.chart.ChartTooltips;
 import app.astrosoft.ui.comp.chart.HouseContentModel;
 import app.astrosoft.ui.comp.chart.NorthIndianChartCanvas;
+import app.astrosoft.ui.comp.chart.SmartSouthIndianHousePanel;
 import app.astrosoft.ui.util.UIConsts;
 import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.ui.window.AstrosoftWindow;
@@ -99,6 +100,7 @@ public class Chart extends JPanel{
 	private Color badgeBorderColor;
 	private Color badgeTextColor;
 	private float gridLineThickness = 0f;
+	private boolean smartPlanetLayout = false;
 
 	private final Dimension baseChartSize;
 	private Dimension lastSouthLayoutSize;
@@ -495,7 +497,12 @@ public class Chart extends JPanel{
 				continue;
 			}
 
-			if(dataHouses.contains(house)){
+			if (smartPlanetLayout && isPlanetChart && dataHouses.contains(house)) {
+				panel.setLayout(new BorderLayout());
+				SmartSouthIndianHousePanel smartPanel = new SmartSouthIndianHousePanel(
+						(PlanetChartData) chartData, house, houseSize, fontOffset, showHouseNumber);
+				panel.add(smartPanel, BorderLayout.CENTER);
+			} else if(dataHouses.contains(house)){
 
 				final Rasi curHouse = house;
 				Table table = chartData.getChartHouseTable(house);
@@ -662,6 +669,19 @@ public class Chart extends JPanel{
 		addHouseTables();
 		revalidate();
 		repaint();
+	}
+
+	/** Enables count- and width-aware planet placement in South Indian houses. */
+	public void setSmartPlanetLayout(boolean enabled) {
+		if (this.smartPlanetLayout == enabled) {
+			return;
+		}
+		this.smartPlanetLayout = enabled;
+		rebuild();
+	}
+
+	public boolean isSmartPlanetLayout() {
+		return smartPlanetLayout;
 	}
 
 	/** Sets a custom grid line thickness (in px) for both South and North Indian charts. */
