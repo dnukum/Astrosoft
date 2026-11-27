@@ -4,17 +4,18 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
+import java.util.UUID;
 
 import app.astrosoft.beans.BirthData;
 import app.astrosoft.beans.Place;
 
 /**
- * Resolves a privacy-preserving 64-bit Chart ID for a Horoscope.
+ * Resolves a privacy-preserving 128-bit Chart ID (canonical RFC 4122 UUID) for a Horoscope.
  *
  * Precedence:
  * 1. If the source .ash BirthData already carries a non-blank ChartId, return it unchanged.
- * 2. Otherwise, derive a deterministic 64-bit hex ID (16 lowercase hex chars) from SHA-256
- *    over canonical birth metadata.
+ * 2. Otherwise, derive a deterministic 128-bit UUID (version 5 / SHA-256 derived)
+ *    over canonical birth metadata for native PostgreSQL UUID storage and deduplication.
  */
 public final class ChartIdGenerator {
 
@@ -54,11 +55,19 @@ public final class ChartIdGenerator {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(16);
+            // Set RFC 4122 version 5 (name-based) and variant (10xx) bits
+            hash[6] = (byte) ((hash[6] & 0x0F) | 0x50);
+            hash[8] = (byte) ((hash[8] & 0x3F) | 0x80);
+
+            long msb = 0L;
+            long lsb = 0L;
             for (int i = 0; i < 8; i++) {
-                hex.append(String.format("%02x", hash[i] & 0xFF));
+                msb = (msb << 8) | (hash[i] & 0xFFL);
             }
-            return hex.toString();
+            for (int i = 8; i < 16; i++) {
+                lsb = (lsb << 8) | (hash[i] & 0xFFL);
+            }
+            return new UUID(msb, lsb).toString();
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 algorithm unavailable", e);
         }

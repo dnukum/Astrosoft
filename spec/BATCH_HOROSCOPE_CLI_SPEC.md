@@ -196,15 +196,15 @@ For each `.ash` chart, compute the list of target output files for all requested
 
 All additions are **strictly additive** and maintain full compatibility with `horoscope2pdf.xsl`, `AstrosoftMarkdownExporterTest`, and `AstrosoftMultiFormatExportTest`.
 
-### 5.1 64-Bit Privacy-Preserving Chart ID (`ChartId`)
-To support privacy-preserving identification and idempotent database upserts without external JARs (and stay forward-compatible with a future `.ash` schema `ChartId` field):
+### 5.1 128-Bit Privacy-Preserving Chart ID (`ChartId` / UUID)
+To support privacy-preserving identification, zero-conflict multi-machine merging, and native PostgreSQL `UUID` storage without external JARs (while staying forward-compatible with a future `.ash` schema `ChartId` field):
 - **Precedence Rule (unified in `ChartIdGenerator.resolve(BirthData birthData)` in `app.astrosoft.export`):**
   1. **Use existing `.ash` Chart ID if present:** When parsing `.ash` XML in `BirthData.valueOfXMLNode`, check for an optional `ChartId` attribute on `<BirthData>` first, then an optional `<ChartId>` child element (stored on `BirthData` as an optional `chartId` field via `getChartId()` without modifying `.ash` serialization in Phase 1). If `birthData.getChartId()` is non-null and non-blank, `ChartIdGenerator.resolve(birthData)` returns `birthData.getChartId().trim()` unchanged.
-  2. **Fallback generation if absent:** Otherwise, `ChartIdGenerator.resolve(birthData)` computes a deterministic **64-bit Chart ID**:
+  2. **Fallback generation if absent:** Otherwise, `ChartIdGenerator.resolve(birthData)` computes a deterministic **128-bit RFC 4122 UUID (version 5 / SHA-256 derived)**:
      - Canonical input string: `String.format(Locale.US, "%s|%04d-%02d-%02d|%02d:%02d:%02d|%.6f|%.6f|%s|%s", name, year, month, date, hr, min, sec, lat, lon, tzId, sex)` (null-safe).
      - Hash with Java's standard `MessageDigest.getInstance("SHA-256")`.
-     - Take the first 8 bytes (64 bits) and format as a **16-character lowercase hex string** (e.g., `a3f90c21b84d7e05`, representing an unsigned 64-bit ID—also parseable as `Long.parseUnsignedLong(hex, 16)` in Java / `BIGINT` or `TEXT` in PostgreSQL).
-     - **Properties:** Zero external dependencies, non-reversible (cannot recover PII), collision probability `< 2 × 10^-9` at 200,000 charts, and 100% deterministic across re-exports of the same chart.
+     - Take the first 16 bytes (128 bits), set RFC 4122 version 5 (`byte[6] = (byte) ((byte[6] & 0x0F) | 0x50)`) and variant (`byte[8] = (byte) ((byte[8] & 0x3F) | 0x80)`), and format via `new java.util.UUID(msb, lsb).toString()` (canonical `8-4-4-4-12` lowercase UUID, 16 bytes natively in PostgreSQL `UUID`).
+     - **Properties:** Zero external dependencies, non-reversible (cannot recover PII), globally collision-free across multi-machine merges, and 100% deterministic across re-exports of the same chart.
 - **Emitted in Export Output as (both calling `ChartIdGenerator.resolve(horoscope.getBirthData())`):**
   - Attribute `ChartId="<id>"` on `<Horoscope ...>`
   - `<Information Name="Chart ID"><id></Information>` inside `<Horoscope-Information>` (which automatically renders in Markdown's `Horoscope Information` table).

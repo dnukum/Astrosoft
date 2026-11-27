@@ -259,7 +259,8 @@ public class BatchHoroscopeExporterTest extends TestCase {
         Element horo1 = (Element) doc1.getElementsByTagName("Horoscope").item(0);
         String id1 = horo1.getAttribute("ChartId");
         assertNotNull(id1);
-        assertTrue("Fallback ChartId must be 16 lowercase hex chars: " + id1, id1.matches("[0-9a-f]{16}"));
+        assertTrue("Fallback ChartId must be a canonical 128-bit RFC 4122 UUID: " + id1,
+                id1.matches("[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"));
 
         // Re-export c1 and verify deterministic ChartId
         Path outDir2 = tempDir.resolve("enrich_out_2");
