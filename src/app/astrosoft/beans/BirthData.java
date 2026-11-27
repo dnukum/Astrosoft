@@ -44,6 +44,7 @@ public class BirthData {
 	private Calendar birthDay;
 	private WeekDay birthWeekDay;
 	private String notes;
+	private String chartId;
 	
 	public boolean isDstActive() {
 		try {
@@ -207,6 +208,14 @@ public class BirthData {
 	public void setNotes(String notes) {
 		this.notes = notes;
 	}
+
+	public String getChartId() {
+		return chartId;
+	}
+
+	public void setChartId(String chartId) {
+		this.chartId = chartId;
+	}
 	
 	public Element toXMLElement(Document doc, String elementName){
 		
@@ -241,6 +250,14 @@ public class BirthData {
 		Place place = null;
 		Sex sex = null;
 		String notes = null;
+		String chartId = null;
+
+		if (bdNode instanceof Element) {
+			String attrId = ((Element) bdNode).getAttribute(XmlConsts.ChartId);
+			if (attrId != null && !attrId.trim().isEmpty()) {
+				chartId = attrId.trim();
+			}
+		}
 		
 		NodeList children = bdNode.getChildNodes();
 		
@@ -263,11 +280,18 @@ public class BirthData {
 			else if (child.getNodeName().equals(XmlConsts.Notes)){
 				notes = child.getTextContent();
 			}
+			else if (child.getNodeName().equals(XmlConsts.ChartId) && chartId == null) {
+				String elemId = child.getTextContent();
+				if (elemId != null && !elemId.trim().isEmpty()) {
+					chartId = elemId.trim();
+				}
+			}
 			
 		}
 		
 		BirthData bd = new BirthData(name, sex, birthDay, place);
 		bd.setNotes(notes);
+		bd.setChartId(chartId);
 		return bd;
 	}
 }

@@ -8,7 +8,10 @@ package app.astrosoft.export;
 
 import java.io.BufferedWriter;
 import java.io.FileWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.text.Format;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.logging.Level;
@@ -63,28 +66,50 @@ public abstract class AbstractExporter implements Exporter{
 	protected static final Format formatter = new java.text.DecimalFormat("000.00");
 
 	protected XMLEventWriter xmlWriter;
+	protected Writer rawWriter;
 
 	public AbstractExporter(String file) {
 
 		try {
-			xmlWriter = factory.createXMLEventWriter(new BufferedWriter(new FileWriter(file)));
-		}catch(Exception e){
+			rawWriter = new BufferedWriter(new FileWriter(file, StandardCharsets.UTF_8));
+			xmlWriter = factory.createXMLEventWriter(rawWriter);
+		} catch (Exception e) {
+			closeWriter();
 			log.log(Level.SEVERE, "Exception in creating xml event writer ", e);
+			throw new RuntimeException("Failed to create XML writer for " + file + ": " + e.getMessage(), e);
 		}
 	}
 
-	public void export2Xml(Exportable exportable){
+	protected void closeWriter() {
+		if (xmlWriter != null) {
+			try {
+				xmlWriter.close();
+			} catch (Exception e) {
+				log.log(Level.FINE, "Exception closing XMLEventWriter", e);
+			}
+			xmlWriter = null;
+		}
+		if (rawWriter != null) {
+			try {
+				rawWriter.close();
+			} catch (Exception e) {
+				log.log(Level.FINE, "Exception closing raw XML writer", e);
+			}
+			rawWriter = null;
+		}
+	}
 
-		//Switch to English to write all data in English
+	public void export2Xml(Exportable exportable) {
+
+		// Switch to English in-memory without mutating or flushing disk preferences
 		AstrosoftPref pref = AstroSoft.getPreferences();
-		Language currLang = pref.getLanguage();
-		pref.setLanguage(Language.ENGLISH);
-
-		exportable.doExport(this);
-
-		// Switch back to current language setting
-		pref.setLanguage(currLang);
-
+		Language prevOverride = pref.setTemporaryLanguage(Language.ENGLISH);
+		try {
+			exportable.doExport(this);
+		} finally {
+			closeWriter();
+			pref.setTemporaryLanguage(prevOverride);
+		}
 	}
 
 	/**
@@ -112,8 +137,9 @@ public abstract class AbstractExporter implements Exporter{
 
 			xmlWriter.add(xmlef.createEndElement(tableTitle, null));
 
-		}catch(Exception e){
+		} catch (Exception e) {
 			log.log(Level.SEVERE, "Exception in writing horosocope xml document", e);
+			throw new RuntimeException("Failed to write XML table data: " + e.getMessage(), e);
 		}
 	}
 
@@ -123,7 +149,7 @@ public abstract class AbstractExporter implements Exporter{
 	}
 
 	public <E extends TableRowData> void exportTableData(TableData<E> data, ColumnMetaData colMetaData , QName tableTitle, QName rowTitle) {
-		exportTableData(data,colMetaData,tableTitle, null, rowTitle);
+		exportTableData(data, colMetaData, tableTitle, Collections.emptyList(), rowTitle);
 	}
 
 	/**
@@ -132,13 +158,22 @@ public abstract class AbstractExporter implements Exporter{
 	 * @param title
 	 */
 	public <E extends TableRowData> void exportTableData(TableData<E> data, ColumnMetaData colMetaData , QName tableTitle, Attribute titleAttribute, QName rowTitle) {
+		List<Attribute> attrs = (titleAttribute != null) ? Collections.singletonList(titleAttribute) : Collections.emptyList();
+		exportTableData(data, colMetaData, tableTitle, attrs, rowTitle);
+	}
+
+	public <E extends TableRowData> void exportTableData(TableData<E> data, ColumnMetaData colMetaData, QName tableTitle, List<Attribute> tableAttributes, QName rowTitle) {
 
 		try {
 
-			xmlWriter.add(xmlef.createStartElement(tableTitle, null,null));
+			xmlWriter.add(xmlef.createStartElement(tableTitle, null, null));
 
-			if (titleAttribute != null){
-				xmlWriter.add(titleAttribute);
+			if (tableAttributes != null) {
+				for (Attribute attr : tableAttributes) {
+					if (attr != null) {
+						xmlWriter.add(attr);
+					}
+				}
 			}
 
 			for(int i = 0; i < data.getRowCount(); i++){
@@ -165,8 +200,9 @@ public abstract class AbstractExporter implements Exporter{
 
 			xmlWriter.add(xmlef.createEndElement(tableTitle, null));
 
-		}catch(Exception e){
+		} catch (Exception e) {
 			log.log(Level.SEVERE, "Exception in writing horosocope xml document", e);
+			throw new RuntimeException("Failed to write XML table data: " + e.getMessage(), e);
 		}
 	}
 

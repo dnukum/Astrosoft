@@ -45,6 +45,28 @@ public class AstrosoftPref {
 
 	Preferences root = Preferences.systemNodeForPackage(AstrosoftPref.class);
 
+	private Language overrideLanguage;
+	private Ayanamsa overrideAyanamsa;
+	private RahuNode overrideRahuNode;
+
+	public void setTemporaryOverrides(Language language, Ayanamsa ayanamsa, RahuNode rahuNode) {
+		this.overrideLanguage = language;
+		this.overrideAyanamsa = ayanamsa;
+		this.overrideRahuNode = rahuNode;
+	}
+
+	public void clearTemporaryOverrides() {
+		this.overrideLanguage = null;
+		this.overrideAyanamsa = null;
+		this.overrideRahuNode = null;
+	}
+
+	public Language setTemporaryLanguage(Language language) {
+		Language prev = this.overrideLanguage;
+		this.overrideLanguage = language;
+		return prev;
+	}
+
 	public AstrosoftPref() {
 
 		String os = System.getProperty("os.name").toLowerCase();
@@ -215,15 +237,23 @@ public class AstrosoftPref {
 	}
 
 	public Ayanamsa getAyanamsa(){
+		if (overrideAyanamsa != null) {
+			return overrideAyanamsa;
+		}
 		return Enum.valueOf(Ayanamsa.class,root.get(Preference.Ayanamsa.name(), Ayanamsa.getDefault().name()));
 	}
 
 	public RahuNode getRahuNode() {
+		if (overrideRahuNode != null) {
+			return overrideRahuNode;
+		}
 		return Enum.valueOf(RahuNode.class, root.get(Preference.RahuNode.name(), RahuNode.getDefault().name()));
 	}
 
 	public Language getLanguage() {
-
+		if (overrideLanguage != null) {
+			return overrideLanguage;
+		}
 		return Enum.valueOf(Language.class,root.get(Preference.Language.name(), Language.getDefault().name()));
 	}
 
@@ -336,6 +366,12 @@ public class AstrosoftPref {
 
 	public void addPreferenceChangeListener(PreferenceChangeListener prefChangeListener){
 		root.addPreferenceChangeListener(prefChangeListener);
+	}
+
+	public void removePreferenceChangeListener(PreferenceChangeListener prefChangeListener) {
+		if (prefChangeListener != null) {
+			root.removePreferenceChangeListener(prefChangeListener);
+		}
 	}
 
 

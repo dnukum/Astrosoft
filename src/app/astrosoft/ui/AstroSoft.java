@@ -148,7 +148,15 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	//Until Abslayout is completely removed:
 
-	private static Rectangle bounds = new Rectangle(0,0, getScreenSize().width, getScreenSize().height);
+	private static Rectangle bounds;
+
+	private static Rectangle getScreenBounds() {
+		if (bounds == null) {
+			Dimension d = getScreenSize();
+			bounds = new Rectangle(0, 0, d.width, d.height);
+		}
+		return bounds;
+	}
 
 	public static AstroSoft getInstance() {
 		return instance;
@@ -203,7 +211,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		home = new JPanel();
 		home.setLayout(null);
 		home.setBorder(javax.swing.BorderFactory.createEmptyBorder());
-		home.setBounds(bounds);
+		home.setBounds(getScreenBounds());
 
 		initNotes();
 		getContentPane().add(mainSplitPane, BorderLayout.CENTER);
@@ -536,6 +544,12 @@ public class AstroSoft extends javax.swing.JFrame implements
 	 *            the command line arguments
 	 */
 	public static void main(String[] args) {
+		if (app.astrosoft.export.BatchHoroscopeCli.isCliInvocation(args)) {
+			System.setProperty("java.awt.headless", "true");
+			int exitCode = app.astrosoft.export.BatchHoroscopeCli.run(args);
+			System.exit(exitCode);
+			return;
+		}
 		
 		try {
 
@@ -837,7 +851,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		view.setOpaque(true);
 		view.setBackground(UIConsts.CANVAS_BACKGROUND);
 		view.add(mainScrollPane, BorderLayout.CENTER);
-		view.setBounds(bounds);
+		view.setBounds(getScreenBounds());
 
 		return view;
 
@@ -2034,7 +2048,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 			    int viewH = home.getHeight();
 			    if (viewW <= 0 || viewH <= 0) {
 			        java.awt.Dimension size = getContentPane().getSize();
-			        if (size.width == 0) size = bounds.getSize(); // fallback if not yet laid out
+			        if (size.width == 0) size = getScreenBounds().getSize(); // fallback if not yet laid out
 			        int tbHeight = (toolbar != null && toolbar.isVisible()) ? toolbar.getHeight() : 0;
 			        viewW = size.width;
 			        viewH = Math.max(0, size.height - tbHeight);

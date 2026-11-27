@@ -1,0 +1,349 @@
+package app.astrosoft.export;
+
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import app.astrosoft.consts.Ayanamsa;
+import app.astrosoft.consts.Language;
+import app.astrosoft.consts.RahuNode;
+import app.astrosoft.core.Horoscope;
+import app.astrosoft.pref.AstrosoftPref;
+import app.astrosoft.ui.AstroSoft;
+
+/**
+ * Single-threaded, headless batch horoscope exporter service.
+ * Designed for CLI use and future Swing UI integration without UI dependencies.
+ */
+public class BatchHoroscopeExporter {
+
+    private static final Logger log = Logger.getLogger(BatchHoroscopeExporter.class.getName());
+
+    public enum OverwriteMode {
+        PROMPT,
+        YES_TO_ALL,
+        NO_TO_ALL
+    }
+
+    public enum ConflictDecision {
+        YES,
+        NO,
+        NO_TO_ALL,
+        YES_TO_ALL
+    }
+
+    @FunctionalInterface
+    public interface ConflictResolver {
+        ConflictDecision resolve(String chartStem, List<Path> existingFiles);
+    }
+
+    public record BatchExportConfig(
+            List<Path> inputs,
+            Path outputDir,
+            boolean recursive,
+            boolean exportMd,
+            boolean exportXml,
+            boolean exportPdf,
+            OverwriteMode initialOverwriteMode,
+            Ayanamsa ayanamsa,
+            RahuNode rahuNode
+    ) {}
+
+    public record FailureRecord(Path sourceFile, String errorMessage) {}
+
+    public record BatchExportSummary(
+            int totalDiscovered,
+            int succeeded,
+            int skipped,
+            int failed,
+            List<FailureRecord> failures,
+            long elapsedMs
+    ) {}
+
+    public static final class OutputCollisionException extends RuntimeException {
+        public OutputCollisionException(String message) {
+            super(message);
+        }
+    }
+
+    private record ExportJob(Path sourceFile, Path targetBasePath, String stem) {}
+
+    public BatchExportSummary export(BatchExportConfig config, ConflictResolver resolver, PrintStream out, PrintStream err) {
+        long startNanos = System.nanoTime();
+        List<ExportJob> jobs = discoverJobs(config);
+
+        if (jobs.isEmpty()) {
+            if (out != null) {
+                out.println("No .ash files found.");
+            }
+            long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+            return new BatchExportSummary(0, 0, 0, 0, List.of(), elapsedMs);
+        }
+
+        int succeeded = 0;
+        int skipped = 0;
+        int failed = 0;
+        List<FailureRecord> failures = new ArrayList<>();
+        OverwriteMode activeMode = config.initialOverwriteMode() != null
+                ? config.initialOverwriteMode()
+                : OverwriteMode.NO_TO_ALL;
+
+        AstrosoftPref pref = AstroSoft.getPreferences();
+        pref.setTemporaryOverrides(Language.ENGLISH, config.ayanamsa(), config.rahuNode());
+        try {
+            int total = jobs.size();
+            for (int i = 0; i < total; i++) {
+                ExportJob job = jobs.get(i);
+                int index = i + 1;
+
+                List<Path> targetFiles = targetOutputFiles(job.targetBasePath(), config);
+                List<Path> existingFiles = new ArrayList<>();
+                for (Path p : targetFiles) {
+                    if (Files.exists(p)) {
+                        existingFiles.add(p);
+                    }
+                }
+
+                if (!existingFiles.isEmpty()) {
+                    boolean shouldOverwrite;
+                    if (activeMode == OverwriteMode.YES_TO_ALL) {
+                        shouldOverwrite = true;
+                    } else if (activeMode == OverwriteMode.NO_TO_ALL) {
+                        shouldOverwrite = false;
+                    } else {
+                        ConflictDecision decision = (resolver != null)
+                                ? resolver.resolve(job.stem(), existingFiles)
+                                : ConflictDecision.NO_TO_ALL;
+                        if (decision == ConflictDecision.YES_TO_ALL) {
+                            activeMode = OverwriteMode.YES_TO_ALL;
+                            shouldOverwrite = true;
+                        } else if (decision == ConflictDecision.YES) {
+                            shouldOverwrite = true;
+                        } else if (decision == ConflictDecision.NO) {
+                            shouldOverwrite = false;
+                        } else {
+                            activeMode = OverwriteMode.NO_TO_ALL;
+                            shouldOverwrite = false;
+                        }
+                    }
+
+                    if (!shouldOverwrite) {
+                        skipped++;
+                        if (out != null) {
+                            out.println("[" + index + "/" + total + "] Skipped (exists): " + job.sourceFile().getFileName());
+                        }
+                        continue;
+                    }
+                }
+
+                Horoscope horoscope = null;
+                try {
+                    Path parentDir = job.targetBasePath().getParent();
+                    if (parentDir != null) {
+                        Files.createDirectories(parentDir);
+                    }
+
+                    horoscope = Horoscope.createFromFileReadOnly(job.sourceFile().toString());
+                    if (horoscope == null) {
+                        throw new IllegalArgumentException("Failed to parse .ash file");
+                    }
+
+                    AstrosoftExporter.exportSync(
+                            AstrosoftExporter.Type.Horosocope,
+                            horoscope,
+                            job.targetBasePath().toString(),
+                            config.exportPdf(),
+                            config.exportMd(),
+                            config.exportXml()
+                    );
+
+                    succeeded++;
+                    if (out != null) {
+                        out.println("[" + index + "/" + total + "] Exported: " + job.sourceFile().getFileName()
+                                + " -> " + formatOutputNames(targetFiles));
+                    }
+                } catch (Exception e) {
+                    failed++;
+                    String msg = (e.getMessage() != null && !e.getMessage().isEmpty())
+                            ? e.getMessage()
+                            : e.getClass().getSimpleName();
+                    failures.add(new FailureRecord(job.sourceFile(), msg));
+                    log.log(Level.WARNING, "Batch export failed for " + job.sourceFile(), e);
+                    if (err != null) {
+                        err.println("[" + index + "/" + total + "] FAILED: " + job.sourceFile().getFileName() + " (" + msg + ")");
+                    }
+                } finally {
+                    if (horoscope != null) {
+                        pref.removePreferenceChangeListener(horoscope);
+                    }
+                }
+            }
+        } finally {
+            pref.clearTemporaryOverrides();
+        }
+
+        long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+        if (out != null) {
+            out.printf(Locale.US,
+                    "Batch export complete in %.2fs — Total: %d, Succeeded: %d, Skipped: %d, Failed: %d%n",
+                    elapsedMs / 1000.0, jobs.size(), succeeded, skipped, failed);
+        }
+
+        return new BatchExportSummary(jobs.size(), succeeded, skipped, failed, List.copyOf(failures), elapsedMs);
+    }
+
+    private List<ExportJob> discoverJobs(BatchExportConfig config) {
+        Map<Path, Path> discoveredToRoot = new LinkedHashMap<>();
+
+        for (Path rawInput : config.inputs()) {
+            Path input = normalizePath(rawInput);
+            if (Files.isDirectory(input)) {
+                int maxDepth = config.recursive() ? Integer.MAX_VALUE : 1;
+                try {
+                    Files.walkFileTree(input, EnumSet.noneOf(FileVisitOption.class), maxDepth, new SimpleFileVisitor<Path>() {
+                        @Override
+                        public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                            if (!dir.equals(input)) {
+                                Path name = dir.getFileName();
+                                if (name != null && name.toString().startsWith(".")) {
+                                    log.fine("Skipping hidden directory: " + dir);
+                                    return FileVisitResult.SKIP_SUBTREE;
+                                }
+                            }
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override
+                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                            if (attrs.isRegularFile() && isAshFile(file)) {
+                                Path canonical = canonicalize(file);
+                                discoveredToRoot.putIfAbsent(canonical, input);
+                            } else {
+                                log.fine("Ignoring non-.ash file: " + file);
+                            }
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override
+                        public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                            log.log(Level.WARNING, "Cannot access path during scan: " + file, exc);
+                            return FileVisitResult.CONTINUE;
+                        }
+                    });
+                } catch (IOException e) {
+                    log.log(Level.WARNING, "Error walking directory: " + input, e);
+                }
+            } else if (Files.isRegularFile(input) && isAshFile(input)) {
+                Path canonical = canonicalize(input);
+                discoveredToRoot.putIfAbsent(canonical, null);
+            }
+        }
+
+        List<Map.Entry<Path, Path>> sorted = new ArrayList<>(discoveredToRoot.entrySet());
+        sorted.sort(Comparator.comparing(e -> e.getKey().toString()));
+
+        List<ExportJob> jobs = new ArrayList<>(sorted.size());
+        Map<Path, Path> targetCollisionCheck = new LinkedHashMap<>();
+
+        for (Map.Entry<Path, Path> entry : sorted) {
+            Path ashFile = entry.getKey();
+            Path inputRoot = entry.getValue();
+            String stem = stripAshExtension(ashFile.getFileName().toString());
+            Path targetBase = computeTargetBasePath(ashFile, inputRoot, stem, config);
+            Path normalizedTarget = targetBase.toAbsolutePath().normalize();
+
+            Path existingSource = targetCollisionCheck.putIfAbsent(normalizedTarget, ashFile);
+            if (existingSource != null) {
+                throw new OutputCollisionException(
+                        "Output path collision at '" + normalizedTarget + "' between '" + existingSource + "' and '" + ashFile + "'");
+            }
+
+            jobs.add(new ExportJob(ashFile, normalizedTarget, stem));
+        }
+
+        return jobs;
+    }
+
+    private static Path computeTargetBasePath(Path ashFile, Path inputRoot, String stem, BatchExportConfig config) {
+        if (config.outputDir() == null) {
+            Path parent = ashFile.getParent();
+            return (parent != null) ? parent.resolve(stem) : Path.of(stem);
+        }
+        Path outRoot = config.outputDir().toAbsolutePath().normalize();
+        if (config.recursive() && inputRoot != null) {
+            Path canonicalRoot = canonicalize(inputRoot);
+            Path parent = ashFile.getParent();
+            if (parent != null && parent.startsWith(canonicalRoot)) {
+                Path relativeDir = canonicalRoot.relativize(parent);
+                if (!relativeDir.toString().isEmpty()) {
+                    return outRoot.resolve(relativeDir).resolve(stem);
+                }
+            }
+        }
+        return outRoot.resolve(stem);
+    }
+
+    private static List<Path> targetOutputFiles(Path targetBasePath, BatchExportConfig config) {
+        List<Path> files = new ArrayList<>(3);
+        String base = targetBasePath.toString();
+        if (config.exportMd()) {
+            files.add(Path.of(base + ".md"));
+        }
+        if (config.exportXml()) {
+            files.add(Path.of(base + ".xml"));
+        }
+        if (config.exportPdf()) {
+            files.add(Path.of(base + ".pdf"));
+        }
+        return files;
+    }
+
+    private static String formatOutputNames(List<Path> targetFiles) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < targetFiles.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(targetFiles.get(i).getFileName());
+        }
+        return sb.toString();
+    }
+
+    public static boolean isAshFile(Path path) {
+        if (path == null || path.getFileName() == null) {
+            return false;
+        }
+        return path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ash");
+    }
+
+    private static String stripAshExtension(String filename) {
+        if (filename.toLowerCase(Locale.ROOT).endsWith(".ash")) {
+            return filename.substring(0, filename.length() - 4);
+        }
+        return filename;
+    }
+
+    private static Path normalizePath(Path path) {
+        return path.toAbsolutePath().normalize();
+    }
+
+    private static Path canonicalize(Path path) {
+        try {
+            return path.toRealPath();
+        } catch (IOException e) {
+            return path.toAbsolutePath().normalize();
+        }
+    }
+}

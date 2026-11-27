@@ -117,48 +117,68 @@ public class AstrosoftExporter {
 
 	private static final Logger log = Logger.getLogger(AstrosoftExporter.class.getName());
 
+	public static void exportSync(final Type exporterType, final Exportable exportable, final String baseOutputFile, final boolean exportPdf, final boolean exportMd, final boolean exportXml) {
+		String basePath = (baseOutputFile != null) ? baseOutputFile.replaceAll("(?i)\\.(pdf|md|xml)$", "") : "output";
+		String pdfFile = basePath + ".pdf";
+		String mdFile = basePath + ".md";
+		String xmlFile = basePath + ".xml";
+
+		File tempXml = null;
+		String workingXmlFile = null;
+		boolean xmlWritten = false;
+		boolean pdfWritten = false;
+		boolean mdWritten = false;
+
+		try {
+			if (exportXml) {
+				workingXmlFile = xmlFile;
+				export2Xml(exporterType, exportable, workingXmlFile);
+				xmlWritten = true;
+				log.fine("XML File: " + workingXmlFile);
+			} else if (exportPdf || exportMd) {
+				tempXml = File.createTempFile("astrosoft_export_", ".xml");
+				workingXmlFile = tempXml.getAbsolutePath();
+				export2Xml(exporterType, exportable, workingXmlFile);
+			}
+
+			if (exportPdf && workingXmlFile != null) {
+				log.fine("PDF File: " + pdfFile);
+				FOPTransformer.exportToPDF(workingXmlFile, exporterType.getTemplate(), pdfFile);
+				pdfWritten = true;
+			}
+
+			if (exportMd && workingXmlFile != null) {
+				log.fine("MD File: " + mdFile);
+				AstrosoftMarkdownExporter.exportToMarkdown(exporterType, workingXmlFile, mdFile);
+				mdWritten = true;
+			}
+		} catch (Exception e) {
+			if (exportXml && !xmlWritten) {
+				new File(xmlFile).delete();
+			}
+			if (exportPdf && !pdfWritten) {
+				new File(pdfFile).delete();
+			}
+			if (exportMd && !mdWritten) {
+				new File(mdFile).delete();
+			}
+			log.log(java.util.logging.Level.SEVERE, "Export failed", e);
+			if (e instanceof RuntimeException) {
+				throw (RuntimeException) e;
+			}
+			throw new RuntimeException(e);
+		} finally {
+			if (tempXml != null && tempXml.exists()) {
+				tempXml.delete();
+			}
+		}
+	}
+
 	public static FutureTask<Object> export(final Type exporterType, final Exportable exportable, final String baseOutputFile, final boolean exportPdf, final boolean exportMd, final boolean exportXml) {
 
 		Runnable r = new Runnable () {
-			
 			public void run() {
-				String basePath = (baseOutputFile != null) ? baseOutputFile.replaceAll("(?i)\\.(pdf|md|xml)$", "") : "output";
-				String pdfFile = basePath + ".pdf";
-				String mdFile = basePath + ".md";
-				String xmlFile = basePath + ".xml";
-
-				File tempXml = null;
-				String workingXmlFile = null;
-
-				try {
-					if (exportXml) {
-						workingXmlFile = xmlFile;
-						export2Xml(exporterType, exportable, workingXmlFile);
-						log.info("XML File: " + workingXmlFile);
-					} else if (exportPdf || exportMd) {
-						tempXml = File.createTempFile("astrosoft_export_", ".xml");
-						tempXml.deleteOnExit();
-						workingXmlFile = tempXml.getAbsolutePath();
-						export2Xml(exporterType, exportable, workingXmlFile);
-					}
-
-					if (exportPdf && workingXmlFile != null) {
-						log.info("PDF File: " + pdfFile);
-						FOPTransformer.exportToPDF(workingXmlFile, exporterType.getTemplate(), pdfFile);
-					}
-
-					if (exportMd && workingXmlFile != null) {
-						log.info("MD File: " + mdFile);
-						AstrosoftMarkdownExporter.exportToMarkdown(exporterType, workingXmlFile, mdFile);
-					}
-				} catch (Exception e) {
-					log.log(java.util.logging.Level.SEVERE, "Export failed", e);
-					throw new RuntimeException(e);
-				} finally {
-					if (tempXml != null && tempXml.exists()) {
-						tempXml.delete();
-					}
-				}
+				exportSync(exporterType, exportable, baseOutputFile, exportPdf, exportMd, exportXml);
 			}
 		};
 

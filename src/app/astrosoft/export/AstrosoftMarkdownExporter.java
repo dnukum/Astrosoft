@@ -121,7 +121,11 @@ public class AstrosoftMarkdownExporter {
             if (!planets.isEmpty()) {
                 w.write("## " + (sectionNum++) + ". Planetary Positions\n\n");
                 boolean hasExtendedProps = findElement(planets.get(0), "Dignity") != null;
-                if (hasExtendedProps) {
+                boolean hasHouseCols = findElement(planets.get(0), "House") != null;
+                if (hasExtendedProps && hasHouseCols) {
+                    w.write("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects | House | House From Moon | Vargottama |\n");
+                    w.write("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+                } else if (hasExtendedProps) {
                     w.write("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects |\n");
                     w.write("|---|---|---|---|---|---|---|---|---|---|\n");
                 } else {
@@ -133,7 +137,19 @@ public class AstrosoftMarkdownExporter {
                     String rasi = getTextChild(p, "Rasi");
                     String nak = getTextChild(p, "NakshathraPada");
                     String jaimini = getTextChild(p, "JaiminiKaraka");
-                    if (hasExtendedProps) {
+                    if (hasExtendedProps && hasHouseCols) {
+                        String retro = getTextChild(p, "Retrograde");
+                        String combust = getTextChild(p, "Combust");
+                        String dignity = getTextChild(p, "Dignity");
+                        String funcStatus = getTextChild(p, "Functional-Status");
+                        String aspects = getTextChild(p, "Aspects");
+                        String house = getTextChild(p, "House");
+                        String houseMoon = getTextChild(p, "House-From-Moon");
+                        String vargottama = getTextChild(p, "Vargottama");
+                        w.write("| " + planet + " | " + longitude + " | " + rasi + " | " + nak + " | " + jaimini
+                                + " | " + retro + " | " + combust + " | " + dignity + " | " + funcStatus + " | " + aspects
+                                + " | " + house + " | " + houseMoon + " | " + vargottama + " |\n");
+                    } else if (hasExtendedProps) {
                         String retro = getTextChild(p, "Retrograde");
                         String combust = getTextChild(p, "Combust");
                         String dignity = getTextChild(p, "Dignity");
@@ -162,6 +178,42 @@ public class AstrosoftMarkdownExporter {
                     w.write("| " + name + " | " + val + " |\n");
                 }
                 w.write("\n");
+            }
+        }
+
+        // 4. House Analysis (PAC)
+        Element houseAnalysisContainer = findElement(horoscope, "House-Analysis");
+        if (houseAnalysisContainer != null) {
+            List<Element> houses = getDirectChildren(houseAnalysisContainer, "House-PAC");
+            if (!houses.isEmpty()) {
+                w.write("## " + (sectionNum++) + ". House Analysis (PAC)\n\n");
+                w.write("| House | Sign | Lord | Lord Placed | Lord Dignity | Occupants | Aspects | Classifications |\n");
+                w.write("|---|---|---|---|---|---|---|---|\n");
+                for (Element h : houses) {
+                    String houseNo = h.getAttribute("No").trim();
+                    String sign = getTextChild(h, "Sign");
+                    String lord = getTextChild(h, "Lord");
+                    String lordHouse = getTextChild(h, "Lord-House");
+                    String lordSign = getTextChild(h, "Lord-Sign");
+                    String lordPlaced = lordHouse + " (" + lordSign + ")";
+                    String lordDignity = getTextChild(h, "Lord-Dignity");
+                    String occupants = getTextChild(h, "Occupants");
+                    String aspects = getTextChild(h, "Aspects");
+                    String classifications = getTextChild(h, "Classifications");
+                    w.write("| " + houseNo + " | " + sign + " | " + lord + " | " + lordPlaced + " | "
+                            + lordDignity + " | " + occupants + " | " + aspects + " | " + classifications + " |\n");
+                }
+                w.write("\n");
+            }
+        }
+
+        // Chart Notes (only rendered if present and non-empty)
+        Element notesElem = findElement(horoscope, "Chart-Notes");
+        if (notesElem != null) {
+            String notesText = getText(notesElem);
+            if (!notesText.isEmpty()) {
+                w.write("## " + (sectionNum++) + ". Chart Notes\n\n");
+                w.write(notesText + "\n\n");
             }
         }
 
@@ -434,10 +486,22 @@ public class AstrosoftMarkdownExporter {
     private static void writeChartHorizontalTable(Element chart, Writer w, String rowLabel) throws Exception {
         List<Element> signNodes = sortBySignNumber(getDirectChildren(chart, "House"));
         List<String> headers = new ArrayList<>();
+        List<String> houseValues = new ArrayList<>();
         List<String> rowValues = new ArrayList<>();
 
+        int ascSign = findAscendantSign(signNodes);
+
         for (Element signNode : signNodes) {
-            headers.add(formatSignHeader(signNode.getAttribute("No")));
+            String signNoAttr = signNode.getAttribute("No");
+            headers.add(formatSignHeader(signNoAttr));
+            int signNo = parseSignNo(signNoAttr);
+            if (ascSign >= 1 && ascSign <= 12 && signNo >= 1 && signNo <= 12) {
+                int wholeSignHouse = ((signNo - ascSign + 12) % 12) + 1;
+                houseValues.add(String.valueOf(wholeSignHouse));
+            } else {
+                houseValues.add("-");
+            }
+
             List<Element> planets = getDirectChildren(signNode, "Planet");
             if (planets.isEmpty()) {
                 rowValues.add("-");
@@ -451,7 +515,28 @@ public class AstrosoftMarkdownExporter {
             }
         }
 
-        writeSignHorizontalTable(headers, rowLabel, rowValues, w);
+        w.write("| Sign | " + String.join(" | ", headers) + " |\n");
+        StringBuilder sep = new StringBuilder("|---|");
+        for (int i = 0; i < headers.size(); i++) sep.append("---|");
+        w.write(sep.toString() + "\n");
+        w.write("| House (Whole Sign) | " + String.join(" | ", houseValues) + " |\n");
+        w.write("| " + rowLabel + " | " + String.join(" | ", rowValues) + " |\n\n");
+    }
+
+    private static int findAscendantSign(List<Element> signNodes) {
+        for (Element signNode : signNodes) {
+            List<Element> planets = getDirectChildren(signNode, "Planet");
+            for (Element p : planets) {
+                String txt = getText(p);
+                if ("Asc".equalsIgnoreCase(txt) || "As".equalsIgnoreCase(txt) || "Ascendant".equalsIgnoreCase(txt)) {
+                    int signNo = parseSignNo(signNode.getAttribute("No"));
+                    if (signNo >= 1 && signNo <= 12) {
+                        return signNo;
+                    }
+                }
+            }
+        }
+        return -1;
     }
 
     private static void writeAshtavargaChartHorizontalTable(Element chart, Writer w) throws Exception {

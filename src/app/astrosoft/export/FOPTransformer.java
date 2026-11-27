@@ -33,44 +33,21 @@ public class FOPTransformer {
 	private static FopFactory fopFactory = FopFactory.newInstance();
 
 	public static void exportToPDF(String xmlFile, String xslFile, String pdfFile){
-		
-		OutputStream out = null;
-		
-		log.info("Template File + " + xslFile);
-		
-		try {
-		  
-		  out = new BufferedOutputStream(new FileOutputStream(new File(pdfFile)));
-		  
-		  //	Construct fop with desired output format
-		  Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, out);
-
-		  TransformerFactory factory = TransformerFactory.newInstance();
-		  Transformer transformer = factory.newTransformer(new StreamSource(xslFile)); // identity transformer
-		           
-		  // Setup input and output for XSLT transformation 
-		 
-		  Source src = new StreamSource(new File(xmlFile));
-
-		  // Resulting SAX events (the generated FO) must be piped through to FOP
-		  Result res = new SAXResult(fop.getDefaultHandler());
-		            
-		  // Start XSLT transformation and FOP processing
-		  transformer.transform(src, res);
-		  
-		 
-
-		} catch(Exception e){
-			
-			log.log(Level.SEVERE,"Exception Generating PDF using FOP ", e);
-			
-		}finally {
-		  
-		  try {
-			out.close();
-		  } catch (IOException e) {
-			log.log(Level.SEVERE,"Exception in closing output file", e);
-		  }
+		log.fine("Template File: " + xslFile);
+		File outFile = new File(pdfFile);
+		try (OutputStream out = new BufferedOutputStream(new FileOutputStream(outFile))) {
+			Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, out);
+			TransformerFactory factory = TransformerFactory.newInstance();
+			Transformer transformer = factory.newTransformer(new StreamSource(xslFile));
+			Source src = new StreamSource(new File(xmlFile));
+			Result res = new SAXResult(fop.getDefaultHandler());
+			transformer.transform(src, res);
+		} catch (Exception e) {
+			if (outFile.exists()) {
+				outFile.delete();
+			}
+			log.log(Level.SEVERE, "Exception Generating PDF using FOP ", e);
+			throw new RuntimeException("Failed to generate PDF " + pdfFile + ": " + e.getMessage(), e);
 		}
 	}
 	

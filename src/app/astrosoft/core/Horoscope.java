@@ -128,32 +128,44 @@ public class Horoscope implements PreferenceChangeListener, Exportable, NotesOwn
 	 * @return Horoscope
 	 */
 	public static Horoscope createFromFile(String file) {
+		return createFromFile(file, true);
+	}
+
+	/**
+	 * Constructs Horoscope from file without mutating legacy text files on disk.
+	 * Returns null if file format is invalid.
+	 */
+	public static Horoscope createFromFileReadOnly(String file) {
+		return createFromFile(file, false);
+	}
+
+	private static Horoscope createFromFile(String file, boolean migrateLegacy) {
+
+		if (file == null) {
+			return null;
+		}
 
 		Horoscope h = null;
 
-		try{
-			//h = valueOfXMLNode(XMLHelper.parseXML(file).getChildNodes().item(0));
-			h = new Horoscope(BirthData.valueOfXMLNode(XMLHelper.parseXML(file).getChildNodes().item(0)));
-		}catch(NullPointerException e){
-			System.out.println(e);
+		try {
+			Document doc = XMLHelper.parseXML(file);
+			if (doc != null && doc.getChildNodes().getLength() > 0) {
+				h = new Horoscope(BirthData.valueOfXMLNode(doc.getChildNodes().item(0)));
+			}
+		} catch (Exception e) {
+			log.fine("XML parse failed for " + file + ": " + e.getMessage());
 		}
-		if (h != null){
+		if (h != null) {
 			h.setFilePath(file);
 			h.setModified(false);
 			return h;
 		}
 
-		//TODO: Fall through to read old file format. remove it once all files are converted
-		try {
+		// Fall through to read legacy plain-text file format
+		File f = new File(file);
+		try (FileInputStream fis = new FileInputStream(f);
+			 BufferedReader br = new BufferedReader(new InputStreamReader(fis))) {
 
-			if (file == null) {
-
-				return null;
-			}
-
-			File f = new File(file);
-			FileInputStream fis = new FileInputStream(f);
-			BufferedReader br = new BufferedReader(new InputStreamReader(fis));
 			String name = br.readLine();
 			int date = Integer.parseInt(br.readLine());
 			int month = Integer.parseInt(br.readLine());
@@ -166,20 +178,19 @@ public class Horoscope implements PreferenceChangeListener, Exportable, NotesOwn
 			String city = br.readLine();
 			Place place = new Place(city, lati, longi, tz);
 
-			fis.close();
 			h = new Horoscope(name, date, month, year, hr, min, place);
 
-			//Save as new format.
-
-			h.saveToFile(file);
-
+			if (migrateLegacy) {
+				// Save as new XML format
+				h.saveToFile(file);
+			}
 		} catch (Exception e) {
-
+			log.fine("Legacy parse failed for " + file + ": " + e.getMessage());
 			return null;
-
 		}
 		if (h != null) {
 			h.setFilePath(file);
+			h.setModified(false);
 		}
 		return h;
 	}
