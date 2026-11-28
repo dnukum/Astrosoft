@@ -280,10 +280,14 @@ public class BatchHoroscopeExporterTest extends TestCase {
         assertEquals("custom-id-9999", horo3.getAttribute("ChartId"));
         String xml3 = Files.readString(outDir.resolve("c3_with_id.xml"), StandardCharsets.UTF_8);
         assertTrue(xml3.contains("<Information Name=\"Chart ID\">custom-id-9999</Information>"));
+        assertTrue(xml3.contains("<Information Name=\"Birth DateTime ISO\">1980-12-11T01:44:00+05:30</Information>"));
+        assertTrue(xml3.contains("<Information Name=\"Source File\">" + chart3.toRealPath() + "</Information>"));
         assertTrue(xml3.contains("<Chart-Notes>Research cohort: Physicians; notes &amp; details</Chart-Notes>"));
 
         String md3 = Files.readString(outDir.resolve("c3_with_id.md"), StandardCharsets.UTF_8);
         assertTrue(md3.contains("| Chart ID | custom-id-9999 |"));
+        assertTrue(md3.contains("| Birth DateTime ISO | 1980-12-11T01:44:00+05:30 |"));
+        assertTrue(md3.contains("| Source File | " + chart3.toRealPath() + " |"));
         assertTrue(md3.contains("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects | House | House From Moon | Vargottama |"));
         assertTrue(md3.contains("## 3. Chart Properties"));
         assertTrue(md3.contains("## 4. House Analysis (PAC)"));

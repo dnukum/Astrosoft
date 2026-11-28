@@ -130,6 +130,7 @@ public class HoroscopeExporter extends AbstractExporter {
 			Place place = (bd != null) ? bd.getBirthPlace() : null;
 
 			writeInfoRow("Chart ID", chartId);
+			writeInfoRow("Birth DateTime ISO", formatBirthDateTimeIso(bd));
 			writeInfoRow("Ayanamsa Name", AstroSoft.getPreferences().getAyanamsa().ayaName());
 			writeInfoRow("Rahu Node", AstroSoft.getPreferences().getRahuNode().nodeName());
 			writeInfoRow("Sex", (bd != null && bd.sex() != null) ? bd.sex().toString() : "—");
@@ -137,12 +138,36 @@ public class HoroscopeExporter extends AbstractExporter {
 			writeInfoRow("Longitude", (place != null) ? String.format(Locale.US, "%.6f", place.longitude()) : "—");
 			writeInfoRow("TimeZone", (place != null && place.astrosoftTimeZone() != null && place.astrosoftTimeZone().id() != null)
 					? place.astrosoftTimeZone().id() : "—");
+			String sourceFile = horoscope.getFilePath();
+			if (sourceFile != null && !sourceFile.trim().isEmpty()) {
+				writeInfoRow("Source File", sourceFile.trim());
+			}
 
 			xmlWriter.add(xmlef.createEndElement(XmlConsts.HOROSCOPE_INFO_TAG, null));
 		} catch (Exception e) {
 			log.log(Level.SEVERE, "Exception in writing horoscope information xml", e);
 			throw new RuntimeException("Failed to write horoscope information XML: " + e.getMessage(), e);
 		}
+	}
+
+	private static String formatBirthDateTimeIso(BirthData bd) {
+		if (bd == null) {
+			return "—";
+		}
+		int offsetMillis = 0;
+		Place place = bd.getBirthPlace();
+		if (place != null && place.astrosoftTimeZone() != null && place.astrosoftTimeZone().getTimeZone() != null
+				&& bd.birthDay() != null) {
+			offsetMillis = place.astrosoftTimeZone().getTimeZone().getOffset(bd.birthDay().getTimeInMillis());
+		}
+		int totalMinutes = offsetMillis / 60_000;
+		String sign = (totalMinutes >= 0) ? "+" : "-";
+		int absMinutes = Math.abs(totalMinutes);
+		int offHours = absMinutes / 60;
+		int offMins = absMinutes % 60;
+		return String.format(Locale.US, "%04d-%02d-%02dT%02d:%02d:%02d%s%02d:%02d",
+				bd.year(), bd.month(), bd.date(), bd.hour(), bd.minutes(), bd.seconds(),
+				sign, offHours, offMins);
 	}
 
 	private void writeInfoRow(String name, String value) throws XMLStreamException {

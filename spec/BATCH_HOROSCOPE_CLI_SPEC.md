@@ -230,13 +230,15 @@ To support privacy-preserving identification, zero-conflict multi-machine mergin
 
 #### A. Horoscope Information & Metadata (`exportHoroscopeInfo(Horoscope)`)
 Replace line 415 (`exportTableData(horoscope.getInfoTableData(), ...)`) with a dedicated `exportHoroscopeInfo(Horoscope horoscope)` method that opens `<Horoscope-Information>`, writes all existing rows from `horoscope.getInfoTableData()`, then appends the additive `<Information Name="...">` entries before closing `</Horoscope-Information>`:
-- `Chart ID`: `ChartIdGenerator.resolve(horoscope.getBirthData())` (preserves `.ash` `ChartId` if present, else 16-char 64-bit hex fallback)
+- `Chart ID`: `ChartIdGenerator.resolve(horoscope.getBirthData())` (preserves `.ash` `ChartId` if present, else 128-bit RFC 4122 UUID fallback)
+- `Birth DateTime ISO`: DST-aware ISO-8601 timestamp with numeric UTC offset (e.g., `1980-12-11T01:44:00+05:30`)
 - `Ayanamsa Name`: `AstroSoft.getPreferences().getAyanamsa().ayaName()`
 - `Rahu Node`: `AstroSoft.getPreferences().getRahuNode().nodeName()`
 - `Sex`: `birthData != null && birthData.sex() != null ? birthData.sex().toString() : "—"`
 - `Latitude`: `place != null ? String.format(Locale.US, "%.6f", place.latitude()) : "—"`
 - `Longitude`: `place != null ? String.format(Locale.US, "%.6f", place.longitude()) : "—"`
 - `TimeZone`: `place != null && place.astrosoftTimeZone() != null ? place.astrosoftTimeZone().id() : "—"`
+- `Source File`: `horoscope.getFilePath()` (emitted when non-blank)
 
 #### B. Per-Planet `House`, `House-From-Moon`, and `Vargottama`
 Inside `exportPlanetaryInfoWithProperties(PlanetaryInfo planetaryInfo, Rasi ascRasi)`:
