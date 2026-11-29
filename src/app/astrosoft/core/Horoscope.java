@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.prefs.PreferenceChangeEvent;
 import java.util.prefs.PreferenceChangeListener;
@@ -334,11 +335,11 @@ public class Horoscope implements PreferenceChangeListener, Exportable, NotesOwn
 
 	private void calcShadBala() {
 
-		if (birthData.year() < 1900){
-			log.warning("Year should be less than 1900");
-
-		}else{
+		try {
 			shadBala = new ShadBala(planetaryInfo, housePosition, birthData, ayanamsa, sunrise, sunset, getPaksha());
+		} catch (Exception e) {
+			log.log(Level.WARNING, "Failed to calculate ShadBala: " + e.getMessage(), e);
+			shadBala = null;
 		}
 
 	}

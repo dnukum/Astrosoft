@@ -6,6 +6,8 @@
  */
 package app.astrosoft.core;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -163,7 +165,13 @@ public class ShadBala implements Exportable {
 	private DefaultColumnMetaData bhavaBalaColumnMetaData;
 
 	/**
-	 * Creates a new instance of ShadBala
+	 * Creates a new instance of ShadBala for any historical or modern era.
+	 * 
+	 * Note on universal era support:
+	 * Dr. B.V. Raman's 'Graha and Bhava Balas' calibrated manual hand tables to
+	 * Epoch Jan 1, 1900. Astrosoft originally blocked birthYear < 1900 due to
+	 * integer division approximations (yrdiff / 4). The calculations now use a
+	 * continuous calendar continuum supporting charts across all historical eras.
 	 *
 	 * @param paksha
 	 */
@@ -171,9 +179,6 @@ public class ShadBala implements Exportable {
 			BirthData birthData, double ayanamsa, double sunrise,
 			double sunset, Paksha paksha) {
 
-		if (birthData.year() < 1900){
-			throw new IllegalArgumentException("WARNING: Year should be less than 1900");
-		}
 		this.birthData = birthData;
 		this.housePosition = housePosition;
 		this.planetPosition = planetaryInfo.getPlanetPosition();
@@ -737,9 +742,15 @@ public class ShadBala implements Exportable {
 
 	}
 
+	// Note on Ahargana time lord indexing across eras:
+	// For charts prior to ~1827, epochDays < -26543 makes Ahargana negative.
+	// Standard Java '%' produces negative results (e.g., -5 % 7 = -5), which would throw
+	// ArrayIndexOutOfBoundsException in Planet.ofIndex. Math.floorMod and Math.floorDiv ensure
+	// Euclidean floor division and non-negative cycling [0, 6] across planetary day/year/month lords.
+
 	private EnumMap<Planet, Double> calcVaraBala() {
 
-		VaraAdipathi = Planet.ofIndex((int) ((Ahargana + 2) % 7));
+		VaraAdipathi = Planet.ofIndex((int) Math.floorMod(Ahargana + 2, 7));
 		EnumMap<Planet, Double> VaraBala = initBala();
 		VaraBala.put(VaraAdipathi, 45.0);
 
@@ -749,19 +760,18 @@ public class ShadBala implements Exportable {
 	private EnumMap<Planet, Double> calcAbdaBala() {
 
 		Planet AbdaAdipathi = Planet
-				.ofIndex((int) ((((Ahargana / 360) * 3) + 3) % 7));
+				.ofIndex((int) Math.floorMod(Math.floorDiv(Ahargana, 360L) * 3 + 3, 7));
 
 		EnumMap<Planet, Double> AbdaBala = initBala();
 		AbdaBala.put(AbdaAdipathi, 15.0);
 
 		return AbdaBala;
-		// System.out.println("AbdaAdipathi: " + AbdaAdipathi);
 	}
 
 	private EnumMap<Planet, Double> calcMasaBala() {
 
 		Planet MasaAdipathi = Planet
-				.ofIndex((int) ((((Ahargana / 30) * 2) + 3) % 7));
+				.ofIndex((int) Math.floorMod(Math.floorDiv(Ahargana, 30L) * 2 + 3, 7));
 
 		EnumMap<Planet, Double> MasaBala = initBala();
 		MasaBala.put(MasaAdipathi, 30.0);
@@ -769,18 +779,25 @@ public class ShadBala implements Exportable {
 		return MasaBala;
 	}
 
+	/**
+	 * Calculates Ahargana (count of days elapsed since the planetary epoch).
+	 * 
+	 * Historical note on lifting the pre-1900 barrier:
+	 * Dr. B.V. Raman's 'Graha and Bhava Balas' calibrated Ahargana tables to
+	 * Epoch Jan 1, 1900 (where Ahargana = 26543) for 20th-century human astrologers.
+	 * Astrosoft previously restricted birthYear >= 1900 due to integer division
+	 * leap-year approximations (yrdiff / 4).
+	 * 
+	 * Using continuous calendar day differences (java.time.LocalDate) seamlessly
+	 * extends Raman's exact mathematical continuum backward into historical eras
+	 * (1800s, 1600s, and beyond) with proper Gregorian century leap accounting.
+	 */
 	private void calcAhargana() {
 
-		int[] monthEnds = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304,
-				334, 365};
-		int yrdiff = birthYear - 1900;
-
-		epochDays = ((yrdiff * 365) + (yrdiff / 4) + monthEnds[birthMonth - 1])
-				- 1 + birthDate;
+		LocalDate epoch = LocalDate.of(1900, 1, 1);
+		LocalDate birthLocalDate = LocalDate.of(birthYear, birthMonth, birthDate);
+		epochDays = ChronoUnit.DAYS.between(epoch, birthLocalDate);
 		Ahargana = epochDays + 26543;
-
-		// System.out.println("Epoch Days: " + epochDays + " Ahargana: " +
-		// Ahargana);
 	}
 
 	private EnumMap<Planet, Double> calcPakshaBala() {
@@ -1266,6 +1283,20 @@ public class ShadBala implements Exportable {
 
 	}
 
+	/**
+	 * Normalizes degree angles into the circular domain [0.0, 360.0).
+	 * Required for universal era Chesta Bala calculations where pre-1900
+	 * epoch intervals (negative days) and secular empirical corrections
+	 * produce negative intermediate degree offsets.
+	 */
+	private static double normalizeDeg(double deg) {
+		double d = deg % 360.0;
+		if (d < 0) {
+			d += 360.0;
+		}
+		return (d == 360.0) ? 0.0 : d;
+	}
+
 	private EnumMap<Planet, Double> calcChestabala() {
 
 		double utime = birthData.birthTime()
@@ -1276,63 +1307,45 @@ public class ShadBala implements Exportable {
 		double correction;
 		double ck;
 
-		// System.out.println("Interval : " + interval + " BT " +
-		// AstroUtil.dms(birthData.birthTime()) + " UT: " + AstroUtil.dms(utime)
-		// );
-		madhya[0] = madhya[3] = madhya[5] = ((interval * 0.9855931) + 257.4568) % 360;
-		madhya[2] = ((interval * 0.5240218) + 270.22) % 360;
+		madhya[0] = madhya[3] = madhya[5] = normalizeDeg((interval * 0.9855931) + 257.4568);
+		madhya[2] = normalizeDeg((interval * 0.5240218) + 270.22);
 		correction = 3.33 + (0.0067 * (birthYear - 1900));
-		madhya[4] = (((interval * 0.08310024) + 220.04) - correction) % 360;
+		madhya[4] = normalizeDeg(((interval * 0.08310024) + 220.04) - correction);
 		correction = 5 + (0.001 * (birthYear - 1900));
-		madhya[6] = ((interval * 0.03333857) + 236.74 + correction) % 360;
+		madhya[6] = normalizeDeg((interval * 0.03333857) + 236.74 + correction);
 		seegh[2] = seegh[4] = seegh[6] = madhya[0];
 		correction = 6.670 + (0.00133 * (birthYear - 1900));
-		seegh[3] = ((interval * 4.092385) + 164.00 + correction) % 360;
+		seegh[3] = normalizeDeg((interval * 4.092385) + 164.00 + correction);
 		correction = 5 + (0.0001 * (birthYear - 1900));
-		seegh[5] = (((interval * 1.602159) + 328.51) - correction) % 360;
-		ck = (planetPosition.get(Planet.Sun) + ayanamsa + 90) % 360;
+		seegh[5] = normalizeDeg(((interval * 1.602159) + 328.51) - correction);
+		ck = normalizeDeg(planetPosition.get(Planet.Sun) + ayanamsa + 90);
 
 		if (ck > 180.00) {
-			ck = 360 - ck;
+			ck = 360.00 - ck;
 		}
 
 		EnumMap<Planet, Double> ChestaBala = new EnumMap<Planet, Double>(
 				Planet.class);
 
 		ChestaBala.put(Planet.Sun, ck / 3.00);
-		ck = (planetPosition.get(Planet.Moon) - planetPosition.get(Planet.Sun));
-
-		if (ck < 0) {
-			ck = ck + 360;
-		}
+		ck = normalizeDeg(planetPosition.get(Planet.Moon) - planetPosition.get(Planet.Sun));
 
 		if (ck > 180.00) {
-			ck = 360 - ck;
+			ck = 360.00 - ck;
 		}
 
 		ChestaBala.put(Planet.Moon, ck / 3.00);
 
 		for (Planet p : EnumSet.range(Planet.Mars, Planet.Saturn)) {
 
-			ck = (seegh[p.ordinal()] - ((madhya[p.ordinal()] + planetPosition
+			ck = normalizeDeg(seegh[p.ordinal()] - ((madhya[p.ordinal()] + planetPosition
 					.get(p)) / 2.0));
 
-			if (ck < 360.00) {
-				ck = ck + 360;
-			}
-
-			ck = ck % 360;
-
 			if (ck > 180.00) {
-				ck = 360 - ck;
+				ck = 360.00 - ck;
 			}
 
 			ChestaBala.put(p, ck / 3.00);
-
-			// System.out.println(DisplayConsts.planetNames[0][pl] + " Madhya: "
-			// + madhya[pl] + " Seeghrochcha: " + seegh[pl]);
-			// System.out.println(DisplayConsts.planetNames[0][pl] + "
-			// ChestaKendra: " + ck + " PlanetPos: " + h.planetPositions[pl]);
 		}
 
 		return ChestaBala;

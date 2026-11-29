@@ -865,7 +865,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		if(h.getShadBala() != null){
 			return new ShadBalaView(h.getTitle(), h.getShadBala(), new Point(30,20));
 		}else{
-			OptionDialog.showDialog("No ShadBala for Birth Year < 1900", JOptionPane.ERROR_MESSAGE);
+			OptionDialog.showDialog("ShadBala calculation is not available for this horoscope", JOptionPane.ERROR_MESSAGE);
 			return createChartView();
 		}
 	}
