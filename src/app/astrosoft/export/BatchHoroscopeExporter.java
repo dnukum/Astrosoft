@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -80,7 +81,7 @@ public class BatchHoroscopeExporter {
         }
     }
 
-    private record ExportJob(Path sourceFile, Path targetBasePath, String stem) {}
+    private record ExportJob(Path sourceFile, Path targetBasePath, String stem, String relativeSourcePath) {}
 
     public BatchExportSummary export(BatchExportConfig config, ConflictResolver resolver, PrintStream out, PrintStream err) {
         long startNanos = System.nanoTime();
@@ -98,6 +99,11 @@ public class BatchHoroscopeExporter {
         int skipped = 0;
         int failed = 0;
         List<FailureRecord> failures = new ArrayList<>();
+        Map<String, int[]> perCategoryStats = new TreeMap<>();
+        for (ExportJob job : jobs) {
+            String cat = extractCategory(job.relativeSourcePath());
+            perCategoryStats.computeIfAbsent(cat, k -> new int[4])[0]++;
+        }
         OverwriteMode activeMode = config.initialOverwriteMode() != null
                 ? config.initialOverwriteMode()
                 : OverwriteMode.NO_TO_ALL;
@@ -143,6 +149,8 @@ public class BatchHoroscopeExporter {
 
                     if (!shouldOverwrite) {
                         skipped++;
+                        String cat = extractCategory(job.relativeSourcePath());
+                        perCategoryStats.computeIfAbsent(cat, k -> new int[4])[2]++;
                         if (out != null) {
                             out.println("[" + index + "/" + total + "] Skipped (exists): " + job.sourceFile().getFileName());
                         }
@@ -162,6 +170,17 @@ public class BatchHoroscopeExporter {
                         throw new IllegalArgumentException("Failed to parse .ash file");
                     }
 
+                    if (job.relativeSourcePath() != null) {
+                        horoscope.setFilePath(job.relativeSourcePath());
+                    }
+
+                    if (horoscope.getBirthData() != null) {
+                        String currentName = horoscope.getBirthData().name();
+                        if (currentName == null || currentName.trim().isEmpty()) {
+                            horoscope.getBirthData().setName(job.stem());
+                        }
+                    }
+
                     AstrosoftExporter.exportSync(
                             AstrosoftExporter.Type.Horosocope,
                             horoscope,
@@ -172,12 +191,16 @@ public class BatchHoroscopeExporter {
                     );
 
                     succeeded++;
+                    String cat = extractCategory(job.relativeSourcePath());
+                    perCategoryStats.computeIfAbsent(cat, k -> new int[4])[1]++;
                     if (out != null) {
                         out.println("[" + index + "/" + total + "] Exported: " + job.sourceFile().getFileName()
                                 + " -> " + formatOutputNames(targetFiles));
                     }
                 } catch (Exception e) {
                     failed++;
+                    String cat = extractCategory(job.relativeSourcePath());
+                    perCategoryStats.computeIfAbsent(cat, k -> new int[4])[3]++;
                     String msg = (e.getMessage() != null && !e.getMessage().isEmpty())
                             ? e.getMessage()
                             : e.getClass().getSimpleName();
@@ -197,10 +220,20 @@ public class BatchHoroscopeExporter {
         }
 
         long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+        String summaryText = formatSummaryReport(config, jobs.size(), succeeded, skipped, failed, perCategoryStats, failures, elapsedMs);
+
         if (out != null) {
-            out.printf(Locale.US,
-                    "Batch export complete in %.2fs — Total: %d, Succeeded: %d, Skipped: %d, Failed: %d%n",
-                    elapsedMs / 1000.0, jobs.size(), succeeded, skipped, failed);
+            out.print(summaryText);
+        }
+
+        if (config.outputDir() != null) {
+            try {
+                Path summaryFile = config.outputDir().resolve("export_summary.txt");
+                Files.createDirectories(config.outputDir());
+                Files.writeString(summaryFile, summaryText);
+            } catch (IOException e) {
+                log.log(Level.WARNING, "Failed to write export_summary.txt", e);
+            }
         }
 
         return new BatchExportSummary(jobs.size(), succeeded, skipped, failed, List.copyOf(failures), elapsedMs);
@@ -272,10 +305,78 @@ public class BatchHoroscopeExporter {
                         "Output path collision at '" + normalizedTarget + "' between '" + existingSource + "' and '" + ashFile + "'");
             }
 
-            jobs.add(new ExportJob(ashFile, normalizedTarget, stem));
+            String relSource;
+            if (config.recursive() && inputRoot != null) {
+                Path canonicalRoot = canonicalize(inputRoot);
+                if (ashFile.startsWith(canonicalRoot)) {
+                    relSource = canonicalRoot.relativize(ashFile).toString();
+                } else {
+                    relSource = ashFile.getFileName().toString();
+                }
+            } else {
+                relSource = ashFile.toString();
+            }
+
+            jobs.add(new ExportJob(ashFile, normalizedTarget, stem, relSource));
         }
 
         return jobs;
+    }
+
+    private static String extractCategory(String relPath) {
+        if (relPath == null || relPath.isEmpty()) {
+            return "Root";
+        }
+        int slashIdx = relPath.indexOf('/');
+        if (slashIdx == -1) {
+            slashIdx = relPath.indexOf('\\');
+        }
+        if (slashIdx > 0) {
+            return relPath.substring(0, slashIdx);
+        }
+        return "Root";
+    }
+
+    private static String formatSummaryReport(
+            BatchExportConfig config,
+            int totalDiscovered,
+            int succeeded,
+            int skipped,
+            int failed,
+            Map<String, int[]> perCategoryStats,
+            List<FailureRecord> failures,
+            long elapsedMs
+    ) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("================================================================================\n");
+        sb.append("Astrosoft Batch Horoscope Export Summary\n");
+        sb.append("================================================================================\n");
+        if (config.outputDir() != null) {
+            sb.append("Output Directory: ").append(config.outputDir().toAbsolutePath().normalize()).append("\n");
+        }
+        sb.append(String.format(Locale.US, "Elapsed Time:     %.2fs\n", elapsedMs / 1000.0));
+        sb.append("\nPer-Category / Per-Year Breakdown:\n");
+        sb.append("  Category | Found | Exported | Skipped | Failed\n");
+        sb.append("  ---------+-------+----------+---------+-------\n");
+        for (Map.Entry<String, int[]> entry : perCategoryStats.entrySet()) {
+            int[] st = entry.getValue();
+            sb.append(String.format(Locale.US, "  %-8s | %5d | %8d | %7d | %6d\n", entry.getKey(), st[0], st[1], st[2], st[3]));
+        }
+        sb.append("  ---------+-------+----------+---------+-------\n");
+        sb.append(String.format(Locale.US, "  TOTAL    | %5d | %8d | %7d | %6d\n", totalDiscovered, succeeded, skipped, failed));
+        sb.append("\nFailed Files (").append(failed).append("):\n");
+        if (failures.isEmpty()) {
+            sb.append("  None.\n");
+        } else {
+            for (FailureRecord fr : failures) {
+                sb.append("  - ").append(fr.sourceFile()).append(" : ").append(fr.errorMessage()).append("\n");
+            }
+        }
+        sb.append("================================================================================\n");
+        sb.append(String.format(Locale.US,
+                "Batch export complete in %.2fs — Total: %d, Succeeded: %d, Skipped: %d, Failed: %d\n",
+                elapsedMs / 1000.0, totalDiscovered, succeeded, skipped, failed));
+        return sb.toString();
     }
 
     private static Path computeTargetBasePath(Path ashFile, Path inputRoot, String stem, BatchExportConfig config) {

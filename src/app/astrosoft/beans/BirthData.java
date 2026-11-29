@@ -124,6 +124,10 @@ public class BirthData {
 	public String name() {
 		return personName;
 	}
+
+	public void setName(String name) {
+		this.personName = name;
+	}
     
     public int year() {
 		return birthYear;
