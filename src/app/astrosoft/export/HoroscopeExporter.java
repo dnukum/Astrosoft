@@ -24,6 +24,7 @@ import javax.xml.stream.events.Attribute;
 
 import app.astrosoft.beans.AshtaVargaChartData;
 import app.astrosoft.beans.BirthData;
+import app.astrosoft.beans.ChartEvent;
 import app.astrosoft.beans.HousePACData;
 import app.astrosoft.beans.HousePosition;
 import app.astrosoft.beans.Place;
@@ -130,15 +131,31 @@ public class HoroscopeExporter extends AbstractExporter {
 			Place place = (bd != null) ? bd.getBirthPlace() : null;
 
 			writeInfoRow("Chart ID", chartId);
-			writeInfoRow("Birth DateTime ISO", formatBirthDateTimeIso(bd));
-			writeInfoRow("Ayanamsa Name", AstroSoft.getPreferences().getAyanamsa().ayaName());
+			String birthIso = (bd != null && bd.getIsoDateTimeOverride() != null && !bd.getIsoDateTimeOverride().trim().isEmpty())
+					? bd.getIsoDateTimeOverride().trim() : formatBirthDateTimeIso(bd);
+			writeInfoRow("Birth DateTime ISO", birthIso);
+			String ayanamsaName = AstroSoft.getPreferences().getAyanamsa().ayaName();
+			if ("Lahari".equalsIgnoreCase(ayanamsaName)) {
+				ayanamsaName = "Lahiri";
+			}
+			writeInfoRow("Ayanamsa Name", ayanamsaName);
 			writeInfoRow("Rahu Node", AstroSoft.getPreferences().getRahuNode().nodeName());
 			writeInfoRow("Sex", (bd != null && bd.sex() != null) ? bd.sex().toString() : "—");
+			if (place != null && place.country() != null && !place.country().trim().isEmpty()) {
+				writeInfoRow("Country", place.country().trim());
+			}
 			writeInfoRow("Latitude", (place != null) ? String.format(Locale.US, "%.6f", place.latitude()) : "—");
 			writeInfoRow("Longitude", (place != null) ? String.format(Locale.US, "%.6f", place.longitude()) : "—");
 			writeInfoRow("TimeZone", (place != null && place.astrosoftTimeZone() != null && place.astrosoftTimeZone().id() != null)
 					? place.astrosoftTimeZone().id() : "—");
-			String sourceFile = horoscope.getFilePath();
+			String chartType = (bd != null && bd.getChartType() != null && !bd.getChartType().trim().isEmpty())
+					? bd.getChartType().trim() : "Natal";
+			writeInfoRow("Chart Type", chartType);
+			if (bd != null && bd.getExternalUrl() != null && !bd.getExternalUrl().trim().isEmpty()) {
+				writeInfoRow("External URL", bd.getExternalUrl().trim());
+			}
+			String sourceFile = (bd != null && bd.getSourceFile() != null && !bd.getSourceFile().trim().isEmpty())
+					? bd.getSourceFile().trim() : horoscope.getFilePath();
 			if (sourceFile != null && !sourceFile.trim().isEmpty()) {
 				writeInfoRow("Source File", sourceFile.trim());
 			}
@@ -316,6 +333,45 @@ public class HoroscopeExporter extends AbstractExporter {
 		} catch (Exception e) {
 			log.log(Level.SEVERE, "Exception in writing chart notes xml", e);
 			throw new RuntimeException("Failed to write chart notes XML: " + e.getMessage(), e);
+		}
+	}
+
+	private void exportChartTags(List<String> tags) {
+		if (tags == null || tags.isEmpty()) {
+			return;
+		}
+		try {
+			xmlWriter.add(xmlef.createStartElement(XmlConsts.CHART_TAGS_TAG, null, null));
+			for (String tag : tags) {
+				if (tag != null && !tag.trim().isEmpty()) {
+					writeElement(XmlConsts.TAG_TAG, tag.trim());
+				}
+			}
+			xmlWriter.add(xmlef.createEndElement(XmlConsts.CHART_TAGS_TAG, null));
+		} catch (Exception e) {
+			log.log(Level.SEVERE, "Exception in writing chart tags xml", e);
+		}
+	}
+
+	private void exportChartEvents(List<ChartEvent> events) {
+		if (events == null || events.isEmpty()) {
+			return;
+		}
+		try {
+			xmlWriter.add(xmlef.createStartElement(XmlConsts.CHART_EVENTS_TAG, null, null));
+			for (ChartEvent ev : events) {
+				xmlWriter.add(xmlef.createStartElement(XmlConsts.EVENT_TAG, null, null));
+				xmlWriter.add(xmlef.createAttribute("type", ev.type()));
+				xmlWriter.add(xmlef.createAttribute("date", ev.date()));
+				xmlWriter.add(xmlef.createAttribute("precision", ev.precision()));
+				if (ev.description() != null && !ev.description().trim().isEmpty()) {
+					xmlWriter.add(xmlef.createCharacters(ev.description().trim()));
+				}
+				xmlWriter.add(xmlef.createEndElement(XmlConsts.EVENT_TAG, null));
+			}
+			xmlWriter.add(xmlef.createEndElement(XmlConsts.CHART_EVENTS_TAG, null));
+		} catch (Exception e) {
+			log.log(Level.SEVERE, "Exception in writing chart events xml", e);
 		}
 	}
 
@@ -528,6 +584,12 @@ public class HoroscopeExporter extends AbstractExporter {
 				
 				Dasa d = dasa.get(p);
 				
+				String startIso = formatIsoDate(d.getStart());
+				String endIso = formatIsoDate(d.getEnd());
+				if (startIso.equals(endIso)) {
+					continue;
+				}
+
 				xmlWriter.add(xmlef.createStartElement(XmlConsts.MAJOR_DASA_TAG, null,null));
 				
 				xmlWriter.add(xmlef.createAttribute(XmlConsts.Dasa, p.name() + " " + XmlConsts.Dasa));
@@ -539,10 +601,15 @@ public class HoroscopeExporter extends AbstractExporter {
 				attrVal.append(" )");
 				
 				xmlWriter.add(xmlef.createAttribute(XmlConsts.Period, attrVal.toString()));
-				xmlWriter.add(xmlef.createAttribute(XmlConsts.StartIso, formatIsoDate(d.getStart())));
-				xmlWriter.add(xmlef.createAttribute(XmlConsts.EndIso, formatIsoDate(d.getEnd())));
+				xmlWriter.add(xmlef.createAttribute(XmlConsts.StartIso, startIso));
+				xmlWriter.add(xmlef.createAttribute(XmlConsts.EndIso, endIso));
 				
 				for(Dasa sd : d.subDasas()) {
+					String subStartIso = formatIsoDate(sd.getStart());
+					String subEndIso = formatIsoDate(sd.getEnd());
+					if (subStartIso.equals(subEndIso)) {
+						continue;
+					}
 					
 					attrVal = new StringBuilder(sd.fullDasa());
 					attrVal.append(" ( ");
@@ -553,8 +620,8 @@ public class HoroscopeExporter extends AbstractExporter {
 					
 					List<Attribute> subAttrs = Arrays.asList(
 							xmlef.createAttribute(XmlConsts.Dasa, attrVal.toString()),
-							xmlef.createAttribute(XmlConsts.StartIso, formatIsoDate(sd.getStart())),
-							xmlef.createAttribute(XmlConsts.EndIso, formatIsoDate(sd.getEnd()))
+							xmlef.createAttribute(XmlConsts.StartIso, subStartIso),
+							xmlef.createAttribute(XmlConsts.EndIso, subEndIso)
 					);
 					
 					exportTableData(v.getVimDasaTableData(sd), Vimshottari.getVimDasaTableColumnMetaData(), XmlConsts.SUB_DASA_TAG, subAttrs, XmlConsts.ANTHARA_DASA_TAG);
@@ -591,6 +658,14 @@ public class HoroscopeExporter extends AbstractExporter {
 			exportChartProperties(horoscope.getAscendant());
 			exportHouseAnalysis(horoscope);
 			exportChartNotes(horoscope);
+
+			BirthData bd = horoscope.getBirthData();
+			if (bd != null && bd.getChartTags() != null && !bd.getChartTags().isEmpty()) {
+				exportChartTags(bd.getChartTags());
+			}
+			if (bd != null && bd.getChartEvents() != null && !bd.getChartEvents().isEmpty()) {
+				exportChartEvents(bd.getChartEvents());
+			}
 
 			exportVargaCharts(horoscope.getPlanetaryInfo());
 			

@@ -45,6 +45,12 @@ public class BirthData {
 	private WeekDay birthWeekDay;
 	private String notes;
 	private String chartId;
+	private String chartType;
+	private String externalUrl;
+	private String sourceFile;
+	private String isoDateTimeOverride;
+	private java.util.List<String> chartTags;
+	private java.util.List<ChartEvent> chartEvents;
 	
 	public boolean isDstActive() {
 		try {
@@ -219,6 +225,54 @@ public class BirthData {
 
 	public void setChartId(String chartId) {
 		this.chartId = chartId;
+	}
+
+	public String getChartType() {
+		return chartType;
+	}
+
+	public void setChartType(String chartType) {
+		this.chartType = chartType;
+	}
+
+	public String getExternalUrl() {
+		return externalUrl;
+	}
+
+	public void setExternalUrl(String externalUrl) {
+		this.externalUrl = externalUrl;
+	}
+
+	public String getSourceFile() {
+		return sourceFile;
+	}
+
+	public void setSourceFile(String sourceFile) {
+		this.sourceFile = sourceFile;
+	}
+
+	public String getIsoDateTimeOverride() {
+		return isoDateTimeOverride;
+	}
+
+	public void setIsoDateTimeOverride(String isoDateTimeOverride) {
+		this.isoDateTimeOverride = isoDateTimeOverride;
+	}
+
+	public java.util.List<String> getChartTags() {
+		return chartTags;
+	}
+
+	public void setChartTags(java.util.List<String> chartTags) {
+		this.chartTags = chartTags;
+	}
+
+	public java.util.List<ChartEvent> getChartEvents() {
+		return chartEvents;
+	}
+
+	public void setChartEvents(java.util.List<ChartEvent> chartEvents) {
+		this.chartEvents = chartEvents;
 	}
 	
 	public Element toXMLElement(Document doc, String elementName){

@@ -82,6 +82,10 @@ public interface XmlConsts {
 	public static final QName OCCUPANTS_TAG = new QName(XML_NS, "Occupants");
 	public static final QName CLASSIFICATIONS_TAG = new QName(XML_NS, "Classifications");
 	public static final QName CHART_NOTES_TAG = new QName(XML_NS, "Chart-Notes");
+	public static final QName CHART_TAGS_TAG = new QName(XML_NS, "Chart-Tags");
+	public static final QName TAG_TAG = new QName(XML_NS, "Tag");
+	public static final QName CHART_EVENTS_TAG = new QName(XML_NS, "Chart-Events");
+	public static final QName EVENT_TAG = new QName(XML_NS, "Event");
 	public static final QName BHAVA_POSITIONS_TAG = new QName(XML_NS, "Bhava-Positions");
 	public static final QName BHAVA_POS_TAG = new QName(XML_NS, "Bhava-Position");
 	public static final QName ASHTAVARGAS_TAG = new QName(XML_NS, "Ashtavargas");
