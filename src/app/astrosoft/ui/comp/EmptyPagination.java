@@ -19,7 +19,6 @@ public class EmptyPagination extends AbstractPagination {
 
 	private EmptyPagination(int pageLength){
 		super(pageLength);
-		System.out.println("EP " + pageLength);
 	}
 	
 	public static EmptyPagination getInstance(int pageLength){

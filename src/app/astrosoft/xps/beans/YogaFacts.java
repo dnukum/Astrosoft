@@ -105,8 +105,6 @@ public class YogaFacts {
 	}
 
 	public boolean isBirthAtDay() {
-		
-		System.out.println("isBirthAtDay--> " + isBirthAtDay);
 		return isBirthAtDay;
 	}
 

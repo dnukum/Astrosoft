@@ -141,8 +141,6 @@ public enum YogaCombination {
 		body.add(p1);
 		body.add(p2);
 		html.add(body);
-		
-		System.out.println(html);
 		return html.toString();
 	}
 	
