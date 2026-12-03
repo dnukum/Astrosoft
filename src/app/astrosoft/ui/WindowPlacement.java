@@ -19,7 +19,7 @@ public final class WindowPlacement {
 
     private WindowPlacement(JFrame frame) {
         this.frame = frame;
-        preferences = Preferences.systemNodeForPackage(AstrosoftPref.class).node("MainWindow");
+        preferences = AstrosoftPref.resolveRootNode().node("MainWindow");
         saveTimer = new Timer(500, event -> save());
         saveTimer.setRepeats(false);
     }

@@ -18,6 +18,7 @@ import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenuBar;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
@@ -205,6 +206,35 @@ public class AstrosoftMenuBar extends JMenuBar
             i++;
         }
         menu.add( styleSubMenu );
+
+        // Option UI Scale Sub Menu
+        JMenu uiScaleSubMenu = new JMenu( "UI Scale " );
+        ButtonGroup uiScaleBtnGrp = new ButtonGroup();
+        final int[] uiScalePresets = { 100, 115, 125, 140, 150, 175, 200 };
+        final String[] uiScaleLabels = {
+            "100% (Default)", "115%", "125% (Large Monitor)", "140%", "150%", "175%", "200%"
+        };
+        int savedUiScale = AstroSoft.getPreferences().getUIScale();
+        for (int idx = 0; idx < uiScalePresets.length; idx++) {
+            final int pct = uiScalePresets[idx];
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(uiScaleLabels[idx]);
+            item.setSelected(savedUiScale == pct);
+            item.addActionListener(e -> {
+                AstroSoft.getPreferences().setUIScale(pct);
+                if (!java.awt.GraphicsEnvironment.isHeadless()
+                        && !Boolean.getBoolean("astrosoft.test.unattended")) {
+                    JOptionPane.showMessageDialog(
+                        AstrosoftMenuBar.this,
+                        "UI Scale set to " + pct + "%. Please restart Astrosoft to apply.",
+                        "UI Scale",
+                        JOptionPane.INFORMATION_MESSAGE
+                    );
+                }
+            });
+            uiScaleSubMenu.add(item);
+            uiScaleBtnGrp.add(item);
+        }
+        menu.add( uiScaleSubMenu );
 
         menu.addSeparator();
         

@@ -606,7 +606,7 @@ public class MyMuhurtaView extends AstrosoftView {
         JLabel kLbl = new JLabel(key);
         kLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
         kLbl.setForeground(keyFg);
-        kLbl.setPreferredSize(new Dimension(76, 16));
+        kLbl.setPreferredSize(new Dimension(UIUtil.scalePx(76), UIUtil.scalePx(16)));
         c.gridx = 0;
         c.weightx = 0.0;
         c.fill = java.awt.GridBagConstraints.NONE;
@@ -666,7 +666,7 @@ public class MyMuhurtaView extends AstrosoftView {
             kLbl.setFont(keyFont);
             kLbl.setForeground(keyFg);
             kLbl.setVerticalAlignment(javax.swing.SwingConstants.TOP);
-            kLbl.setPreferredSize(new Dimension(128, kLbl.getPreferredSize().height));
+            kLbl.setPreferredSize(new Dimension(UIUtil.scalePx(128), kLbl.getPreferredSize().height));
             rowPanel.add(kLbl, BorderLayout.WEST);
 
             if (formatted.indexOf('\n') >= 0) {
@@ -1205,7 +1205,7 @@ public class MyMuhurtaView extends AstrosoftView {
 
         JPanel leftColumn = new JPanel(new BorderLayout(0, 0));
         leftColumn.setBackground(SCREEN_BG);
-        leftColumn.setPreferredSize(new Dimension(KeyColWidth + ValueColWidth + 16, 480));
+        leftColumn.setPreferredSize(new Dimension(UIUtil.scalePx(KeyColWidth + ValueColWidth + 16), UIUtil.scalePx(480)));
         leftColumn.add(contentStack, BorderLayout.NORTH);
 
         leftCardLayout = new java.awt.CardLayout();

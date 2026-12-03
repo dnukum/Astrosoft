@@ -30,7 +30,7 @@ public class AstrosoftPref {
 
 		Language, PanCalcTime, EphCalcTime, Ayanamsa, RahuNode, Place, City, State, Country, Longitude, Latitude, TimeZone, IsInitialized,
 		AcrobatExe, AstrosoftFilesDir, ChartTheme, ChartStyle, LeftColumnCollapsed,
-		ChartZoom;
+		ChartZoom, UIScale;
 	}
 
 	private static double defaultEphCalcTime = 0.0; // 12.00 AM
@@ -43,7 +43,22 @@ public class AstrosoftPref {
 	
 	private static String defaultAstrosoftFilesDir = System.getProperty("user.home") + File.separator;
 
-	Preferences root = Preferences.systemNodeForPackage(AstrosoftPref.class);
+	Preferences root = resolveRootNode();
+
+	/** Returns a writable Preferences root node (user node on macOS/Linux so flush() never fails). */
+	public static Preferences resolveRootNode() {
+		String os = System.getProperty("os.name", "").toLowerCase();
+		if (os.contains("windows")) {
+			return Preferences.systemNodeForPackage(AstrosoftPref.class);
+		}
+		return Preferences.userNodeForPackage(AstrosoftPref.class);
+	}
+
+	/** Reads saved UI scale percent without initializing Swing/AWT or writing defaults. */
+	public static int readSavedUIScalePercent() {
+		int val = resolveRootNode().getInt(Preference.UIScale.name(), 100);
+		return Math.max(100, Math.min(200, val));
+	}
 
 	private Language overrideLanguage;
 	private Ayanamsa overrideAyanamsa;
@@ -164,6 +179,7 @@ public class AstrosoftPref {
 		setChartTheme(app.astrosoft.ui.util.UIConsts.ChartTheme.WARM_IVORY);
 		setChartStyle(app.astrosoft.ui.util.UIConsts.ChartStyle.SOUTH_INDIAN);
 		setChartZoom(100);
+		setUIScale(100);
 		
 	}
 
@@ -213,6 +229,14 @@ public class AstrosoftPref {
 
 	public void setChartZoom(int percent) {
 		setZoomPref(Preference.ChartZoom, percent, 70, 160);
+	}
+
+	public int getUIScale() {
+		return getZoomPref(Preference.UIScale, 100, 200);
+	}
+
+	public void setUIScale(int percent) {
+		setZoomPref(Preference.UIScale, percent, 100, 200);
 	}
 
 	private int getZoomPref(Preference pref, int min, int max) {

@@ -146,7 +146,7 @@ public class InfoView extends AstrosoftView {
 
     public InfoView(Table horoscopeInfo, Point loc) {
 
-    	super(new Dimension(530, 200), loc);
+    	super(new Dimension(UIUtil.scalePx(530), UIUtil.scalePx(200)), loc);
     	
     	ListTableData<MapTableRow> allData = (ListTableData<MapTableRow>) horoscopeInfo.getTableData();
     	ColumnMetaData infoColMetaData = horoscopeInfo.getColumnMetaData();
@@ -172,9 +172,9 @@ public class InfoView extends AstrosoftView {
     		
     		javax.swing.table.TableColumn keyCol = infoTable.getColumnModel().getColumn(0);
     		javax.swing.table.TableColumn valCol = infoTable.getColumnModel().getColumn(1);
-    		keyCol.setPreferredWidth(98);
-    		keyCol.setMaxWidth(115);
-    		valCol.setPreferredWidth(142);
+    		keyCol.setPreferredWidth(UIUtil.scalePx(98));
+    		keyCol.setMaxWidth(UIUtil.scalePx(125));
+    		valCol.setPreferredWidth(UIUtil.scalePx(142));
 
     		keyCol.setCellRenderer(new DefaultTableCellRenderer() {
     			@Override
@@ -229,12 +229,12 @@ public class InfoView extends AstrosoftView {
     			if (formatted.indexOf('\n') >= 0) {
     				int brCount = formatted.length() - formatted.replace("\n", "").length();
     				if (brCount >= 2) {
-    					infoTable.setRowHeight(r, 46);
+    					infoTable.setRowHeight(r, UIUtil.scalePx(46));
     				} else {
-    					infoTable.setRowHeight(r, 34);
+    					infoTable.setRowHeight(r, UIUtil.scalePx(34));
     				}
     			} else {
-    				infoTable.setRowHeight(r, 22);
+    				infoTable.setRowHeight(r, UIUtil.scalePx(22));
     			}
     		}
 
@@ -247,7 +247,7 @@ public class InfoView extends AstrosoftView {
     	titleLabel = new JLabel("Profile", SwingConstants.CENTER);
     	titleLabel.setFont(UIUtil.getFont(Font.BOLD, 12));
     	titleLabel.setForeground(UIConsts.getChartPlanetForeground());
-    	titleLabel.setBounds(0, 0, 530, 20);
+    	titleLabel.setBounds(0, 0, UIUtil.scalePx(530), UIUtil.scalePx(20));
     	add(titleLabel);
 
     	int maxTableH = 0;
@@ -259,10 +259,10 @@ public class InfoView extends AstrosoftView {
     		if (h > maxTableH) maxTableH = h;
     	}
 
-    	infoPanel.setBounds(18, 34, 494, maxTableH + 6);
+    	infoPanel.setBounds(UIUtil.scalePx(18), UIUtil.scalePx(34), UIUtil.scalePx(494), maxTableH + UIUtil.scalePx(6));
     	add(infoPanel);
 
-    	Dimension exactSize = new Dimension(530, maxTableH + 50);
+    	Dimension exactSize = new Dimension(UIUtil.scalePx(530), maxTableH + UIUtil.scalePx(50));
     	setPreferredSize(exactSize);
     	setMinimumSize(exactSize);
     	setMaximumSize(exactSize);

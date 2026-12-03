@@ -550,7 +550,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 			System.exit(exitCode);
 			return;
 		}
-		
+
 		try {
 
 			//FIXME:

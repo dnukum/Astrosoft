@@ -85,6 +85,36 @@ public class UIUtil {
 	private static boolean customFontsRegistered = false;
 	private static String resolvedTamilFontName = null;
 	private static Language lastSyncedLanguage = null;
+	private static int lastSyncedUiScale = -1;
+
+	public static int getUiScalePercent() {
+		try {
+			app.astrosoft.pref.AstrosoftPref prefs = AstroSoft.getPreferences();
+			return prefs != null ? prefs.getUIScale() : 100;
+		} catch (Throwable ignored) {
+			return 100;
+		}
+	}
+
+	public static double getUiScaleFactor() {
+		return getUiScalePercent() / 100.0;
+	}
+
+	public static int scaleFontSize(int size) {
+		int pct = getUiScalePercent();
+		if (pct == 100) {
+			return size;
+		}
+		return Math.max(8, (int) Math.round(size * (pct / 100.0)));
+	}
+
+	public static int scalePx(int px) {
+		int pct = getUiScalePercent();
+		if (pct == 100) {
+			return px;
+		}
+		return Math.max(1, (int) Math.round(px * (pct / 100.0)));
+	}
 
 	public static synchronized void registerCustomFonts() {
 		if (customFontsRegistered) {
@@ -211,10 +241,11 @@ public class UIUtil {
 	public static Font getFont(int style, int size) {
 		Language language = AstroSoft.getPreferences().getLanguage();
 		ensureLookAndFeelSynced(language);
+		int scaled = scaleFontSize(size);
 		if (language == Language.TAMIL) {
-			return new Font(getTamilFontName(), style, size);
+			return new Font(getTamilFontName(), style, scaled);
 		}
-		return new Font(language.font(), style, size);
+		return new Font(language.font(), style, scaled);
 	}
 
 	public static Font getFont() {
@@ -224,19 +255,20 @@ public class UIUtil {
 	public static Font getFont(String name, int style, int size) {
 		Language language = AstroSoft.getPreferences().getLanguage();
 		ensureLookAndFeelSynced(language);
+		int scaled = scaleFontSize(size);
 		if (language == Language.TAMIL) {
-			return new Font(getTamilFontName(), style, size);
+			return new Font(getTamilFontName(), style, scaled);
 		}
-		return new Font(name, style, size);
+		return new Font(name, style, scaled);
 	}
 
 	public static Font getFont(String name, int style, int en_size, int ta_size) {
 		Language language = AstroSoft.getPreferences().getLanguage();
 		ensureLookAndFeelSynced(language);
 		if (language == Language.TAMIL) {
-			return new Font(getTamilFontName(), style, ta_size);
+			return new Font(getTamilFontName(), style, scaleFontSize(ta_size));
 		}
-		return new Font(name, style, en_size);
+		return new Font(name, style, scaleFontSize(en_size));
 	}
 
 	public static Font getFont(int en_style, int en_size, int ta_style,
@@ -244,16 +276,17 @@ public class UIUtil {
 		Language language = AstroSoft.getPreferences().getLanguage();
 		ensureLookAndFeelSynced(language);
 		if (language == Language.TAMIL) {
-			return new Font(getTamilFontName(), ta_style, ta_size);
+			return new Font(getTamilFontName(), ta_style, scaleFontSize(ta_size));
 		}
-		return new Font(language.font(), en_style, en_size);
+		return new Font(language.font(), en_style, scaleFontSize(en_size));
 	}
 
 	public static Font getFont(Language lang, int style, int size) {
+		int scaled = scaleFontSize(size);
 		if (lang == Language.TAMIL) {
-			return new Font(getTamilFontName(), style, size);
+			return new Font(getTamilFontName(), style, scaled);
 		}
-		return new Font(lang.font(), style, size);
+		return new Font(lang.font(), style, scaled);
 	}
 
 	/**
@@ -291,7 +324,8 @@ public class UIUtil {
 		boolean tipMatches = currentTipFont != null
 				&& (expectedFamily.equalsIgnoreCase(currentTipFont.getFamily())
 						|| expectedFamily.equalsIgnoreCase(currentTipFont.getName()));
-		if (language != lastSyncedLanguage || !tipMatches) {
+		int uiScale = getUiScalePercent();
+		if (language != lastSyncedLanguage || uiScale != lastSyncedUiScale || !tipMatches) {
 			syncLookAndFeelFonts(language);
 		}
 	}
@@ -312,13 +346,15 @@ public class UIUtil {
 			language = Language.ENGLISH;
 		}
 		lastSyncedLanguage = language;
+		lastSyncedUiScale = getUiScalePercent();
 		String family = (language == Language.TAMIL) ? getTamilFontName() : language.font();
-		int plainSize = (language == Language.TAMIL) ? 11 : 11;
-		int tabSize = (language == Language.TAMIL) ? 9 : 11;
+		int plainSize = scaleFontSize(11);
+		int tabSize = scaleFontSize((language == Language.TAMIL) ? 9 : 11);
+		int menuSize = scaleFontSize(12);
 		javax.swing.plaf.FontUIResource plainFont = new javax.swing.plaf.FontUIResource(family, Font.PLAIN, plainSize);
 		javax.swing.plaf.FontUIResource boldFont = new javax.swing.plaf.FontUIResource(family, Font.BOLD, plainSize);
 		javax.swing.plaf.FontUIResource tabFont = new javax.swing.plaf.FontUIResource(family, Font.BOLD, tabSize);
-		javax.swing.plaf.FontUIResource menuFont = new javax.swing.plaf.FontUIResource(Language.ENGLISH.font(), Font.BOLD, 12);
+		javax.swing.plaf.FontUIResource menuFont = new javax.swing.plaf.FontUIResource(Language.ENGLISH.font(), Font.BOLD, menuSize);
 
 		String[] plainKeys = {
 			"ToolTip.font",

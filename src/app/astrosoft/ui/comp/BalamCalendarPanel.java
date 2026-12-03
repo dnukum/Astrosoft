@@ -445,7 +445,7 @@ public class BalamCalendarPanel extends JPanel {
         sliceList = new JList<>(sliceListModel);
         sliceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         sliceList.setCellRenderer(new SliceListRenderer());
-        sliceList.setFixedCellHeight(38);
+        sliceList.setFixedCellHeight(UIUtil.scalePx(38));
         sliceList.setBackground(Color.WHITE);
         sliceList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -763,13 +763,13 @@ public class BalamCalendarPanel extends JPanel {
 
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setGridColor(themeRowDivider());
-        table.setRowHeight(24);
+        table.setRowHeight(UIUtil.scalePx(24));
         if (table.getTableHeader() != null) {
             table.getTableHeader().setBackground(themeTableHeaderBg());
             table.getTableHeader().setForeground(themeTitleFg());
             table.getTableHeader().setFont(UIUtil.getFont(Font.BOLD, 11));
             Dimension hdrDim = table.getTableHeader().getPreferredSize();
-            table.getTableHeader().setPreferredSize(new Dimension(hdrDim.width, 26));
+            table.getTableHeader().setPreferredSize(new Dimension(hdrDim.width, UIUtil.scalePx(26)));
         }
 
         table.setRowSelectionAllowed(true);

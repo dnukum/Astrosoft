@@ -29,6 +29,7 @@ import app.astrosoft.ui.dlg.DasaTimelineDialog;
 import app.astrosoft.ui.dlg.HouseDetailsDialog;
 import app.astrosoft.ui.dlg.PlanetDetailsDialog;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 
 /**
  * Horoscope screen body: Profile and Planetary Positions on the left, Rasi/Navamsa and
@@ -55,7 +56,7 @@ public class HoroscopeDashboard extends JPanel {
 		@Override
 		public Dimension getPreferredSize() {
 			int h = Math.max(MIN_LEFT_HEIGHT, leftPanel.getPreferredSize().height);
-			return new Dimension(LEFT_WIDTH, h);
+			return new Dimension(UIUtil.scalePx(LEFT_WIDTH), h);
 		}
 	};
 	private final JPanel rightContainer = new JPanel();
@@ -151,9 +152,9 @@ public class HoroscopeDashboard extends JPanel {
 
 		controlsPanel.setOpaque(false);
 		controlsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		controlsPanel.setPreferredSize(new Dimension(525, 28));
-		controlsPanel.setMinimumSize(new Dimension(300, 28));
-		controlsPanel.setMaximumSize(new Dimension(LEFT_WIDTH, 28));
+		controlsPanel.setPreferredSize(new Dimension(UIUtil.scalePx(525), UIUtil.scalePx(28)));
+		controlsPanel.setMinimumSize(new Dimension(300, UIUtil.scalePx(28)));
+		controlsPanel.setMaximumSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), UIUtil.scalePx(28)));
 		controlsPanel.add(toggleButton);
 		controlsPanel.add(positionsCheck);
 		// Shadbala option consolidated into multi-tab "Planet Details" card; shadbalaCheck retained for backward compatibility
@@ -476,7 +477,8 @@ public class HoroscopeDashboard extends JPanel {
 	public void updateLayout() {
 		Dimension right = rightContainer.getPreferredSize();
 		int rightW = Math.max(CHART_WIDTH, right.width);
-		int totalW = collapsed ? rightW : LEFT_WIDTH + COLUMN_GAP + rightW;
+		int leftW = UIUtil.scalePx(LEFT_WIDTH);
+		int totalW = collapsed ? rightW : leftW + COLUMN_GAP + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		setPreferredSize(new Dimension(totalW, totalH));
 
@@ -488,7 +490,8 @@ public class HoroscopeDashboard extends JPanel {
 	public Dimension getPreferredSize() {
 		Dimension right = rightContainer.getPreferredSize();
 		int rightW = Math.max(CHART_WIDTH, right.width);
-		int totalW = collapsed ? rightW : LEFT_WIDTH + COLUMN_GAP + rightW;
+		int leftW = UIUtil.scalePx(LEFT_WIDTH);
+		int totalW = collapsed ? rightW : leftW + COLUMN_GAP + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		return new Dimension(totalW, totalH);
 	}
@@ -514,8 +517,8 @@ public class HoroscopeDashboard extends JPanel {
 		};
 		line.setOpaque(false);
 		line.setAlignmentX(Component.LEFT_ALIGNMENT);
-		line.setPreferredSize(new Dimension(LEFT_WIDTH, 1));
-		line.setMaximumSize(new Dimension(LEFT_WIDTH, 1));
+		line.setPreferredSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), 1));
+		line.setMaximumSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), 1));
 		line.setMinimumSize(new Dimension(10, 1));
 		return line;
 	}

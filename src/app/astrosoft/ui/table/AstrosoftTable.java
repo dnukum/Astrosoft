@@ -64,12 +64,12 @@ public class AstrosoftTable extends JTable {
     private void setTableProperties(){
         
         setHeaderProperties();
-        setRowHeight(rowHeight);
+        setRowHeight(app.astrosoft.ui.util.UIUtil.scalePx(rowHeight));
         setRowMargin(rowMargin);
        
         setRowSelectionAllowed(false);
         setShowHorizontalLines( false );
-        setFont(tableFont);
+        setFont(app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11));
         
         //setBorder(new LineBorder(tableBorderClr));
         //setGridColor(gridLineClr);
