@@ -1109,8 +1109,8 @@ public class BalamCalendarPanel extends JPanel {
         return text;
     }
 
-    /** Presentation only: retained for BalamWindowDetailsTest & MuhurtaWindowsCalculatorTest reflection checks. */
-    private static String buildDetailsHtml(BalamWindowDetails details,
+    /** Presentation only: retained for BalamWindowDetailsTest, MuhurtaWindowsCalculatorTest & LegacyBalamCalendarPanel. */
+    static String buildDetailsHtml(BalamWindowDetails details,
             Nakshathra nak, Rasi rasi) {
         StringBuilder sb = new StringBuilder("<html><body style='font-family:" + UIUtil.getHtmlFontFamily() + "; padding:8px;'><table width='100%' cellpadding='8'><tr><td width='57%' valign='top'>");
         SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yyyy, hh:mm a z", Locale.ENGLISH);
@@ -1586,7 +1586,7 @@ public class BalamCalendarPanel extends JPanel {
      * Tara:    2/6/9 = 2 green, 4/8 = 1 green, 7 = 1 red, others = 1 yellow.
      * Chandra: 3/6/10/11 = 3 green, 1/7 = 2 green, 8 = 1 red, others = 1 green.
      */
-    private static class BalamStarRenderer extends javax.swing.table.DefaultTableCellRenderer {
+    static class BalamStarRenderer extends javax.swing.table.DefaultTableCellRenderer {
         private static final Color GREEN = new Color(0x1E, 0x9E, 0x3A);
         private static final Color RED = new Color(0xD3, 0x2F, 0x2F);
         private static final Color YELLOW = new Color(0xE0, 0xA8, 0x00);

@@ -83,7 +83,20 @@ public class MyMuhurtaView extends AstrosoftView {
     private javax.swing.JScrollPane chartScrollPane;
     private Dimension currentChartDim = chartSize;
     
+    private enum UiMode {
+        New,
+        Old
+    }
+
     private JPanel summaryInspectorPanel;
+    private java.awt.CardLayout leftCardLayout;
+    private JPanel leftCardPanel;
+    private boolean oldLeftCardCreated = false;
+    private app.astrosoft.ui.table.AstrosoftTableModel legacyTableModel;
+    private app.astrosoft.ui.table.AstrosoftTable legacyTable;
+    private UiMode uiMode = UiMode.New;
+    private ModernButton uiNewBtn;
+    private ModernButton uiOldBtn;
     private JPanel chartsPanel;
     private JPanel chartControlStrip;
     private JPanel chartControls;
@@ -94,15 +107,20 @@ public class MyMuhurtaView extends AstrosoftView {
     private boolean updatingSplitLayout = false;
     private app.astrosoft.core.MyMuhurta lastMuhurta;
     private app.astrosoft.ui.comp.BalamCalendarPanel balamFlyout;
+    private app.astrosoft.ui.comp.LegacyBalamCalendarPanel legacyBalamFlyout;
     private javax.swing.JButton balamBtn;
     private app.astrosoft.core.BalamFilterMode selectedEventRule = app.astrosoft.core.BalamFilterMode.NONE;
 
     public app.astrosoft.ui.comp.BalamCalendarPanel getBalamPanel() {
         return balamFlyout;
     }
+
+    private boolean isBalamOpen() {
+        return balamFlyout != null || legacyBalamFlyout != null;
+    }
     
     private void toggleBalamFlyout() {
-        if (balamFlyout == null) {
+        if (!isBalamOpen()) {
             showBalamFlyout();
         } else {
             hideBalamFlyout();
@@ -110,16 +128,28 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private void showBalamFlyout() {
-        if (balamFlyout != null) {
+        if (isBalamOpen()) {
             return;
         }
-        balamFlyout = new app.astrosoft.ui.comp.BalamCalendarPanel(getOrCreateMuhurta(), (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant), person1Profile, person2Profile);
-        balamFlyout.setPeople(person1Profile, person2Profile);
-        balamFlyout.setFilterMode(selectedEventRule);
-        balamFlyout.setFilterModeChangeListener(mode -> {
-            selectedEventRule = mode != null ? mode : app.astrosoft.core.BalamFilterMode.NONE;
-            notifyDocumentModified();
-        });
+        JPanel flyoutPanel;
+        if (uiMode == UiMode.Old) {
+            legacyBalamFlyout = new app.astrosoft.ui.comp.LegacyBalamCalendarPanel(
+                getOrCreateMuhurta(), (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant),
+                person1Profile, person2Profile);
+            legacyBalamFlyout.setPeople(person1Profile, person2Profile);
+            flyoutPanel = legacyBalamFlyout;
+        } else {
+            balamFlyout = new app.astrosoft.ui.comp.BalamCalendarPanel(
+                getOrCreateMuhurta(), (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant),
+                person1Profile, person2Profile);
+            balamFlyout.setPeople(person1Profile, person2Profile);
+            balamFlyout.setFilterMode(selectedEventRule);
+            balamFlyout.setFilterModeChangeListener(mode -> {
+                selectedEventRule = mode != null ? mode : app.astrosoft.core.BalamFilterMode.NONE;
+                notifyDocumentModified();
+            });
+            flyoutPanel = balamFlyout;
+        }
         balamBtn.setText("Hide Balam Calendar");
 
         int targetLoc = savedSplitLocation > 0 ? savedSplitLocation : getPreferredTopSplitHeight(compactChartSize.height);
@@ -127,7 +157,7 @@ public class MyMuhurtaView extends AstrosoftView {
         try {
             flyoutHost.removeAll();
             refreshCharts(getOrCreateMuhurta());
-            centerSplitPane = createCenterSplitPane(chartContainer, balamFlyout);
+            centerSplitPane = createCenterSplitPane(chartContainer, flyoutPanel);
             flyoutHost.add(centerSplitPane, BorderLayout.CENTER);
             centerSplitPane.setDividerLocation(targetLoc);
         } finally {
@@ -138,12 +168,13 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private void hideBalamFlyout() {
-        if (balamFlyout != null) {
+        if (isBalamOpen()) {
             if (centerSplitPane != null && centerSplitPane.getDividerLocation() > 0) {
                 savedSplitLocation = centerSplitPane.getDividerLocation();
             }
             flyoutHost.removeAll();
             balamFlyout = null;
+            legacyBalamFlyout = null;
             centerSplitPane = null;
             flyoutHost.add(chartContainer, BorderLayout.NORTH);
             balamBtn.setText("Show Balam Calendar");
@@ -206,7 +237,7 @@ public class MyMuhurtaView extends AstrosoftView {
         sp.setToolTipText("Drag divider to adjust Charts and Balam Calendar height");
 
         sp.addPropertyChangeListener(javax.swing.JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> {
-            if (updatingSplitLayout || balamFlyout == null) return;
+            if (updatingSplitLayout || !isBalamOpen()) return;
             int loc = sp.getDividerLocation();
             if (loc > 0) {
                 savedSplitLocation = loc;
@@ -302,6 +333,7 @@ public class MyMuhurtaView extends AstrosoftView {
         this.removeAll();
         this.setLayout(new java.awt.BorderLayout());
 
+        this.add(createModeStrip(), BorderLayout.NORTH);
         this.add(mainPanel, BorderLayout.CENTER);
         
         // Initial setup
@@ -379,8 +411,13 @@ public class MyMuhurtaView extends AstrosoftView {
 
     private void updateView(boolean refreshCalendar) {
         app.astrosoft.core.MyMuhurta muhurta = createMuhurta();
+        app.astrosoft.ui.table.TableData<MapTableRow> tableData = muhurta.getTableData();
 
-        populateSummaryInspector(muhurta.getTableData());
+        populateSummaryInspector(tableData);
+        if (oldLeftCardCreated && legacyTableModel != null) {
+            legacyTableModel.updateData(tableData);
+            applyLegacyRowHeights();
+        }
         boolean hasPeople = person1Profile != null || person2Profile != null;
         balamBtn.setEnabled(hasPeople);
         balamBtn.setVisible(hasPeople);
@@ -390,9 +427,14 @@ public class MyMuhurtaView extends AstrosoftView {
         updatePeopleButtons();
 
         refreshCharts(muhurta);
-        if (balamFlyout != null && refreshCalendar) {
-            balamFlyout.setPeople(person1Profile, person2Profile);
-            balamFlyout.setContext(muhurta);
+        if (refreshCalendar) {
+            if (balamFlyout != null) {
+                balamFlyout.setPeople(person1Profile, person2Profile);
+                balamFlyout.setContext(muhurta);
+            } else if (legacyBalamFlyout != null) {
+                legacyBalamFlyout.setPeople(person1Profile, person2Profile);
+                legacyBalamFlyout.setContext(muhurta);
+            }
         }
     }
 
@@ -705,10 +747,10 @@ public class MyMuhurtaView extends AstrosoftView {
             ? flyoutHost.getWidth()
             : Math.max(360, getWidth() - KeyColWidth - ValueColWidth - 45);
 
-        int targetW = balamFlyout != null ? compactChartSize.width : chartSize.width;
-        int targetH = balamFlyout != null ? compactChartSize.height : chartSize.height;
+        int targetW = isBalamOpen() ? compactChartSize.width : chartSize.width;
+        int targetH = isBalamOpen() ? compactChartSize.height : chartSize.height;
 
-        if (balamFlyout != null && splitDividerLoc > 0) {
+        if (isBalamOpen() && splitDividerLoc > 0) {
             int overheadH = 46 + 18 + (chartControlStrip != null && chartControlStrip.isVisible() ? 32 : 4);
             int maxFromSplitH = Math.max(MIN_CHART_H, Math.min(chartSize.height, splitDividerLoc - overheadH));
             targetH = maxFromSplitH;
@@ -942,6 +984,207 @@ public class MyMuhurtaView extends AstrosoftView {
         return sb.toString();
     }
 
+    private JPanel createModeStrip() {
+        UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+        JPanel strip = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 3));
+        strip.setBackground(theme.getBackground());
+        strip.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()));
+
+        JLabel label = new JLabel("My Muhurta Mode:");
+        label.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        label.setForeground(theme.getLabelColor());
+        strip.add(label);
+
+        Color accent = theme.getPrimaryAccentColor();
+        uiNewBtn = new ModernButton("New", ModernButton.Style.PRIMARY, accent);
+        uiNewBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
+        uiNewBtn.setPreferredSize(new Dimension(68, 22));
+        uiNewBtn.addActionListener(e -> setUiMode(UiMode.New));
+
+        uiOldBtn = new ModernButton("Old", ModernButton.Style.SECONDARY, accent);
+        uiOldBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
+        uiOldBtn.setPreferredSize(new Dimension(68, 22));
+        uiOldBtn.addActionListener(e -> setUiMode(UiMode.Old));
+
+        strip.add(uiNewBtn);
+        strip.add(uiOldBtn);
+        return strip;
+    }
+
+    private void setUiMode(UiMode mode) {
+        if (mode == null || mode == uiMode) {
+            return;
+        }
+        uiMode = mode;
+        boolean isNew = (mode == UiMode.New);
+        if (uiNewBtn != null) {
+            uiNewBtn.setButtonStyle(isNew ? ModernButton.Style.PRIMARY : ModernButton.Style.SECONDARY);
+        }
+        if (uiOldBtn != null) {
+            uiOldBtn.setButtonStyle(isNew ? ModernButton.Style.SECONDARY : ModernButton.Style.PRIMARY);
+        }
+        if (!isNew) {
+            ensureOldLeftCardCreated();
+            if (legacyTableModel != null) {
+                legacyTableModel.updateData(getOrCreateMuhurta().getTableData());
+                applyLegacyRowHeights();
+            }
+        }
+        if (leftCardLayout != null && leftCardPanel != null) {
+            leftCardLayout.show(leftCardPanel, mode.name());
+        }
+        if (isBalamOpen()) {
+            hideBalamFlyout();
+            showBalamFlyout();
+        }
+        revalidate();
+        repaint();
+    }
+
+    private void ensureOldLeftCardCreated() {
+        if (oldLeftCardCreated || leftCardPanel == null) {
+            return;
+        }
+        oldLeftCardCreated = true;
+
+        legacyTableModel = new app.astrosoft.ui.table.AstrosoftTableModel(new app.astrosoft.ui.table.DefaultTable(
+            app.astrosoft.ui.table.TableDataFactory.getTableData(new ArrayList<MapTableRow>()),
+            new app.astrosoft.ui.table.DefaultColumnMetaData(AstrosoftTableColumn.keyvalCols())
+        ));
+
+        final Font keyFont = UIUtil.getFont(Font.BOLD, 11);
+        final Font valFont = UIUtil.getFont(Font.PLAIN, 11);
+        final Color legacyKeyBg = new Color(247, 249, 252);
+
+        legacyTable = new app.astrosoft.ui.table.AstrosoftTable(legacyTableModel, app.astrosoft.consts.TableStyle.GRID) {
+            final javax.swing.JTextArea multiLineArea = UIUtil.createWrappingTextArea(valFont, null);
+            {
+                multiLineArea.setOpaque(true);
+                multiLineArea.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+            }
+            javax.swing.table.TableCellRenderer multiLineRenderer = new javax.swing.table.TableCellRenderer() {
+                @Override
+                public Component getTableCellRendererComponent(javax.swing.JTable table, Object value,
+                        boolean isSelected, boolean hasFocus, int row, int column) {
+                    multiLineArea.setFont(valFont);
+                    if (isSelected) {
+                        multiLineArea.setBackground(table.getSelectionBackground());
+                        multiLineArea.setForeground(table.getSelectionForeground());
+                    } else {
+                        multiLineArea.setBackground(Color.WHITE);
+                        multiLineArea.setForeground(VAL_TEXT_CLR);
+                    }
+                    Object keyVal = table.getValueAt(row, 0);
+                    String key = keyVal != null ? keyVal.toString() : "";
+                    String valStr = value != null ? value.toString() : "";
+                    int colW = table.getColumnModel().getColumn(column).getWidth();
+                    if (colW <= 0) colW = ValueColWidth;
+                    String formatted = formatMultiLineValue(key, valStr, Math.max(80, colW - 18));
+                    if (!valFont.canDisplay('\u2192') && formatted.indexOf('\u2192') >= 0) {
+                        formatted = formatted.replace("\u2192", "->");
+                    }
+                    multiLineArea.setText(formatted);
+                    multiLineArea.setSize(colW, Short.MAX_VALUE);
+                    return multiLineArea;
+                }
+            };
+
+            @Override
+            public javax.swing.table.TableCellRenderer getCellRenderer(int row, int col) {
+                return col == 1 ? multiLineRenderer : super.getCellRenderer(row, col);
+            }
+
+            @Override
+            public String getToolTipText(java.awt.event.MouseEvent event) {
+                int row = rowAtPoint(event.getPoint());
+                return row < 0 ? null : app.astrosoft.core.PanchangTransitionHelp.forRow(String.valueOf(getValueAt(row, 0)));
+            }
+
+            @Override
+            public Component prepareRenderer(javax.swing.table.TableCellRenderer renderer, int row, int column) {
+                Component c = super.prepareRenderer(renderer, row, column);
+                if (column == 0) {
+                    c.setFont(keyFont);
+                    c.setBackground(legacyKeyBg);
+                    c.setForeground(KEY_TEXT_CLR);
+                } else {
+                    c.setFont(valFont);
+                    c.setBackground(Color.WHITE);
+                    c.setForeground(VAL_TEXT_CLR);
+                }
+                if (c instanceof javax.swing.JComponent) {
+                    ((javax.swing.JComponent) c).setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 4));
+                }
+                return c;
+            }
+        };
+
+        legacyTable.setGridColor(SUB_BORDER_CLR);
+        legacyTable.setColumnWidth(ValueColWidth, AstrosoftTableColumn.Value);
+        legacyTable.setColumnWidth(KeyColWidth, AstrosoftTableColumn.Key);
+        legacyTable.setRowHeight(28);
+
+        javax.swing.JScrollPane tableScrollPane = new javax.swing.JScrollPane(legacyTable);
+        tableScrollPane.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        tableScrollPane.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        tableScrollPane.setBorder(BorderFactory.createEmptyBorder());
+        tableScrollPane.getViewport().setBackground(Color.WHITE);
+        tableScrollPane.getVerticalScrollBar().setUnitIncrement(18);
+        tableScrollPane.setPreferredSize(new Dimension(KeyColWidth + ValueColWidth + 16, 560));
+
+        JPanel legacyBottom = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 6));
+        legacyBottom.setBackground(new Color(245, 247, 250));
+        legacyBottom.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, PANEL_BORDER_CLR));
+
+        javax.swing.JButton legacySummarizeBtn = createRoundedButton("Summarize", Font.BOLD, new Dimension(104, 28));
+        legacySummarizeBtn.addActionListener(e -> showSummaryDialog());
+        javax.swing.JButton legacyEditBtn = createRoundedButton("Edit Date/Time", Font.BOLD, new Dimension(124, 28));
+        legacyEditBtn.addActionListener(e -> openEditDateTimeDialog());
+        legacyBottom.add(legacySummarizeBtn);
+        legacyBottom.add(legacyEditBtn);
+
+        JPanel legacyColumn = new JPanel(new BorderLayout(0, 0));
+        legacyColumn.setBackground(Color.WHITE);
+        legacyColumn.setBorder(BorderFactory.createLineBorder(PANEL_BORDER_CLR, 1));
+        legacyColumn.add(tableScrollPane, BorderLayout.CENTER);
+        legacyColumn.add(legacyBottom, BorderLayout.SOUTH);
+
+        leftCardPanel.add(legacyColumn, UiMode.Old.name());
+    }
+
+    private void applyLegacyRowHeights() {
+        if (legacyTable == null || legacyTableModel == null) {
+            return;
+        }
+        for (int i = 0; i < legacyTableModel.getRowCount(); i++) {
+            javax.swing.table.TableCellRenderer renderer = legacyTable.getCellRenderer(i, 1);
+            Component c = legacyTable.prepareRenderer(renderer, i, 1);
+            int prefH = c.getPreferredSize().height;
+            int lines = Math.max(1, Math.round((float) prefH / 15f));
+            int calculatedHeight = Math.max(25, Math.max(lines * 16 + 7, prefH + 7));
+            legacyTable.setRowHeight(i, calculatedHeight);
+        }
+    }
+
+    private void openEditDateTimeDialog() {
+        app.astrosoft.ui.dlg.MuhurtaConfigDialog dlg = new app.astrosoft.ui.dlg.MuhurtaConfigDialog(
+            null,
+            selectedDate,
+            selectedTime,
+            selectedPlace,
+            new app.astrosoft.ui.dlg.MuhurtaConfigDialog.ConfigListener() {
+                public void configChanged(java.util.Date date, java.util.Date time, app.astrosoft.beans.Place place) {
+                    selectedDate = date;
+                    selectedTime = time;
+                    selectedPlace = place;
+                    notifyDocumentModified();
+                    updateView();
+                }
+            }
+        );
+        dlg.showDialog();
+    }
+
     private JPanel createTablePanel() {
         UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 
@@ -964,7 +1207,13 @@ public class MyMuhurtaView extends AstrosoftView {
         leftColumn.setBackground(SCREEN_BG);
         leftColumn.setPreferredSize(new Dimension(KeyColWidth + ValueColWidth + 16, 480));
         leftColumn.add(contentStack, BorderLayout.NORTH);
-        return leftColumn;
+
+        leftCardLayout = new java.awt.CardLayout();
+        leftCardPanel = new JPanel(leftCardLayout);
+        leftCardPanel.setOpaque(false);
+        leftCardPanel.add(leftColumn, UiMode.New.name());
+        leftCardLayout.show(leftCardPanel, UiMode.New.name());
+        return leftCardPanel;
     }
     
     private JPanel createBottomPanel() {
@@ -985,36 +1234,13 @@ public class MyMuhurtaView extends AstrosoftView {
         summarizeBtn.setForeground(theme.getLabelColor());
         summarizeBtn.setPreferredSize(new Dimension(96, 26));
         summarizeBtn.setToolTipText("Open plain-text summary of Muhurta and planetary positions");
-        summarizeBtn.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                showSummaryDialog();
-            }
-        });
+        summarizeBtn.addActionListener(e -> showSummaryDialog());
 
         ModernButton editBtn = ModernButton.createSecondary("Edit Date/Time");
         editBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
         editBtn.setForeground(theme.getLabelColor());
         editBtn.setPreferredSize(new Dimension(114, 26));
-        editBtn.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                app.astrosoft.ui.dlg.MuhurtaConfigDialog dlg = new app.astrosoft.ui.dlg.MuhurtaConfigDialog(
-                    null,
-                    selectedDate,
-                    selectedTime,
-                    selectedPlace,
-                    new app.astrosoft.ui.dlg.MuhurtaConfigDialog.ConfigListener() {
-                        public void configChanged(java.util.Date date, java.util.Date time, app.astrosoft.beans.Place place) {
-                            selectedDate = date;
-                            selectedTime = time;
-                            selectedPlace = place;
-                            notifyDocumentModified();
-                            updateView();
-                        }
-                    }
-                );
-                dlg.showDialog();
-            }
-        });
+        editBtn.addActionListener(e -> openEditDateTimeDialog());
 
         actionRow.add(summarizeBtn);
         actionRow.add(editBtn);
