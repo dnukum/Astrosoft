@@ -28,6 +28,7 @@ public class MuhurtaDocument implements NotesOwner {
     private Place place;
     private MuhurtaProfile person1;
     private MuhurtaProfile person2;
+    private BalamFilterMode eventRule = BalamFilterMode.NONE;
     private String notes;
     private String filePath;
     private boolean modified;
@@ -94,6 +95,14 @@ public class MuhurtaDocument implements NotesOwner {
 
     public void setPerson2(MuhurtaProfile person2) {
         this.person2 = person2;
+    }
+
+    public BalamFilterMode getEventRule() {
+        return eventRule != null ? eventRule : BalamFilterMode.NONE;
+    }
+
+    public void setEventRule(BalamFilterMode eventRule) {
+        this.eventRule = eventRule != null ? eventRule : BalamFilterMode.NONE;
     }
 
     @Override
@@ -172,6 +181,9 @@ public class MuhurtaDocument implements NotesOwner {
 
         if (place != null) {
             eventEl.appendChild(place.toXMLElement(doc));
+        }
+        if (eventRule != null && eventRule != BalamFilterMode.NONE) {
+            XMLHelper.addElement(doc, eventEl, "EventRule", eventRule.name());
         }
         root.appendChild(eventEl);
 
@@ -314,6 +326,12 @@ public class MuhurtaDocument implements NotesOwner {
                 dateTimeStr = n.getTextContent();
             } else if (XmlConsts.Place.equalsIgnoreCase(name)) {
                 pl = Place.valueOfXMLNode(n);
+            } else if ("EventRule".equalsIgnoreCase(name)) {
+                try {
+                    doc.setEventRule(BalamFilterMode.valueOf(n.getTextContent().trim()));
+                } catch (IllegalArgumentException ignored) {
+                    doc.setEventRule(BalamFilterMode.NONE);
+                }
             }
         }
 

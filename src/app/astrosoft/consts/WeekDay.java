@@ -78,6 +78,14 @@ public enum WeekDay {
 		double start = yamakandaOffsets[ordinal()];
 		return formatDynamicTime(start, start + 1.5, false, sunrise, sunset);
 	}
+
+	public double rahuKalaStartOffset() {
+		return rahukalaOffsets[ordinal()];
+	}
+
+	public double yamaKandaStartOffset() {
+		return yamakandaOffsets[ordinal()];
+	}
 	
     /** Defensive copy for instant-based window consumers; existing formatted API unchanged. */
     public double[][] auspiciousTimeBlocks(){double[][] source=auspiciousTimeOffsets[ordinal()],copy=new double[source.length][];for(int i=0;i<source.length;i++)copy[i]=source[i].clone();return copy;}

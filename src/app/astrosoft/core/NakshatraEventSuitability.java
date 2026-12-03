@@ -27,4 +27,15 @@ public final class NakshatraEventSuitability {
         if (star == null) throw new IllegalArgumentException("Matching star required");
         return EVENTS.get(star).clone();
     }
+
+    public static EnumSet<Nakshathra> starsFor(MuhurtaEvent event) {
+        if (event == null) throw new IllegalArgumentException("Event required");
+        EnumSet<Nakshathra> stars = EnumSet.noneOf(Nakshathra.class);
+        for (Map.Entry<Nakshathra, EnumSet<MuhurtaEvent>> entry : EVENTS.entrySet()) {
+            if (entry.getValue().contains(event)) {
+                stars.add(entry.getKey());
+            }
+        }
+        return stars;
+    }
 }

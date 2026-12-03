@@ -9,13 +9,16 @@ import java.util.Date;
 import java.util.List;
 import java.util.TimeZone;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JList;
 import javax.swing.JTable;
 
 import junit.framework.TestCase;
 
 import app.astrosoft.beans.BalamDateCell;
 import app.astrosoft.beans.BalamRowBean;
+import app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice;
 import app.astrosoft.beans.ChandraBalamResult;
 import app.astrosoft.beans.MuhurtaProfile;
 import app.astrosoft.beans.Place;
@@ -25,6 +28,7 @@ import app.astrosoft.consts.Nakshathra;
 import app.astrosoft.consts.Rasi;
 import app.astrosoft.core.BalamCalendarEngine;
 import app.astrosoft.core.BalamCalendarModel;
+import app.astrosoft.core.BalamFilterMode;
 import app.astrosoft.core.MyMuhurta;
 import app.astrosoft.ui.comp.BalamCalendarPanel;
 import app.astrosoft.ui.table.MapTableRow;
@@ -205,8 +209,8 @@ public class BalamCalendarFilterTest extends TestCase {
     }
 
     /**
-     * Test Case 7: UI Button Default ("Filter"), Toggle ("Show All" <-> "Filter"),
-     * and Stickiness across month navigation.
+     * Test Case 7: UI Event Rule Combo (None / Personal Balam / Business Decisions),
+     * Hide 0-match rows checkbox, and stickiness across month navigation.
      */
     public void testCase07_UiToggleAndStickinessAcrossMonths() {
         Date refDate = istDate(2026, 10, 15, 10, 0);
@@ -216,29 +220,37 @@ public class BalamCalendarFilterTest extends TestCase {
         BalamCalendarPanel panel = new BalamCalendarPanel(
             muhurta, (s, e) -> updates.add(new Date[] { s, e }), PERSON_1, PERSON_2);
         try {
-            JButton filterBtn = findButton(panel, "Filter");
-            assertNotNull("Default button with label 'Filter' must be present", filterBtn);
+            JComboBox<BalamFilterMode> filterCombo = panel.getFilterCombo();
+            JCheckBox hideZeroCheck = panel.getHideZeroRowsCheck();
+            assertNotNull("Event Rule combo must be present", filterCombo);
+            assertNotNull("Hide 0-match rows checkbox must be present", hideZeroCheck);
+            assertEquals(BalamFilterMode.NONE, filterCombo.getSelectedItem());
+            assertFalse("Hide 0-match rows disabled in NONE mode", hideZeroCheck.isEnabled());
 
             JTable table = findTable(panel);
             assertNotNull("Calendar table must be present", table);
             assertEquals("Default view shows all 42 rows for Oct 2026", 42, table.getRowCount());
 
-            // Click "Filter" -> switches to Filtered mode (28 rows), label becomes "Show All"
-            filterBtn.doClick();
-            assertEquals("Button text must change to 'Show All' when filtered", "Show All", filterBtn.getText());
-            table = findTable(panel);
-            assertEquals("Filtered view shows 28 rows for Oct 2026", 28, table.getRowCount());
+            // Select Personal Balam -> non-destructive by default (still 42 rows, checkbox enabled)
+            filterCombo.setSelectedItem(BalamFilterMode.PERSONAL_BALAM);
+            assertTrue("Hide 0-match rows enabled in PERSONAL_BALAM", hideZeroCheck.isEnabled());
+            assertEquals("Non-destructive default keeps all 42 rows", 42, findTable(panel).getRowCount());
 
-            // Navigate to Next Month (Nov 2026) -> Filtered mode and "Show All" label remain sticky
+            // Check Hide 0-match rows -> filters down to 28 rows
+            hideZeroCheck.doClick();
+            assertTrue(hideZeroCheck.isSelected());
+            assertEquals("Filtered view shows 28 rows for Oct 2026", 28, findTable(panel).getRowCount());
+
+            // Navigate to Next Month (Nov 2026) -> Mode and Hide checkbox remain sticky
             JButton nextBtn = findButton(panel, "Next Month >");
             assertNotNull(nextBtn);
             nextBtn.doClick();
-            assertEquals("Filter mode must remain sticky ('Show All' label) across month navigation", "Show All", filterBtn.getText());
+            assertEquals(BalamFilterMode.PERSONAL_BALAM, filterCombo.getSelectedItem());
+            assertTrue(hideZeroCheck.isSelected());
             int filteredNovCount = findTable(panel).getRowCount();
 
-            // Click "Show All" -> switches back to unfiltered mode, label becomes "Filter"
-            filterBtn.doClick();
-            assertEquals("Button text must return to 'Filter'", "Filter", filterBtn.getText());
+            // Uncheck Hide 0-match rows -> shows all Nov rows
+            hideZeroCheck.doClick();
             int unfilteredNovCount = findTable(panel).getRowCount();
             assertTrue("Unfiltered November has more rows than filtered November", unfilteredNovCount > filteredNovCount);
         } finally {
@@ -247,8 +259,8 @@ public class BalamCalendarFilterTest extends TestCase {
     }
 
     /**
-     * Test Case 8: Subha Hora dropdown population inside the details area,
-     * selection of alternative Subha Hora, and Update button applying chosen instant.
+     * Test Case 8: Subha Hora Timings list population inside the Workbench,
+     * selection of a timing, and Update button applying chosen instant.
      */
     public void testCase08_SubhaHoraDropdownPopulationAndUpdate() throws Exception {
         Date refDate = istDate(2026, 10, 15, 10, 0);
@@ -263,17 +275,17 @@ public class BalamCalendarFilterTest extends TestCase {
             table.setRowSelectionInterval(10, 10);
 
             long start = System.currentTimeMillis();
-            JComboBox<BalamCalendarPanel.HoraItem> combo = panel.getHoraCombo();
-            assertNotNull("Hora combo must be present", combo);
-            while (combo.getItemCount() == 0 && System.currentTimeMillis() - start < 3000) {
+            JList<SubhaHoraSlice> sliceList = panel.getSliceList();
+            assertNotNull("Subha Hora Timings list must be present", sliceList);
+            while (sliceList.getModel().getSize() == 0 && System.currentTimeMillis() - start < 3000) {
                 Thread.sleep(50);
             }
-            assertTrue("Subha Hora combo must be populated", combo.getItemCount() > 0);
+            assertTrue("Subha Hora Timings list must be populated", sliceList.getModel().getSize() > 0);
 
-            if (combo.getItemCount() > 1) {
-                combo.setSelectedIndex(1);
+            if (sliceList.getModel().getSize() > 1) {
+                sliceList.setSelectedIndex(1);
             }
-            BalamCalendarPanel.HoraItem chosen = (BalamCalendarPanel.HoraItem) combo.getSelectedItem();
+            SubhaHoraSlice chosen = sliceList.getSelectedValue();
             assertNotNull(chosen);
 
             JButton updateBtn = findButton(panel, "Update");
@@ -282,7 +294,7 @@ public class BalamCalendarFilterTest extends TestCase {
             updateBtn.doClick();
 
             assertEquals(1, updates.size());
-            assertEquals("Update action received chosen Subha Hora start", chosen.getTargetTime(), updates.get(0)[0].getTime());
+            assertEquals("Update action received chosen Subha Hora Timing start", chosen.getStart(), updates.get(0)[0].getTime());
         } finally {
             panel.removeNotify();
         }

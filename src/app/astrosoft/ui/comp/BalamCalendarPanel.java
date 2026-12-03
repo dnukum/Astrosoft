@@ -2,72 +2,122 @@ package app.astrosoft.ui.comp;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Calendar;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.List;
+
+import app.astrosoft.beans.BalamDateCell;
+import app.astrosoft.beans.BalamMatchCell;
+import app.astrosoft.beans.BalamRowBean;
+import app.astrosoft.beans.BalamWindowDetails;
+import app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice;
+import app.astrosoft.beans.ChandraBalamResult;
+import app.astrosoft.beans.MuhurtaProfile;
+import app.astrosoft.beans.TaraBalamResult;
+import app.astrosoft.consts.AstrosoftTableColumn;
+import app.astrosoft.consts.Nakshathra;
+import app.astrosoft.consts.Rasi;
+import app.astrosoft.consts.TableStyle;
+import app.astrosoft.core.BalamFilterMode;
+import app.astrosoft.core.Horoscope;
+import app.astrosoft.core.MuhurtaWindowsCalculator;
 import app.astrosoft.core.MyMuhurta;
+import app.astrosoft.ui.comp.modern.ModernButton;
 import app.astrosoft.ui.table.AstrosoftTable;
 import app.astrosoft.ui.table.AstrosoftTableModel;
-import app.astrosoft.ui.table.DefaultTable;
-import app.astrosoft.ui.table.TableData;
-import app.astrosoft.ui.table.MapTableRow;
-import app.astrosoft.beans.TaraBalamResult;
-import app.astrosoft.beans.ChandraBalamResult;
-import app.astrosoft.beans.BalamDateCell;
-import app.astrosoft.core.Horoscope;
-import app.astrosoft.util.FileOps;
-import app.astrosoft.util.AstrosoftFileFilter;
-import app.astrosoft.ui.table.TableDataFactory;
 import app.astrosoft.ui.table.DefaultColumnMetaData;
+import app.astrosoft.ui.table.DefaultTable;
+import app.astrosoft.ui.table.MapTableRow;
+import app.astrosoft.ui.table.TableData;
+import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 
 public class BalamCalendarPanel extends JPanel {
-    private final java.util.function.BiConsumer<java.util.Date, java.util.Date> updateAction;
+    private final java.util.function.BiConsumer<Date, Date> updateAction;
     private JButton updateButton;
-    private JButton filterButton;
-    private boolean isFiltered = false;
+    private JComboBox<BalamFilterMode> filterCombo;
+    private JCheckBox hideZeroRowsCheck;
     private MyMuhurta muhurta;
     private int currentYear;
     private int currentMonth;
-    
+
     private AstrosoftTable table;
     private AstrosoftTableModel tableModel;
-    private JLabel monthLabel;
     private JComboBox<String> monthChoice;
     private JComboBox<Integer> yearChoice;
     private boolean syncingMonthChoices;
-    private app.astrosoft.beans.MuhurtaProfile partnerProfile;
-    private app.astrosoft.beans.MuhurtaProfile primaryProfile;
+    private boolean syncingFilterMode;
+    private java.util.function.Consumer<BalamFilterMode> filterModeChangeListener;
+    private MuhurtaProfile partnerProfile;
+    private MuhurtaProfile primaryProfile;
     private String primaryLabel = "Person";
     private String partnerLabel = "Person";
-    public static class HoraItem {
-        private final String label;
-        private final long targetTime;
 
-        public HoraItem(String label, long targetTime) {
-            this.label = label;
-            this.targetTime = targetTime;
-        }
+    private TimeRibbonBar timeRibbon;
+    private JLabel ribbonTitleLabel;
+    private JLabel ribbonSpanLabel;
+    private PillBadge sliceSummaryLabel;
+    private DefaultListModel<SubhaHoraSlice> sliceListModel;
+    private JList<SubhaHoraSlice> sliceList;
+    private VerdictBanner verdictBanner;
+    private JPanel inspectorGridPanel;
+    private JLabel abhijitLabel;
+    private JLabel brahmaLabel;
+    private RoundedPanel chartCheckBox;
+    private JLabel chartCheckTitleLabel;
+    private JTextArea chartCheckTextArea;
 
-        public long getTargetTime() { return targetTime; }
-        public String getLabel() { return label; }
+    private BalamWindowDetails currentDetails;
+    private Nakshathra currentTransitNak;
+    private Rasi currentTransitRasi;
 
-        @Override
-        public String toString() { return label; }
-    }
-
-    private JComboBox<HoraItem> horaCombo;
-    private JEditorPane leftDetailsPane;
-    private JEditorPane rightDetailsPane;
-    private JEditorPane detailsPane;
-    private JSplitPane splitPane;
-    private SwingWorker<app.astrosoft.beans.BalamWindowDetails, Void> detailsWorker;
+    private SwingWorker<TableData<MapTableRow>, Void> tableWorker;
+    private long tableRequest;
+    private SwingWorker<BalamWindowDetails, Void> detailsWorker;
     private long detailsRequest;
-    private java.util.Date selectedWindowStart;
-    private java.util.Date selectedWindowEnd;
+    private Date selectedWindowStart;
+    private Date selectedWindowEnd;
+    private JScrollPane scrollPane;
 
-    public JComboBox<HoraItem> getHoraCombo() {
-        return horaCombo;
+    public JComboBox<BalamFilterMode> getFilterCombo() {
+        return filterCombo;
     }
 
-    private JScrollPane scrollPane;
+    public JCheckBox getHideZeroRowsCheck() {
+        return hideZeroRowsCheck;
+    }
+
+    public JList<SubhaHoraSlice> getSliceList() {
+        return sliceList;
+    }
+
+    public void setFilterModeChangeListener(java.util.function.Consumer<BalamFilterMode> listener) {
+        this.filterModeChangeListener = listener;
+    }
+
+    public void setFilterMode(BalamFilterMode mode) {
+        BalamFilterMode target = mode != null ? mode : BalamFilterMode.NONE;
+        if (filterCombo == null || filterCombo.getSelectedItem() == target) {
+            return;
+        }
+        syncingFilterMode = true;
+        try {
+            filterCombo.setSelectedItem(target);
+            if (hideZeroRowsCheck != null) {
+                hideZeroRowsCheck.setEnabled(target != BalamFilterMode.NONE);
+            }
+        } finally {
+            syncingFilterMode = false;
+        }
+    }
+
+    private void cancelTableRequest() {
+        tableRequest++;
+        if (tableWorker != null) tableWorker.cancel(true);
+        tableWorker = null;
+    }
 
     private void cancelDetailsRequest() {
         detailsRequest++;
@@ -77,10 +127,8 @@ public class BalamCalendarPanel extends JPanel {
 
     @Override
     public void removeNotify() {
-        java.awt.Window w = SwingUtilities.getWindowAncestor(this);
-        if (w == null || !w.isDisplayable()) {
-            cancelDetailsRequest();
-        }
+        cancelTableRequest();
+        cancelDetailsRequest();
         super.removeNotify();
     }
 
@@ -95,26 +143,25 @@ public class BalamCalendarPanel extends JPanel {
         }
     }
 
-
-    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<java.util.Date, java.util.Date> updateAction) {
-        this(muhurta, updateAction, (app.astrosoft.beans.MuhurtaProfile) null, (app.astrosoft.beans.MuhurtaProfile) null);
+    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<Date, Date> updateAction) {
+        this(muhurta, updateAction, (MuhurtaProfile) null, (MuhurtaProfile) null);
     }
 
-    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<java.util.Date, java.util.Date> updateAction, Horoscope person1, Horoscope person2) {
-        this(muhurta, updateAction, person1 != null ? new app.astrosoft.beans.MuhurtaProfile(person1) : null, person2 != null ? new app.astrosoft.beans.MuhurtaProfile(person2) : null);
+    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<Date, Date> updateAction, Horoscope person1, Horoscope person2) {
+        this(muhurta, updateAction, person1 != null ? new MuhurtaProfile(person1) : null, person2 != null ? new MuhurtaProfile(person2) : null);
     }
 
-    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<java.util.Date, java.util.Date> updateAction, app.astrosoft.beans.MuhurtaProfile person1, app.astrosoft.beans.MuhurtaProfile person2) {
+    public BalamCalendarPanel(MyMuhurta muhurta, java.util.function.BiConsumer<Date, Date> updateAction, MuhurtaProfile person1, MuhurtaProfile person2) {
         super();
         this.updateAction = updateAction;
         initComponents();
         setPeople(person1, person2);
         setContext(muhurta);
 
-        setPreferredSize(new Dimension(800, 360));
-        setMinimumSize(new Dimension(400, 200));
+        setPreferredSize(new Dimension(800, 390));
+        setMinimumSize(new Dimension(400, 220));
     }
-    
+
     /** Refresh the context month without discarding the selected partner. */
     public void setContext(MyMuhurta muhurta) {
         if (muhurta == null) {
@@ -128,82 +175,138 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     public void setPeople(Horoscope person1, Horoscope person2) {
-        setPeople(person1 != null ? new app.astrosoft.beans.MuhurtaProfile(person1) : null,
-                  person2 != null ? new app.astrosoft.beans.MuhurtaProfile(person2) : null);
+        setPeople(person1 != null ? new MuhurtaProfile(person1) : null,
+                  person2 != null ? new MuhurtaProfile(person2) : null);
     }
 
     /** Shared selectors are owned by the main MyMuhurta screen. */
-    public void setPeople(app.astrosoft.beans.MuhurtaProfile person1, app.astrosoft.beans.MuhurtaProfile person2) {
-        app.astrosoft.beans.MuhurtaProfile primary = person1 != null ? person1 : person2;
+    public void setPeople(MuhurtaProfile person1, MuhurtaProfile person2) {
+        MuhurtaProfile primary = person1 != null ? person1 : person2;
         primaryProfile = primary;
         partnerProfile = person1 != null ? person2 : null;
-        primaryLabel = person1 != null ? (person1.getName().isEmpty() ? "Person 1" : person1.getName()) : "Person 2";
-        partnerLabel = (person2 != null && !person2.getName().isEmpty()) ? person2.getName() : "Person 2";
+        String p1Name = (person1 != null && person1.getName() != null) ? person1.getName().trim() : "";
+        String p2Name = (person2 != null && person2.getName() != null) ? person2.getName().trim() : "";
+        primaryLabel = person1 != null ? (p1Name.isEmpty() ? "Person 1" : p1Name) : (p2Name.isEmpty() ? "Person 2" : p2Name);
+        partnerLabel = !p2Name.isEmpty() ? p2Name : "Person 2";
     }
 
     private static String htmlEscape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    private static final Color HEADER_BG = new Color(245, 247, 250);
-    private static final Color PANEL_BORDER_CLR = new Color(176, 196, 222);
-    private static final Color SUB_BORDER_CLR = new Color(208, 219, 229);
-    private static final Color TBL_HEADER_BG = new Color(226, 234, 245);
-    private static final Color TBL_ALT_ROW_BG = new Color(248, 250, 253);
-    private static final Color TBL_SEL_BG = new Color(217, 235, 255);
-    private static final Color NAVY_TEXT = new Color(26, 59, 92);
-    private static final Color BTN_BG = new Color(238, 242, 247);
-    private static final Color BTN_BORDER = new Color(173, 192, 214);
+    private static final Color BODY_TEXT = new Color(30, 41, 59);
+    private static final Color MUTED_TEXT = new Color(100, 116, 139);
+    private static final Color PASS_GREEN = new Color(0x10, 0xB9, 0x81);
+    private static final Color PASS_FG = new Color(0x15, 0x80, 0x3D);
+    private static final Color PASS_BG = new Color(0xEC, 0xFD, 0xF5);
+    private static final Color PASS_BORDER = new Color(0xA7, 0xF3, 0xD0);
+    private static final Color FAIL_AMBER = new Color(0xD9, 0x77, 0x06);
+    private static final Color AMBER_BG = new Color(0xFF, 0xFB, 0xEB);
+    private static final Color AMBER_BORDER = new Color(0xFD, 0xE6, 0x8A);
+    private static final Color FAIL_ROSE = new Color(0xE1, 0x1D, 0x48);
+    private static final Color FAIL_FG = new Color(0xBE, 0x12, 0x3C);
+    private static final Color FAIL_BG = new Color(0xFF, 0xF1, 0xF2);
+    private static final Color FAIL_BORDER = new Color(0xFE, 0xCD, 0xD3);
 
-    private static void styleActionBtn(JButton btn) {
-        btn.setBackground(BTN_BG);
-        btn.setForeground(NAVY_TEXT);
-        btn.setFocusPainted(false);
-        btn.setMargin(new Insets(2, 6, 2, 6));
-        btn.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11));
-        btn.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BTN_BORDER, 1),
-            BorderFactory.createEmptyBorder(3, 8, 3, 8)
-        ));
+    private static Color blend(Color a, Color b, float bRatio) {
+        float aRatio = 1f - bRatio;
+        return new Color(
+            Math.round(a.getRed() * aRatio + b.getRed() * bRatio),
+            Math.round(a.getGreen() * aRatio + b.getGreen() * bRatio),
+            Math.round(a.getBlue() * aRatio + b.getBlue() * bRatio)
+        );
+    }
+
+    private static UIConsts.ChartTheme theme() {
+        return UIConsts.getChartTheme();
+    }
+
+    private static Color themeHeaderBg() {
+        return blend(theme().getBackground(), Color.WHITE, 0.25f);
+    }
+
+    private static Color themeTrackBg() {
+        return blend(theme().getBackground(), theme().getBorderColor(), 0.22f);
+    }
+
+    private static Color themeSubtleBorder() {
+        return blend(theme().getBorderColor(), Color.WHITE, 0.45f);
+    }
+
+    private static Color themeRowDivider() {
+        return blend(theme().getBorderColor(), Color.WHITE, 0.72f);
+    }
+
+    private static Color themeTableHeaderBg() {
+        return blend(theme().getBackground(), theme().getBorderColor(), 0.28f);
+    }
+
+    private static Color themeTableAltBg() {
+        return blend(theme().getBackground(), Color.WHITE, 0.55f);
+    }
+
+    private static Color themeSelBg() {
+        return blend(theme().getPrimaryAccentColor(), Color.WHITE, 0.88f);
+    }
+
+    private static Color themeAccent() {
+        return theme().getPrimaryAccentColor();
+    }
+
+    private static Color themeTitleFg() {
+        return theme().getLabelColor();
+    }
+
+    private static Color themeCalloutBg() {
+        return blend(theme().getPrimaryAccentColor(), Color.WHITE, 0.93f);
+    }
+
+    private static Color themeCalloutBorder() {
+        return blend(theme().getPrimaryAccentColor(), Color.WHITE, 0.74f);
+    }
+
+    private static ModernButton createNavButton(String text) {
+        ModernButton btn = ModernButton.createSecondary(text);
+        btn.setFont(UIUtil.getFont(Font.BOLD, 11));
+        btn.setForeground(themeTitleFg());
+        btn.setPreferredSize(new Dimension(98, 25));
+        return btn;
     }
 
     private void initComponents() {
         setLayout(new BorderLayout());
         setBackground(Color.WHITE);
-        setBorder(BorderFactory.createLineBorder(PANEL_BORDER_CLR, 1));
-        
+        setBorder(BorderFactory.createLineBorder(theme().getBorderColor(), 1));
+
         JPanel topPanel = new JPanel(new BorderLayout(12, 0));
-        topPanel.setBackground(HEADER_BG);
-        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, SUB_BORDER_CLR));
-        JPanel navigationPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        topPanel.setBackground(themeHeaderBg());
+        topPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
+            BorderFactory.createEmptyBorder(2, 8, 2, 8)
+        ));
+        JPanel navigationPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
         navigationPanel.setOpaque(false);
-        JButton prevBtn = new JButton("< Prev Month");
-        JButton nextBtn = new JButton("Next Month >");
-        styleActionBtn(prevBtn);
-        styleActionBtn(nextBtn);
-        monthLabel = new JLabel("");
-        monthLabel.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 16));
-        monthLabel.setForeground(NAVY_TEXT);
-        monthLabel.setPreferredSize(new Dimension(150, 30));
-        monthLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        
+        JButton prevBtn = createNavButton("< Prev Month");
+        JButton nextBtn = createNavButton("Next Month >");
+
         prevBtn.addActionListener(e -> {
             currentMonth--;
             if (currentMonth < 1) { currentMonth = 12; currentYear--; }
             updateTable();
         });
-        
+
         nextBtn.addActionListener(e -> {
             currentMonth++;
             if (currentMonth > 12) { currentMonth = 1; currentYear++; }
             updateTable();
         });
-        
 
-        monthChoice = new JComboBox<String>(new String[] {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"});
-        yearChoice = new JComboBox<Integer>();
+        monthChoice = new JComboBox<>(new String[] {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"});
+        yearChoice = new JComboBox<>();
         monthChoice.setEditable(false);
         yearChoice.setEditable(false);
+        monthChoice.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        yearChoice.setFont(UIUtil.getFont(Font.PLAIN, 11));
         monthChoice.setToolTipText("Choose calendar month");
         yearChoice.setToolTipText("Choose calendar year");
         java.awt.event.ActionListener chooseMonth = e -> {
@@ -219,136 +322,52 @@ public class BalamCalendarPanel extends JPanel {
         navigationPanel.add(yearChoice);
         navigationPanel.add(nextBtn);
         topPanel.add(navigationPanel, BorderLayout.CENTER);
-        filterButton = new JButton("Filter");
-        styleActionBtn(filterButton);
-        filterButton.setFocusable(false);
-        filterButton.setToolTipText("Filter out rows with inauspicious Tara or Chandra Balam");
-        filterButton.addActionListener(e -> {
-            isFiltered = !isFiltered;
-            filterButton.setText(isFiltered ? "Show All" : "Filter");
+
+        hideZeroRowsCheck = new JCheckBox("Hide 0-match rows");
+        hideZeroRowsCheck.setOpaque(false);
+        hideZeroRowsCheck.setFocusable(false);
+        hideZeroRowsCheck.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        hideZeroRowsCheck.setForeground(themeTitleFg());
+        hideZeroRowsCheck.setEnabled(false);
+        hideZeroRowsCheck.setToolTipText("Show only rows that match the selected Event Rule");
+        hideZeroRowsCheck.addActionListener(e -> updateTable());
+
+        JLabel ruleLabel = new JLabel("Event Rule:");
+        ruleLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+        ruleLabel.setForeground(themeTitleFg());
+
+        filterCombo = new JComboBox<>(BalamFilterMode.values());
+        filterCombo.setSelectedItem(BalamFilterMode.NONE);
+        filterCombo.setFocusable(false);
+        filterCombo.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        filterCombo.setToolTipText("Filter or evaluate transit rows and Subha Hora Timings by Event Rule");
+        filterCombo.addActionListener(e -> {
+            BalamFilterMode mode = getActiveFilterMode();
+            hideZeroRowsCheck.setEnabled(mode != BalamFilterMode.NONE);
+            if (!syncingFilterMode && filterModeChangeListener != null) {
+                filterModeChangeListener.accept(mode);
+            }
             updateTable();
         });
-        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
+
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         filterPanel.setOpaque(false);
-        filterPanel.add(filterButton);
+        filterPanel.add(hideZeroRowsCheck);
+        filterPanel.add(ruleLabel);
+        filterPanel.add(filterCombo);
         topPanel.add(filterPanel, BorderLayout.EAST);
         add(topPanel, BorderLayout.NORTH);
-        
+
         scrollPane = new JScrollPane();
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, SUB_BORDER_CLR));
+        scrollPane.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()));
         scrollPane.getViewport().setBackground(Color.WHITE);
 
-        Font detailFont = app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 11);
+        JPanel workbenchPanel = buildWorkbenchPanel();
 
-        leftDetailsPane = new JEditorPane("text/html", EMPTY_DETAILS) {
-            @Override
-            public boolean getScrollableTracksViewportWidth() {
-                return true;
-            }
-        };
-        leftDetailsPane.setEditable(false);
-        leftDetailsPane.setBackground(Color.WHITE);
-        leftDetailsPane.setFont(detailFont);
-        leftDetailsPane.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
-
-        JPanel rightContainer = new JPanel(new BorderLayout(0, 0));
-        rightContainer.setBackground(Color.WHITE);
-
-        JPanel horaControlPanel = new JPanel(new BorderLayout(6, 0));
-        horaControlPanel.setBackground(HEADER_BG);
-        horaControlPanel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, SUB_BORDER_CLR),
-            BorderFactory.createEmptyBorder(3, 6, 3, 6)
-        ));
-
-        JLabel horaLabel = new JLabel("Subha Hora:");
-        horaLabel.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11));
-        horaLabel.setForeground(NAVY_TEXT);
-
-        horaCombo = new JComboBox<HoraItem>();
-        horaCombo.setPrototypeDisplayValue(new HoraItem("00:00 AM - 00:00 AM", 0L));
-        horaCombo.setFont(detailFont);
-        horaCombo.setPreferredSize(new Dimension(145, 24));
-        horaCombo.setFocusable(false);
-        horaCombo.setEnabled(false);
-
-        updateButton = new JButton("Update");
-        styleActionBtn(updateButton);
-        updateButton.setPreferredSize(new Dimension(64, 24));
-        updateButton.setEnabled(false);
-        updateButton.setFocusable(false);
-        updateButton.setToolTipText("Apply the selected window Subha Hora / start date/time to Muhurta");
-        updateButton.addActionListener(e -> {
-            int row = table == null ? -1 : table.getSelectedRow();
-            if (row < 0) return;
-            Object cell = table.getValueAt(row, 0);
-            if (cell instanceof BalamDateCell) {
-                app.astrosoft.beans.BalamRowBean rowBean = ((BalamDateCell) cell).getRow();
-                selectedWindowStart = new java.util.Date(rowBean.getStartTime().getTime());
-                selectedWindowEnd = new java.util.Date(rowBean.getEndTime().getTime());
-                long chosenTime = selectedWindowStart.getTime();
-                if (horaCombo != null) {
-                    Object sel = horaCombo.getSelectedItem();
-                    if (sel instanceof HoraItem) {
-                        chosenTime = ((HoraItem) sel).getTargetTime();
-                    }
-                }
-                updateAction.accept(new java.util.Date(chosenTime), new java.util.Date(rowBean.getEndTime().getTime()));
-                if (table != null) table.requestFocusInWindow();
-            }
-        });
-
-        horaControlPanel.add(horaLabel, BorderLayout.WEST);
-        horaControlPanel.add(horaCombo, BorderLayout.CENTER);
-        horaControlPanel.add(updateButton, BorderLayout.EAST);
-
-        rightDetailsPane = new JEditorPane("text/html", "") {
-            @Override
-            public boolean getScrollableTracksViewportWidth() {
-                return true;
-            }
-        };
-        rightDetailsPane.setEditable(false);
-        rightDetailsPane.setBackground(Color.WHITE);
-        rightDetailsPane.setFont(detailFont);
-        rightDetailsPane.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rightDetailsPane.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
-
-        JScrollPane leftScroll = new JScrollPane(leftDetailsPane);
-        leftScroll.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        leftScroll.setBackground(Color.WHITE);
-        leftScroll.getViewport().setBackground(Color.WHITE);
-        leftScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        leftScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        leftScroll.setMinimumSize(new Dimension(150, 50));
-
-        JScrollPane rightScroll = new JScrollPane(rightDetailsPane);
-        rightScroll.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        rightScroll.setBackground(Color.WHITE);
-        rightScroll.getViewport().setBackground(Color.WHITE);
-        rightScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        rightScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        rightScroll.setMinimumSize(new Dimension(150, 50));
-
-        rightContainer.add(horaControlPanel, BorderLayout.NORTH);
-        rightContainer.add(rightScroll, BorderLayout.CENTER);
-        rightContainer.setBorder(BorderFactory.createEmptyBorder());
-        rightContainer.setMinimumSize(new Dimension(150, 50));
-
-        JSplitPane bottomSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, true, leftScroll, rightContainer);
-        styleSplitPane(bottomSplit, false);
-        bottomSplit.setResizeWeight(0.5);
-        bottomSplit.setDividerSize(5);
-        bottomSplit.setContinuousLayout(true);
-        bottomSplit.setBorder(BorderFactory.createEmptyBorder());
-        SwingUtilities.invokeLater(() -> bottomSplit.setDividerLocation(0.5));
-
-        detailsPane = leftDetailsPane;
-
-        splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, true, scrollPane, bottomSplit);
+        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, true, scrollPane, workbenchPanel);
         styleSplitPane(splitPane, true);
-        splitPane.setResizeWeight(0.42);
+        splitPane.setResizeWeight(0.40);
         splitPane.setDividerLocation(132);
         splitPane.setDividerSize(6);
         splitPane.setContinuousLayout(true);
@@ -356,6 +375,238 @@ public class BalamCalendarPanel extends JPanel {
         splitPane.setOneTouchExpandable(false);
         add(splitPane, BorderLayout.CENTER);
         CalendarResizeHandles.install(this);
+    }
+
+    private JPanel buildWorkbenchPanel() {
+        JPanel workbench = new JPanel(new BorderLayout(0, 0));
+        workbench.setBackground(Color.WHITE);
+
+        // Top Time Ribbon strip with title + span on left, color legend on right
+        JPanel ribbonContainer = new JPanel(new BorderLayout(0, 4));
+        ribbonContainer.setBackground(themeHeaderBg());
+        ribbonContainer.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
+            BorderFactory.createEmptyBorder(6, 10, 4, 10)
+        ));
+
+        JPanel ribbonHeader = new JPanel(new BorderLayout(8, 0));
+        ribbonHeader.setOpaque(false);
+        JPanel ribbonTitleGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        ribbonTitleGroup.setOpaque(false);
+        ribbonTitleLabel = new JLabel("Select a transit row to inspect Subha Hora Timings...");
+        ribbonTitleLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+        ribbonTitleLabel.setForeground(themeTitleFg());
+        ribbonSpanLabel = new JLabel("");
+        ribbonSpanLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        ribbonSpanLabel.setForeground(MUTED_TEXT);
+        ribbonTitleGroup.add(ribbonTitleLabel);
+        ribbonTitleGroup.add(Box.createHorizontalStrut(8));
+        ribbonTitleGroup.add(ribbonSpanLabel);
+        ribbonHeader.add(ribbonTitleGroup, BorderLayout.WEST);
+
+        JPanel legendPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        legendPanel.setOpaque(false);
+        legendPanel.add(createLegendItem("Suitable", PASS_GREEN, false));
+        legendPanel.add(createLegendItem("Tithi / Yoga Issue", FAIL_AMBER, true));
+        legendPanel.add(createLegendItem("Excluded (Vara / Star)", FAIL_ROSE, false));
+        ribbonHeader.add(legendPanel, BorderLayout.EAST);
+
+        ribbonContainer.add(ribbonHeader, BorderLayout.NORTH);
+        timeRibbon = new TimeRibbonBar();
+        ribbonContainer.add(timeRibbon, BorderLayout.CENTER);
+        workbench.add(ribbonContainer, BorderLayout.NORTH);
+
+        // Left: Subha Hora Timings card list
+        JPanel leftPanel = new JPanel(new BorderLayout(0, 0));
+        leftPanel.setBackground(Color.WHITE);
+        JPanel leftHeader = new JPanel(new BorderLayout(6, 0));
+        leftHeader.setBackground(themeHeaderBg());
+        leftHeader.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        JPanel leftTitleGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        leftTitleGroup.setOpaque(false);
+        JLabel timingsHeader = new JLabel("Subha Hora Timings");
+        timingsHeader.setFont(UIUtil.getFont(Font.BOLD, 11));
+        timingsHeader.setForeground(themeTitleFg());
+        JLabel timingsSub = new JLabel("  (all timings shown; click to inspect)");
+        timingsSub.setFont(UIUtil.getFont(Font.PLAIN, 10));
+        timingsSub.setForeground(MUTED_TEXT);
+        leftTitleGroup.add(timingsHeader);
+        leftTitleGroup.add(timingsSub);
+
+        sliceSummaryLabel = new PillBadge();
+        sliceSummaryLabel.setVisible(false);
+        leftHeader.add(leftTitleGroup, BorderLayout.WEST);
+        leftHeader.add(sliceSummaryLabel, BorderLayout.EAST);
+
+        sliceListModel = new DefaultListModel<>();
+        sliceList = new JList<>(sliceListModel);
+        sliceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        sliceList.setCellRenderer(new SliceListRenderer());
+        sliceList.setFixedCellHeight(38);
+        sliceList.setBackground(Color.WHITE);
+        sliceList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                updateInspectorForSelectedSlice();
+                timeRibbon.repaint();
+            }
+        });
+        JScrollPane leftScroll = new JScrollPane(sliceList);
+        leftScroll.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
+        leftScroll.getViewport().setBackground(Color.WHITE);
+        leftScroll.setMinimumSize(new Dimension(220, 60));
+        leftPanel.add(leftHeader, BorderLayout.NORTH);
+        leftPanel.add(leftScroll, BorderLayout.CENTER);
+
+        // Right: Panchanga Details Inspector + Update Muhurta button
+        JPanel rightPanel = new JPanel(new BorderLayout(0, 0));
+        rightPanel.setBackground(Color.WHITE);
+
+        JPanel rightHeader = new JPanel(new BorderLayout(6, 0));
+        rightHeader.setBackground(themeHeaderBg());
+        rightHeader.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
+            BorderFactory.createEmptyBorder(4, 10, 4, 10)
+        ));
+        JLabel detailsHeader = new JLabel("Panchanga Details");
+        detailsHeader.setFont(UIUtil.getFont(Font.BOLD, 11));
+        detailsHeader.setForeground(themeTitleFg());
+
+        updateButton = ModernButton.createPrimary("Update", themeAccent());
+        updateButton.setFont(UIUtil.getFont(Font.BOLD, 11));
+        updateButton.setPreferredSize(new Dimension(78, 24));
+        updateButton.setEnabled(false);
+        updateButton.setFocusable(false);
+        updateButton.setToolTipText("Apply the selected Subha Hora Timing start date/time to Muhurta");
+        updateButton.addActionListener(e -> applySelectedTiming());
+
+        rightHeader.add(detailsHeader, BorderLayout.WEST);
+        rightHeader.add(updateButton, BorderLayout.EAST);
+
+        JPanel inspectorContent = new JPanel();
+        inspectorContent.setLayout(new BoxLayout(inspectorContent, BoxLayout.Y_AXIS));
+        inspectorContent.setBackground(Color.WHITE);
+        inspectorContent.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+
+        verdictBanner = new VerdictBanner();
+        verdictBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
+        verdictBanner.setVisible(false);
+
+        inspectorGridPanel = new JPanel();
+        inspectorGridPanel.setLayout(new BoxLayout(inspectorGridPanel, BoxLayout.Y_AXIS));
+        inspectorGridPanel.setBackground(Color.WHITE);
+        inspectorGridPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        abhijitLabel = new JLabel("");
+        abhijitLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        abhijitLabel.setForeground(MUTED_TEXT);
+        abhijitLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        brahmaLabel = new JLabel("");
+        brahmaLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        brahmaLabel.setForeground(MUTED_TEXT);
+        brahmaLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        chartCheckBox = new RoundedPanel(8, themeCalloutBg(), themeCalloutBorder());
+        chartCheckBox.setLayout(new BorderLayout(0, 3));
+        chartCheckBox.setBorder(BorderFactory.createEmptyBorder(7, 9, 7, 9));
+        chartCheckBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        chartCheckBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        chartCheckTitleLabel = new JLabel("Muhurta Chart Check:");
+        chartCheckTitleLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+        chartCheckTitleLabel.setForeground(themeAccent());
+        chartCheckTextArea = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.PLAIN, 11), BODY_TEXT);
+        chartCheckTextArea.setOpaque(false);
+        chartCheckBox.add(chartCheckTitleLabel, BorderLayout.NORTH);
+        chartCheckBox.add(chartCheckTextArea, BorderLayout.CENTER);
+
+        inspectorContent.add(verdictBanner);
+        inspectorContent.add(Box.createVerticalStrut(6));
+        inspectorContent.add(inspectorGridPanel);
+        inspectorContent.add(Box.createVerticalStrut(6));
+        inspectorContent.add(abhijitLabel);
+        inspectorContent.add(Box.createVerticalStrut(2));
+        inspectorContent.add(brahmaLabel);
+        inspectorContent.add(Box.createVerticalStrut(8));
+        inspectorContent.add(chartCheckBox);
+
+        JScrollPane rightScroll = new JScrollPane(inspectorContent);
+        rightScroll.setBorder(BorderFactory.createEmptyBorder());
+        rightScroll.getViewport().setBackground(Color.WHITE);
+        rightScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        rightScroll.setMinimumSize(new Dimension(200, 60));
+
+        rightPanel.add(rightHeader, BorderLayout.NORTH);
+        rightPanel.add(rightScroll, BorderLayout.CENTER);
+
+        JSplitPane bottomSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, true, leftPanel, rightPanel);
+        styleSplitPane(bottomSplit, false);
+        bottomSplit.setResizeWeight(0.55);
+        bottomSplit.setDividerSize(5);
+        bottomSplit.setContinuousLayout(true);
+        bottomSplit.setBorder(BorderFactory.createEmptyBorder());
+        SwingUtilities.invokeLater(() -> bottomSplit.setDividerLocation(0.55));
+
+        workbench.add(bottomSplit, BorderLayout.CENTER);
+        return workbench;
+    }
+
+    private static JPanel createLegendItem(String text, Color color, boolean hatched) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        p.setOpaque(false);
+        JComponent swatch = new JComponent() {
+            @Override
+            public Dimension getPreferredSize() { return new Dimension(9, 9); }
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(color);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 3, 3);
+                if (hatched) {
+                    g2.setColor(new Color(255, 255, 255, 130));
+                    g2.drawLine(0, getHeight(), getWidth(), 0);
+                }
+                g2.dispose();
+            }
+        };
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(UIUtil.getFont(Font.PLAIN, 10));
+        lbl.setForeground(MUTED_TEXT);
+        p.add(swatch);
+        p.add(lbl);
+        return p;
+    }
+
+    private void applySelectedTiming() {
+        int row = table == null ? -1 : table.getSelectedRow();
+        if (row < 0) return;
+        Object cell = table.getValueAt(row, 0);
+        if (cell instanceof BalamDateCell) {
+            BalamRowBean rowBean = ((BalamDateCell) cell).getRow();
+            selectedWindowStart = new Date(rowBean.getStartTime().getTime());
+            selectedWindowEnd = new Date(rowBean.getEndTime().getTime());
+            long chosenTime = ceilToSecond(selectedWindowStart.getTime(), selectedWindowEnd.getTime());
+            SubhaHoraSlice selectedSlice = sliceList != null ? sliceList.getSelectedValue() : null;
+            if (selectedSlice != null) {
+                chosenTime = selectedSlice.getStart();
+            }
+            updateAction.accept(new Date(chosenTime), new Date(rowBean.getEndTime().getTime()));
+            if (table != null) table.requestFocusInWindow();
+        }
+    }
+
+    private static long ceilToSecond(long ms, long limit) {
+        if (ms % 1000L == 0L) return ms;
+        long ceiled = ((ms + 999L) / 1000L) * 1000L;
+        return ceiled < limit ? ceiled : ms;
+    }
+
+    private BalamFilterMode getActiveFilterMode() {
+        Object sel = filterCombo != null ? filterCombo.getSelectedItem() : null;
+        return sel instanceof BalamFilterMode ? (BalamFilterMode) sel : BalamFilterMode.NONE;
     }
 
     private static void styleSplitPane(final JSplitPane sp, final boolean vertical) {
@@ -376,9 +627,9 @@ public class BalamCalendarPanel extends JPanel {
                 return new javax.swing.plaf.basic.BasicSplitPaneDivider(this) {
                     @Override
                     public void paint(Graphics g) {
-                        g.setColor(HEADER_BG);
+                        g.setColor(themeHeaderBg());
                         g.fillRect(0, 0, getWidth(), getHeight());
-                        g.setColor(SUB_BORDER_CLR);
+                        g.setColor(themeSubtleBorder());
                         if (vertical) {
                             g.drawLine(0, 0, getWidth(), 0);
                             g.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
@@ -391,10 +642,7 @@ public class BalamCalendarPanel extends JPanel {
             }
         });
     }
-    
-    /** Synchronize controls without triggering recursive table regeneration.
-     * Rolling 101-year list stays centered on the displayed year; arrow navigation remains unbounded.
-     */
+
     private void syncMonthChoices() {
         syncingMonthChoices = true;
         try {
@@ -409,97 +657,140 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     private void updateTable() {
+        cancelTableRequest();
         cancelDetailsRequest();
-        String[] months = {"", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
-        monthLabel.setText(months[currentMonth] + " " + currentYear);
         syncMonthChoices();
-        
-        TableData<MapTableRow> data = muhurta.getBalamCalendarTable(currentYear, currentMonth, partnerProfile, isFiltered);
-        
+
+        final MyMuhurta context = muhurta;
+        final int yearSnap = currentYear;
+        final int monthSnap = currentMonth;
+        final BalamFilterMode modeSnap = getActiveFilterMode();
+        final boolean hideZeroSnap = modeSnap != BalamFilterMode.NONE && hideZeroRowsCheck != null && hideZeroRowsCheck.isSelected();
+        final MuhurtaProfile partnerSnap = partnerProfile;
+        final String primarySnap = primaryLabel;
+        final String partnerSnapLabel = partnerLabel;
+
+        if (!modeSnap.isEventCategory()) {
+            TableData<MapTableRow> data = context.getBalamCalendarTable(yearSnap, monthSnap, partnerSnap, modeSnap, hideZeroSnap);
+            applyTableData(data, partnerSnap, primarySnap, partnerSnapLabel);
+            return;
+        }
+
+        if (updateButton != null) updateButton.setEnabled(false);
+        clearWorkbench("Evaluating " + modeSnap + " timings...");
+
+        final long reqId = tableRequest;
+        tableWorker = new SwingWorker<TableData<MapTableRow>, Void>() {
+            @Override
+            protected TableData<MapTableRow> doInBackground() {
+                return context.getBalamCalendarTable(yearSnap, monthSnap, partnerSnap, modeSnap, hideZeroSnap);
+            }
+
+            @Override
+            protected void done() {
+                if (isCancelled() || reqId != tableRequest) return;
+                try {
+                    applyTableData(get(), partnerSnap, primarySnap, partnerSnapLabel);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.CancellationException ignored) {
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    clearWorkbench("Unable to load calendar: " + ex.getCause().getMessage());
+                }
+            }
+        };
+        tableWorker.execute();
+    }
+
+    private void applyTableData(TableData<MapTableRow> data, MuhurtaProfile partnerSnap,
+            String primarySnap, String partnerSnapLabel) {
         DefaultColumnMetaData meta;
-        if (partnerProfile == null) {
+        if (partnerSnap == null) {
             meta = new DefaultColumnMetaData(
-                app.astrosoft.consts.AstrosoftTableColumn.Date,
-                app.astrosoft.consts.AstrosoftTableColumn.TaraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.ChandraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.Match
+                AstrosoftTableColumn.Date,
+                AstrosoftTableColumn.TaraBalam,
+                AstrosoftTableColumn.ChandraBalam,
+                AstrosoftTableColumn.Match
             );
         } else {
             meta = new DefaultColumnMetaData(
-                app.astrosoft.consts.AstrosoftTableColumn.Date,
-                app.astrosoft.consts.AstrosoftTableColumn.TaraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.ChandraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.SpouseTaraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.SpouseChandraBalam,
-                app.astrosoft.consts.AstrosoftTableColumn.Match
+                AstrosoftTableColumn.Date,
+                AstrosoftTableColumn.TaraBalam,
+                AstrosoftTableColumn.ChandraBalam,
+                AstrosoftTableColumn.SpouseTaraBalam,
+                AstrosoftTableColumn.SpouseChandraBalam,
+                AstrosoftTableColumn.Match
             );
         }
-        
+
         tableModel = new AstrosoftTableModel(new DefaultTable(data, meta));
-        
-        table = new AstrosoftTable(tableModel, app.astrosoft.consts.TableStyle.GRID) {
+        table = new AstrosoftTable(tableModel, TableStyle.GRID) {
             @Override
             public Component prepareRenderer(javax.swing.table.TableCellRenderer renderer, int row, int column) {
                 Component c = super.prepareRenderer(renderer, row, column);
                 if (!isRowSelected(row)) {
-                    c.setBackground(row % 2 == 0 ? Color.WHITE : TBL_ALT_ROW_BG);
-                    c.setForeground(new Color(17, 17, 17));
+                    c.setBackground(row % 2 == 0 ? Color.WHITE : themeTableAltBg());
+                    c.setForeground(BODY_TEXT);
                 } else {
-                    c.setBackground(TBL_SEL_BG);
-                    c.setForeground(NAVY_TEXT);
+                    c.setBackground(themeSelBg());
+                    c.setForeground(themeTitleFg());
                 }
                 return c;
             }
 
             @Override
-            public String getToolTipText(java.awt.event.MouseEvent e) {
-                java.awt.Point p = e.getPoint();
+            public String getToolTipText(MouseEvent e) {
+                Point p = e.getPoint();
                 int row = rowAtPoint(p);
                 int col = columnAtPoint(p);
                 if (row >= 0 && col >= 0) {
                     Object val = getValueAt(row, col);
                     if (val instanceof TaraBalamResult) {
                         TaraBalamResult tr = (TaraBalamResult) val;
-                        return "<html><b>" + tr.getTara().getName() + " (" + tr.getTara().getNumber() + ")</b><br>" 
-                               + "<i>" + tr.getTara().getEffect() + "</i></html>";
+                        return "<html><body style='font-family:" + UIUtil.getHtmlFontFamily() + ";'><b>"
+                            + htmlEscape(tr.getTara().getName()) + " (" + tr.getTara().getNumber() + ")</b><br>"
+                            + "<i>" + htmlEscape(tr.getTara().getEffect()) + "</i></body></html>";
                     } else if (val instanceof ChandraBalamResult) {
                         ChandraBalamResult cr = (ChandraBalamResult) val;
-                        return "<html><b>" + cr.getHouse().getName() + "</b><br>" 
-                               + "<i>" + cr.getHouse().getEffect() + "</i></html>";
+                        return "<html><body style='font-family:" + UIUtil.getHtmlFontFamily() + ";'><b>"
+                            + htmlEscape(cr.getHouse().getName()) + "</b><br>"
+                            + "<i>" + htmlEscape(cr.getHouse().getEffect()) + "</i></body></html>";
                     }
                 }
                 return super.getToolTipText(e);
             }
         };
-        
+
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        table.setGridColor(SUB_BORDER_CLR);
-        table.setRowHeight(21);
+        table.setGridColor(themeRowDivider());
+        table.setRowHeight(24);
         if (table.getTableHeader() != null) {
-            table.getTableHeader().setBackground(TBL_HEADER_BG);
-            table.getTableHeader().setForeground(NAVY_TEXT);
-            table.getTableHeader().setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11));
+            table.getTableHeader().setBackground(themeTableHeaderBg());
+            table.getTableHeader().setForeground(themeTitleFg());
+            table.getTableHeader().setFont(UIUtil.getFont(Font.BOLD, 11));
+            Dimension hdrDim = table.getTableHeader().getPreferredSize();
+            table.getTableHeader().setPreferredSize(new Dimension(hdrDim.width, 26));
         }
 
-        // GRID style disables selection rendering; re-enable it so the clicked row is highlighted.
         table.setRowSelectionAllowed(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setSelectionBackground(TBL_SEL_BG);
-        table.setSelectionForeground(NAVY_TEXT);
-        
+        table.setSelectionBackground(themeSelBg());
+        table.setSelectionForeground(themeTitleFg());
+
+        table.setCellRenderer(new BalamDateCellRenderer(), AstrosoftTableColumn.Date);
         BalamStarRenderer starRenderer = new BalamStarRenderer();
-        table.setCellRenderer(starRenderer, app.astrosoft.consts.AstrosoftTableColumn.TaraBalam);
-        table.setCellRenderer(starRenderer, app.astrosoft.consts.AstrosoftTableColumn.ChandraBalam);
-        if (partnerProfile != null) {
-            table.setCellRenderer(starRenderer, app.astrosoft.consts.AstrosoftTableColumn.SpouseTaraBalam);
-            table.setCellRenderer(starRenderer, app.astrosoft.consts.AstrosoftTableColumn.SpouseChandraBalam);
+        table.setCellRenderer(starRenderer, AstrosoftTableColumn.TaraBalam);
+        table.setCellRenderer(starRenderer, AstrosoftTableColumn.ChandraBalam);
+        if (partnerSnap != null) {
+            table.setCellRenderer(starRenderer, AstrosoftTableColumn.SpouseTaraBalam);
+            table.setCellRenderer(starRenderer, AstrosoftTableColumn.SpouseChandraBalam);
         }
-        
-        table.getColumnModel().getColumn(1).setHeaderValue(primaryLabel + " — Tara");
-        table.getColumnModel().getColumn(2).setHeaderValue(primaryLabel + " — Chandra");
-        if (partnerProfile != null) {
-            table.getColumnModel().getColumn(3).setHeaderValue(partnerLabel + " — Tara");
-            table.getColumnModel().getColumn(4).setHeaderValue(partnerLabel + " — Chandra");
+
+        table.getColumnModel().getColumn(1).setHeaderValue(primarySnap + " \u2014 Tara");
+        table.getColumnModel().getColumn(2).setHeaderValue(primarySnap + " \u2014 Chandra");
+        if (partnerSnap != null) {
+            table.getColumnModel().getColumn(3).setHeaderValue(partnerSnapLabel + " \u2014 Tara");
+            table.getColumnModel().getColumn(4).setHeaderValue(partnerSnapLabel + " \u2014 Chandra");
         }
         table.getTableHeader().repaint();
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -509,32 +800,54 @@ public class BalamCalendarPanel extends JPanel {
                 updateButton.setEnabled(valid);
                 if (valid) {
                     BalamDateCell cell = (BalamDateCell) table.getValueAt(selectedRow, 0);
-                    selectedWindowStart = new java.util.Date(cell.getRow().getStartTime().getTime());
-                    selectedWindowEnd = new java.util.Date(cell.getRow().getEndTime().getTime());
+                    selectedWindowStart = new Date(cell.getRow().getStartTime().getTime());
+                    selectedWindowEnd = new Date(cell.getRow().getEndTime().getTime());
                     requestDetails(selectedRow);
                 } else {
                     requestDetails(-1);
                 }
             }
         });
-        
+
         scrollPane.setViewportView(table);
         int targetRow = findMatchingRow();
         if (targetRow >= 0) {
-            final int r = targetRow;
-            table.setRowSelectionInterval(r, r);
-            table.scrollRectToVisible(table.getCellRect(r, 0, true));
+            table.setRowSelectionInterval(targetRow, targetRow);
+            table.scrollRectToVisible(table.getCellRect(targetRow, 0, true));
             updateButton.setEnabled(true);
-            requestDetails(r);
         } else {
-            if (leftDetailsPane != null) leftDetailsPane.setText(EMPTY_DETAILS);
-            if (rightDetailsPane != null) rightDetailsPane.setText("");
-            if (horaCombo != null) {
-                horaCombo.removeAllItems();
-                horaCombo.setEnabled(false);
-            }
             updateButton.setEnabled(false);
+            clearWorkbench("Select a row to inspect Subha Hora Timings...");
         }
+    }
+
+    private void clearWorkbench(String message) {
+        currentDetails = null;
+        if (ribbonTitleLabel != null) ribbonTitleLabel.setText(message);
+        if (ribbonSpanLabel != null) ribbonSpanLabel.setText("");
+        if (sliceSummaryLabel != null) sliceSummaryLabel.setVisible(false);
+        if (sliceListModel != null) sliceListModel.clear();
+        if (timeRibbon != null) timeRibbon.setData(0L, 0L, Collections.emptyList());
+        if (verdictBanner != null) verdictBanner.setVisible(false);
+        if (inspectorGridPanel != null) {
+            inspectorGridPanel.removeAll();
+            inspectorGridPanel.revalidate();
+            inspectorGridPanel.repaint();
+        }
+        if (abhijitLabel != null) abhijitLabel.setText("");
+        if (brahmaLabel != null) brahmaLabel.setText("");
+        updateChartCheckNote(getActiveFilterMode());
+    }
+
+    private void updateChartCheckNote(BalamFilterMode mode) {
+        if (chartCheckTitleLabel == null || chartCheckTextArea == null) return;
+        BalamFilterMode effective = mode != null ? mode : BalamFilterMode.NONE;
+        chartCheckTitleLabel.setText("Muhurta Chart Check (" + effective + "):");
+        chartCheckTitleLabel.setForeground(themeAccent());
+        if (chartCheckBox != null) {
+            chartCheckBox.setColors(themeCalloutBg(), themeCalloutBorder());
+        }
+        chartCheckTextArea.setText(effective.getChartCheckNote());
     }
 
     private int findMatchingRow() {
@@ -571,132 +884,254 @@ public class BalamCalendarPanel extends JPanel {
         }
         return -1;
     }
-    
-    private static final String EMPTY_DETAILS =
-        "<html><body style='font-family:sans-serif; font-size:13px; padding:10px;'>Select a row to see details...</body></html>";
-    
+
     /** UI lifecycle only: snapshot selection, schedule Core, ignore stale completions. */
     private void requestDetails(int row) {
         cancelDetailsRequest();
-        if (row < 0 || !(table.getValueAt(row, 0) instanceof BalamDateCell)) {
-            if (leftDetailsPane != null) leftDetailsPane.setText(EMPTY_DETAILS);
-            if (rightDetailsPane != null) rightDetailsPane.setText("");
-            if (horaCombo != null) {
-                horaCombo.removeAllItems();
-                horaCombo.setEnabled(false);
-            }
+        if (row < 0 || table == null || !(table.getValueAt(row, 0) instanceof BalamDateCell)) {
+            clearWorkbench("Select a row to inspect Subha Hora Timings...");
             return;
         }
         final BalamDateCell cell = (BalamDateCell) table.getValueAt(row, 0);
-        final java.util.Date start = new java.util.Date(cell.getRow().getStartTime().getTime());
-        final java.util.Date end = new java.util.Date(cell.getRow().getEndTime().getTime());
-        final app.astrosoft.consts.Nakshathra nak = cell.getRow().getTransitNakshathra();
-        final app.astrosoft.consts.Rasi rasi = cell.getRow().getTransitRasi();
-        final Object matchValue = table.getValueAt(row, table.getColumnCount() - 1);
-        final java.util.EnumSet<app.astrosoft.consts.Nakshathra> matches =
-            matchValue instanceof app.astrosoft.beans.BalamMatchCell
-                ? ((app.astrosoft.beans.BalamMatchCell) matchValue).getMatches()
-                : java.util.EnumSet.noneOf(app.astrosoft.consts.Nakshathra.class);
+        final BalamRowBean rowBean = cell.getRow();
+        final MuhurtaProfile partnerSnap = partnerProfile;
+        final BalamFilterMode modeSnap = getActiveFilterMode();
+        final Nakshathra nak = rowBean.getTransitNakshathra();
+        final Rasi rasi = rowBean.getTransitRasi();
+
+        EnumSet<Nakshathra> foundMatches = EnumSet.noneOf(Nakshathra.class);
+        for (int c = 0; c < table.getColumnCount(); c++) {
+            Object val = table.getValueAt(row, c);
+            if (val instanceof BalamMatchCell) {
+                foundMatches = ((BalamMatchCell) val).getMatches();
+                break;
+            }
+        }
+        final EnumSet<Nakshathra> matches = foundMatches;
         final MyMuhurta context = muhurta;
         final long request = detailsRequest;
-        if (leftDetailsPane != null) leftDetailsPane.setText("<html><body style='font-family:sans-serif; font-size:13px; padding:10px;'>Loading window details...</body></html>");
-        if (rightDetailsPane != null) rightDetailsPane.setText("");
-        if (horaCombo != null) {
-            horaCombo.removeAllItems();
-            horaCombo.setEnabled(false);
-        }
-        detailsWorker = new SwingWorker<app.astrosoft.beans.BalamWindowDetails, Void>() {
+
+        clearWorkbench("Loading Subha Hora Timings...");
+        detailsWorker = new SwingWorker<BalamWindowDetails, Void>() {
             @Override
-            protected app.astrosoft.beans.BalamWindowDetails doInBackground() {
-                return context.getBalamWindowDetails(start, end, matches);
+            protected BalamWindowDetails doInBackground() {
+                return context.getBalamWindowDetails(rowBean, partnerSnap, matches, modeSnap);
             }
+
             @Override
             protected void done() {
                 if (isCancelled() || request != detailsRequest) return;
                 try {
-                    app.astrosoft.beans.BalamWindowDetails details = get();
-                    if (leftDetailsPane != null) {
-                        leftDetailsPane.setText(buildLeftDetailsHtml(details, nak, rasi));
-                        leftDetailsPane.setCaretPosition(0);
-                    }
-
-                    if (horaCombo != null) {
-                        horaCombo.removeAllItems();
-                        java.util.List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> subhaHoras = new java.util.ArrayList<>();
-                        for (app.astrosoft.core.MuhurtaWindowsCalculator.Window w : details.getTimingWindows()) {
-                            if ("Subha Hora".equals(w.kind)) {
-                                subhaHoras.add(w);
-                            }
-                        }
-                        java.text.SimpleDateFormat tf = new java.text.SimpleDateFormat("hh:mm a");
-                        tf.setTimeZone(details.getTimeZone());
-                        java.text.SimpleDateFormat dtf = new java.text.SimpleDateFormat("dd MMM, hh:mm a");
-                        dtf.setTimeZone(details.getTimeZone());
-
-                        java.util.Calendar calStart = java.util.Calendar.getInstance(details.getTimeZone());
-                        calStart.setTime(start);
-
-                        if (subhaHoras.isEmpty()) {
-                            horaCombo.addItem(new HoraItem("Window Start (" + tf.format(start) + ")", start.getTime()));
-                        } else {
-                            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window w : subhaHoras) {
-                                long effStart = Math.max(w.start, start.getTime());
-                                java.util.Calendar calH = java.util.Calendar.getInstance(details.getTimeZone());
-                                calH.setTimeInMillis(effStart);
-                                boolean sameDay = calH.get(java.util.Calendar.DAY_OF_YEAR) == calStart.get(java.util.Calendar.DAY_OF_YEAR)
-                                    && calH.get(java.util.Calendar.YEAR) == calStart.get(java.util.Calendar.YEAR);
-                                String label = (sameDay ? tf.format(new java.util.Date(effStart)) : dtf.format(new java.util.Date(effStart)))
-                                    + " – " + tf.format(new java.util.Date(w.end));
-                                horaCombo.addItem(new HoraItem(label, effStart));
-                            }
-                            horaCombo.addItem(new HoraItem("Window Start (" + tf.format(start) + ")", start.getTime()));
-                        }
-                        horaCombo.setSelectedIndex(0);
-                        horaCombo.setEnabled(true);
-                    }
-
-                    if (rightDetailsPane != null) {
-                        rightDetailsPane.setText(buildRightDetailsHtml(details));
-                        rightDetailsPane.setCaretPosition(0);
-                    }
+                    BalamWindowDetails details = get();
+                    populateWorkbench(details, nak, rasi, context, modeSnap);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                } catch (java.util.concurrent.CancellationException ex) {
-                    // A newer selection owns the panel.
+                } catch (java.util.concurrent.CancellationException ignored) {
                 } catch (java.util.concurrent.ExecutionException ex) {
-                    if (leftDetailsPane != null) {
-                        leftDetailsPane.setText("<html><body>Unable to load window details: "
-                            + htmlEscape(String.valueOf(ex.getCause().getMessage())) + "</body></html>");
-                    }
+                    clearWorkbench("Unable to load timings: " + ex.getCause().getMessage());
                 }
             }
         };
         detailsWorker.execute();
     }
 
-    /** Presentation only: formats a completed immutable Core result. */
-    private static String buildDetailsHtml(app.astrosoft.beans.BalamWindowDetails details,
-            app.astrosoft.consts.Nakshathra nak, app.astrosoft.consts.Rasi rasi) {
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:" + app.astrosoft.ui.util.UIUtil.getHtmlFontFamily() + "; padding:8px;'><table width='100%' cellpadding='8'><tr><td width='57%' valign='top'>");
-        java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a z", java.util.Locale.ENGLISH);
+    private void populateWorkbench(BalamWindowDetails details, Nakshathra nak, Rasi rasi,
+            MyMuhurta context, BalamFilterMode mode) {
+        currentDetails = details;
+        currentTransitNak = nak;
+        currentTransitRasi = rasi;
+
+        SimpleDateFormat spanFmt = new SimpleDateFormat("dd MMM yyyy, hh:mm a z", Locale.ENGLISH);
+        spanFmt.setTimeZone(details.getTimeZone());
+        ribbonTitleLabel.setText(nak + " in " + rasi + " (" + nak.getLord() + ")");
+        String arrow = normalizeArrows(" \u2192 ");
+        ribbonSpanLabel.setText(spanFmt.format(details.getStart()) + arrow + spanFmt.format(details.getEnd()));
+
+        List<SubhaHoraSlice> slices = details.getSubhaHoraSlices();
+        timeRibbon.setData(details.getStart().getTime(), details.getEnd().getTime(), slices);
+
+        int passCount = 0;
+        for (SubhaHoraSlice s : slices) {
+            if (s.isSuitable()) passCount++;
+        }
+        if (slices.isEmpty()) {
+            sliceSummaryLabel.setPill("0 timings", themeTrackBg(), themeSubtleBorder(), MUTED_TEXT);
+        } else if (mode == BalamFilterMode.NONE) {
+            sliceSummaryLabel.setPill(slices.size() + " timings", themeTrackBg(), themeSubtleBorder(), themeTitleFg());
+        } else if (passCount > 0) {
+            sliceSummaryLabel.setPill(passCount + " of " + slices.size() + " suitable", PASS_BG, PASS_BORDER, PASS_FG);
+        } else {
+            sliceSummaryLabel.setPill("0 of " + slices.size() + " suitable", FAIL_BG, FAIL_BORDER, FAIL_FG);
+        }
+
+        // Atomic model population + smart default selection
+        DefaultListModel<SubhaHoraSlice> newModel = new DefaultListModel<>();
+        for (SubhaHoraSlice s : slices) {
+            newModel.addElement(s);
+        }
+        sliceListModel = newModel;
+        sliceList.setModel(newModel);
+
+        if (!slices.isEmpty()) {
+            int selIdx = findDefaultSliceIndex(slices, context != null ? context.getEventInstant() : null);
+            sliceList.setSelectedIndex(selIdx);
+            sliceList.ensureIndexIsVisible(selIdx);
+        }
+        updateInspectorForSelectedSlice();
+        updateChartCheckNote(mode);
+    }
+
+    private int findDefaultSliceIndex(List<SubhaHoraSlice> slices, Date eventInstant) {
+        if (eventInstant != null) {
+            long t = eventInstant.getTime();
+            for (int i = 0; i < slices.size(); i++) {
+                SubhaHoraSlice s = slices.get(i);
+                if (t >= s.getStart() && t < s.getEnd()) {
+                    return i;
+                }
+            }
+        }
+        for (int i = 0; i < slices.size(); i++) {
+            if (slices.get(i).isSuitable()) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void updateInspectorForSelectedSlice() {
+        inspectorGridPanel.removeAll();
+        if (currentDetails == null) {
+            verdictBanner.setVisible(false);
+            inspectorGridPanel.revalidate();
+            inspectorGridPanel.repaint();
+            return;
+        }
+        BalamFilterMode mode = getActiveFilterMode();
+        SubhaHoraSlice slice = sliceList != null ? sliceList.getSelectedValue() : null;
+
+        if (slice == null) {
+            verdictBanner.setState(null, themeHeaderBg(), themeSubtleBorder(), MUTED_TEXT,
+                "No Subha Hora Timings overlap this transit window (Update uses window start).");
+            addGridRow("Transit Star", currentTransitNak + " in " + currentTransitRasi + " (" + currentTransitNak.getLord() + ")");
+        } else {
+            if (slice.isSuitable()) {
+                verdictBanner.setState(Boolean.TRUE, PASS_BG, PASS_BORDER, PASS_FG,
+                    mode == BalamFilterMode.NONE
+                        ? "Subha Hora Timing (No Event Rule Filter Active)"
+                        : "Suitable for " + mode);
+            } else {
+                boolean isVaraOrStar = hasVaraOrStarReason(slice);
+                verdictBanner.setState(Boolean.FALSE,
+                    isVaraOrStar ? FAIL_BG : AMBER_BG,
+                    isVaraOrStar ? FAIL_BORDER : AMBER_BORDER,
+                    isVaraOrStar ? FAIL_FG : FAIL_AMBER,
+                    "Not Suitable: " + String.join(", ", slice.getReasons()));
+            }
+
+            SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
+            tf.setTimeZone(currentDetails.getTimeZone());
+            SimpleDateFormat dtf = new SimpleDateFormat("dd MMM, hh:mm a z", Locale.ENGLISH);
+            dtf.setTimeZone(currentDetails.getTimeZone());
+            String timingStr = dtf.format(new Date(slice.getStart())) + " - " + tf.format(new Date(slice.getEnd()))
+                + (slice.isPartial() ? " (partial)" : "");
+
+            addGridRow("Subha Hora Timing", timingStr);
+            addGridRow("Civil Date", normalizeArrows(slice.getCivilDateDisplay()));
+            addGridRow("Transit Star", currentTransitNak + " in " + currentTransitRasi);
+            addGridRow("Solar Vara", slice.getVara() != null ? slice.getVara().toString() : "-");
+            addGridRow("Paksha & Thithi", (slice.getPaksha() != null ? slice.getPaksha() + " " : "")
+                + (slice.getThithi() != null ? slice.getThithi().toString() : "-"));
+            addGridRow("Amirthathi Yoga", slice.getAmirthathiYoga() != null ? slice.getAmirthathiYoga().toString() : "-");
+            addGridRow("Nitya Yoga", normalizeArrows(slice.getNityaYogaDisplay()));
+            addGridRow("Karana", normalizeArrows(slice.getKaranaDisplay()));
+        }
+
+        abhijitLabel.setText("Abhijit Muhurta: " + formatOtherTiming("Abhijit Muhurta"));
+        brahmaLabel.setText("Brahma Muhurta: " + formatOtherTiming("Brahma Muhurta"));
+
+        inspectorGridPanel.revalidate();
+        inspectorGridPanel.repaint();
+    }
+
+    private String formatOtherTiming(String kind) {
+        if (currentDetails == null) return "Not Applicable";
+        StringBuilder sb = new StringBuilder();
+        for (MuhurtaWindowsCalculator.Window w : currentDetails.getTimingWindows()) {
+            if (kind.equals(w.kind)) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(MuhurtaWindowsCalculator.format(w, currentDetails.getTimeZone()));
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "Not Applicable";
+    }
+
+    private static boolean hasVaraOrStarReason(SubhaHoraSlice s) {
+        if (s == null) return false;
+        for (String r : s.getReasons()) {
+            if ("Tuesday".equals(r) || "Saturday".equals(r)
+                    || r.startsWith("Star") || r.startsWith("Tara") || r.startsWith("Chandra")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void addGridRow(String key, String value) {
+        JPanel row = new JPanel(new BorderLayout(10, 0));
+        row.setOpaque(false);
+        row.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, themeRowDivider()),
+            BorderFactory.createEmptyBorder(4, 2, 4, 2)
+        ));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel kLbl = new JLabel(key);
+        kLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        kLbl.setForeground(MUTED_TEXT);
+
+        JLabel vLbl = new JLabel(value, SwingConstants.RIGHT);
+        vLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
+        vLbl.setForeground(BODY_TEXT);
+
+        row.add(kLbl, BorderLayout.WEST);
+        row.add(vLbl, BorderLayout.CENTER);
+        inspectorGridPanel.add(row);
+    }
+
+    private static String normalizeArrows(String text) {
+        if (text == null || text.isEmpty()) return "-";
+        Font f = UIUtil.getFont(Font.PLAIN, 11);
+        if (!f.canDisplay('\u2192') && text.indexOf('\u2192') >= 0) {
+            return text.replace("\u2192", "->");
+        }
+        return text;
+    }
+
+    /** Presentation only: retained for BalamWindowDetailsTest & MuhurtaWindowsCalculatorTest reflection checks. */
+    private static String buildDetailsHtml(BalamWindowDetails details,
+            Nakshathra nak, Rasi rasi) {
+        StringBuilder sb = new StringBuilder("<html><body style='font-family:" + UIUtil.getHtmlFontFamily() + "; padding:8px;'><table width='100%' cellpadding='8'><tr><td width='57%' valign='top'>");
+        SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yyyy, hh:mm a z", Locale.ENGLISH);
         dateFormat.setTimeZone(details.getTimeZone());
         sb.append("<div style='margin:0 0 6px 0;'><b>Start:</b> ")
           .append(htmlEscape(dateFormat.format(details.getStart())))
           .append("<br><b>End:</b> ").append(htmlEscape(dateFormat.format(details.getEnd())));
         if (details.getSunrises() != null && !details.getSunrises().isEmpty()) {
-            java.text.SimpleDateFormat sunriseDayFormat = new java.text.SimpleDateFormat("MMM d", java.util.Locale.ENGLISH);
+            SimpleDateFormat sunriseDayFormat = new SimpleDateFormat("MMM d", Locale.ENGLISH);
             sunriseDayFormat.setTimeZone(details.getTimeZone());
-            java.text.SimpleDateFormat sunriseTimeFormat = new java.text.SimpleDateFormat("hh:mm a z", java.util.Locale.ENGLISH);
+            SimpleDateFormat sunriseTimeFormat = new SimpleDateFormat("hh:mm a z", Locale.ENGLISH);
             sunriseTimeFormat.setTimeZone(details.getTimeZone());
-            for (java.util.Date sunrise : details.getSunrises()) {
+            for (Date sunrise : details.getSunrises()) {
                 sb.append("<br><b>Sunrise on ").append(sunriseDayFormat.format(sunrise)).append(":</b> ")
                   .append(htmlEscape(sunriseTimeFormat.format(sunrise)));
             }
         }
         sb.append("</div>");
-        for (app.astrosoft.beans.BalamWindowDetails.Suitability item : details.getSuitabilities()) {
+        for (BalamWindowDetails.Suitability item : details.getSuitabilities()) {
             sb.append("<b>").append(htmlEscape(item.getStar().toString())).append(":</b> ");
-            java.util.EnumSet<app.astrosoft.consts.MuhurtaEvent> events = item.getEvents();
+            EnumSet<app.astrosoft.consts.MuhurtaEvent> events = item.getEvents();
             if (events.isEmpty()) sb.append("<font color='red'>Not recommended</font>");
             else {
                 boolean first = true;
@@ -717,13 +1152,13 @@ public class BalamCalendarPanel extends JPanel {
         StringBuilder yogas = new StringBuilder(), karanas = new StringBuilder();
         app.astrosoft.consts.Yoga previousYoga = null;
         app.astrosoft.consts.Karana previousKarana = null;
-        java.text.SimpleDateFormat transitionFormat = new java.text.SimpleDateFormat("dd MMM, hh:mm a z", java.util.Locale.ENGLISH);
+        SimpleDateFormat transitionFormat = new SimpleDateFormat("dd MMM, hh:mm a z", Locale.ENGLISH);
         transitionFormat.setTimeZone(details.getTimeZone());
         app.astrosoft.consts.AmirthathiYoga previousAmirthathiYoga = null;
         String previousThithi = null;
         int previousVaram = -1;
         String[] weekdays = new java.text.DateFormatSymbols().getWeekdays();
-        for (app.astrosoft.beans.BalamWindowDetails.Entry entry : details.getEntries()) {
+        for (BalamWindowDetails.Entry entry : details.getEntries()) {
             app.astrosoft.consts.AmirthathiYoga amirthathiYoga = entry.getAmirthathiYoga();
             if (amirthathiYoga != null && amirthathiYoga != previousAmirthathiYoga) {
                 if (amirthathiYogas.length() > 0) amirthathiYogas.append(" &rarr; (").append(htmlEscape(transitionFormat.format(entry.getStart()))).append(") ");
@@ -756,7 +1191,7 @@ public class BalamCalendarPanel extends JPanel {
             }
             if (entry.getWeekday() != previousVaram) {
                 if (varams.length() > 0) varams.append(" &rarr; ");
-                boolean isRedVara = (entry.getWeekday() == java.util.Calendar.TUESDAY || entry.getWeekday() == java.util.Calendar.SATURDAY);
+                boolean isRedVara = (entry.getWeekday() == Calendar.TUESDAY || entry.getWeekday() == Calendar.SATURDAY);
                 if (isRedVara) varams.append("<font color='red'>");
                 varams.append(htmlEscape(weekdays[entry.getWeekday()]));
                 if (isRedVara) varams.append("</font>");
@@ -772,8 +1207,8 @@ public class BalamCalendarPanel extends JPanel {
         sb.append("</td><td width='43%' valign='top'>");
         for(String kind:new String[]{"Subha Hora","Abhijit Muhurta","Brahma Muhurta"}){
             sb.append("<b>").append(kind).append(":</b><br>");boolean found=false;
-            for(app.astrosoft.core.MuhurtaWindowsCalculator.Window window:details.getTimingWindows())if(window.kind.equals(kind)){
-                sb.append(htmlEscape(app.astrosoft.core.MuhurtaWindowsCalculator.format(window,details.getTimeZone()))).append("<br>");found=true;
+            for(MuhurtaWindowsCalculator.Window window:details.getTimingWindows())if(window.kind.equals(kind)){
+                sb.append(htmlEscape(MuhurtaWindowsCalculator.format(window,details.getTimeZone()))).append("<br>");found=true;
             }
             if(!found)sb.append("Not Applicable<br>");
             sb.append("<br>");
@@ -782,196 +1217,374 @@ public class BalamCalendarPanel extends JPanel {
         return sb.toString();
     }
 
-    private static String buildLeftDetailsHtml(app.astrosoft.beans.BalamWindowDetails details,
-            app.astrosoft.consts.Nakshathra nak, app.astrosoft.consts.Rasi rasi) {
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:" + app.astrosoft.ui.util.UIUtil.getHtmlFontFamily() + "; color:#1f2933; padding:2px 6px;'>");
-        java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a z", java.util.Locale.ENGLISH);
-        dateFormat.setTimeZone(details.getTimeZone());
-        sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>Start:</b> ")
-          .append(htmlEscape(dateFormat.format(details.getStart())))
-          .append("<br><b style='color:#0a3d62;'>End:</b> ").append(htmlEscape(dateFormat.format(details.getEnd())));
-        if (details.getSunrises() != null && !details.getSunrises().isEmpty()) {
-            java.text.SimpleDateFormat sunriseDayFormat = new java.text.SimpleDateFormat("MMM d", java.util.Locale.ENGLISH);
-            sunriseDayFormat.setTimeZone(details.getTimeZone());
-            java.text.SimpleDateFormat sunriseTimeFormat = new java.text.SimpleDateFormat("hh:mm a z", java.util.Locale.ENGLISH);
-            sunriseTimeFormat.setTimeZone(details.getTimeZone());
-            for (java.util.Date sunrise : details.getSunrises()) {
-                sb.append("<br><b style='color:#0a3d62;'>Sunrise on ").append(sunriseDayFormat.format(sunrise)).append(":</b> ")
-                  .append(htmlEscape(sunriseTimeFormat.format(sunrise)));
-            }
+    /** Horizontal visual strip of Subha Hora Timings across [rowStart, rowEnd) with tick labels. */
+    private class TimeRibbonBar extends JComponent {
+        private static final int BAR_TOP = 2;
+        private static final int BAR_H = 18;
+        private long rowStart, rowEnd;
+        private List<SubhaHoraSlice> slices = Collections.emptyList();
+
+        TimeRibbonBar() {
+            setPreferredSize(new Dimension(200, 36));
+            setMinimumSize(new Dimension(100, 36));
+            setToolTipText("");
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    int idx = sliceIndexAt(e.getX());
+                    if (idx >= 0 && sliceList != null && idx < sliceList.getModel().getSize()) {
+                        sliceList.setSelectedIndex(idx);
+                        sliceList.ensureIndexIsVisible(idx);
+                    }
+                }
+            });
         }
-        sb.append("</div>");
-        for (app.astrosoft.beans.BalamWindowDetails.Suitability item : details.getSuitabilities()) {
-            sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>").append(htmlEscape(item.getStar().toString())).append(":</b> ");
-            java.util.EnumSet<app.astrosoft.consts.MuhurtaEvent> events = item.getEvents();
-            if (events.isEmpty()) sb.append("<font color='#c0392b'><b>Not recommended</b></font>");
-            else {
-                boolean first = true;
-                for (app.astrosoft.consts.MuhurtaEvent event : events) {
-                    if (!first) sb.append(", ");
-                    sb.append(htmlEscape(event.toString()));
-                    first = false;
+
+        void setData(long start, long end, List<SubhaHoraSlice> slices) {
+            this.rowStart = start;
+            this.rowEnd = end;
+            this.slices = slices != null ? slices : Collections.emptyList();
+            repaint();
+        }
+
+        private int sliceIndexAt(int x) {
+            if (rowEnd <= rowStart || getWidth() <= 0) return -1;
+            long span = rowEnd - rowStart;
+            for (int i = 0; i < slices.size(); i++) {
+                SubhaHoraSlice s = slices.get(i);
+                int x1 = (int) ((s.getStart() - rowStart) * getWidth() / span);
+                int x2 = Math.max(x1 + 4, (int) ((s.getEnd() - rowStart) * getWidth() / span));
+                if (x >= x1 && x <= x2) return i;
+            }
+            return -1;
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent e) {
+            int idx = sliceIndexAt(e.getX());
+            if (idx < 0 || currentDetails == null) return null;
+            SubhaHoraSlice s = slices.get(idx);
+            SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
+            tf.setTimeZone(currentDetails.getTimeZone());
+            String range = tf.format(new Date(s.getStart())) + " - " + tf.format(new Date(s.getEnd()));
+            return s.isSuitable() ? range + " (Suitable)" : range + " (" + String.join(", ", s.getReasons()) + ")";
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth();
+            g2.setColor(themeTrackBg());
+            g2.fillRoundRect(0, BAR_TOP, w - 1, BAR_H, 6, 6);
+            g2.setColor(themeSubtleBorder());
+            g2.drawRoundRect(0, BAR_TOP, w - 1, BAR_H, 6, 6);
+
+            if (rowEnd > rowStart && w > 10) {
+                long span = rowEnd - rowStart;
+                int selIdx = sliceList != null ? sliceList.getSelectedIndex() : -1;
+                Shape oldClip = g2.getClip();
+                g2.clipRect(1, BAR_TOP + 1, Math.max(0, w - 2), BAR_H - 2);
+                for (int i = 0; i < slices.size(); i++) {
+                    SubhaHoraSlice s = slices.get(i);
+                    int x1 = Math.max(1, (int) ((s.getStart() - rowStart) * (w - 2) / span));
+                    int x2 = Math.min(w - 1, Math.max(x1 + 4, (int) ((s.getEnd() - rowStart) * (w - 2) / span)));
+                    Color col = sliceColor(s);
+                    g2.setColor(col);
+                    g2.fillRect(x1, BAR_TOP + 1, x2 - x1, BAR_H - 2);
+                    if (col == FAIL_AMBER) {
+                        g2.setColor(new Color(255, 255, 255, 95));
+                        for (int hx = x1 - BAR_H; hx < x2 + BAR_H; hx += 6) {
+                            g2.drawLine(hx, BAR_TOP + BAR_H, hx + BAR_H, BAR_TOP);
+                        }
+                    }
+                }
+                g2.setClip(oldClip);
+
+                if (selIdx >= 0 && selIdx < slices.size()) {
+                    SubhaHoraSlice sel = slices.get(selIdx);
+                    int sx1 = Math.max(1, (int) ((sel.getStart() - rowStart) * (w - 2) / span));
+                    int sx2 = Math.min(w - 1, Math.max(sx1 + 4, (int) ((sel.getEnd() - rowStart) * (w - 2) / span)));
+                    g2.setColor(themeAccent());
+                    g2.setStroke(new BasicStroke(2f));
+                    g2.drawRoundRect(sx1, BAR_TOP, Math.max(4, sx2 - sx1), BAR_H, 4, 4);
+                }
+
+                if (currentDetails != null) {
+                    SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
+                    tf.setTimeZone(currentDetails.getTimeZone());
+                    g2.setFont(UIUtil.getFont(Font.PLAIN, 10));
+                    g2.setColor(MUTED_TEXT);
+                    FontMetrics fm = g2.getFontMetrics();
+                    int tickY = BAR_TOP + BAR_H + fm.getAscent() + 3;
+                    for (int t = 0; t <= 4; t++) {
+                        long tickMs = rowStart + (span * t) / 4;
+                        String lbl = tf.format(new Date(tickMs));
+                        int lw = fm.stringWidth(lbl);
+                        int tx = (int) ((w - 1) * (t / 4.0)) - (lw / 2);
+                        tx = Math.max(0, Math.min(w - lw, tx));
+                        g2.drawString(lbl, tx, tickY);
+                    }
                 }
             }
-            sb.append("</div>");
+            g2.dispose();
         }
-        sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>Transit Moon:</b> <b>").append(nak.toString()).append(" in ").append(rasi.toString())
-          .append("</b> (").append(nak.getLord().toString()).append(")</div>");
-        StringBuilder thithis = new StringBuilder();
-        StringBuilder varams = new StringBuilder();
-        StringBuilder amirthathiYogas = new StringBuilder();
-        StringBuilder yogas = new StringBuilder(), karanas = new StringBuilder();
-        app.astrosoft.consts.Yoga previousYoga = null;
-        app.astrosoft.consts.Karana previousKarana = null;
-        java.text.SimpleDateFormat transitionFormat = new java.text.SimpleDateFormat("dd MMM, hh:mm a z", java.util.Locale.ENGLISH);
-        transitionFormat.setTimeZone(details.getTimeZone());
-        app.astrosoft.consts.AmirthathiYoga previousAmirthathiYoga = null;
-        String previousThithi = null;
-        int previousVaram = -1;
-        String[] weekdays = new java.text.DateFormatSymbols().getWeekdays();
-        for (app.astrosoft.beans.BalamWindowDetails.Entry entry : details.getEntries()) {
-            app.astrosoft.consts.AmirthathiYoga amirthathiYoga = entry.getAmirthathiYoga();
-            if (amirthathiYoga != null && amirthathiYoga != previousAmirthathiYoga) {
-                if (amirthathiYogas.length() > 0) amirthathiYogas.append(" &rarr; (").append(htmlEscape(transitionFormat.format(entry.getStart()))).append(") ");
-                boolean isMarana = (amirthathiYoga == app.astrosoft.consts.AmirthathiYoga.Marana);
-                if (isMarana) amirthathiYogas.append("<font color='#c0392b'><b>");
-                amirthathiYogas.append(htmlEscape(amirthathiYoga.toString()));
-                if (isMarana) amirthathiYogas.append("</b></font>");
-                previousAmirthathiYoga = amirthathiYoga;
-            }
-            if (entry.getYoga() != null && entry.getYoga() != previousYoga) {
-                if (yogas.length() > 0) yogas.append(" &rarr; (").append(htmlEscape(transitionFormat.format(entry.getStart()))).append(") ");
-                yogas.append(htmlEscape(entry.getYoga().toString())); previousYoga = entry.getYoga();
-            }
-            if (entry.getKarana() != null && entry.getKarana() != previousKarana) {
-                if (karanas.length() > 0) karanas.append(" &rarr; (").append(htmlEscape(transitionFormat.format(entry.getStart()))).append(") ");
-                karanas.append(htmlEscape(entry.getKarana().toString())); previousKarana = entry.getKarana();
-            }
-            String thithi = htmlEscape(entry.getPaksha().toString()) + " " + htmlEscape(entry.getThithi().toString());
-            if (!thithi.equals(previousThithi)) {
-                if (thithis.length() > 0) thithis.append(" &rarr; (").append(htmlEscape(transitionFormat.format(entry.getStart()))).append(") ");
-                boolean isWarningThithi = entry.isWarning()
-                    || entry.getThithi() == app.astrosoft.consts.Thithi.Amavasya
-                    || entry.getThithi() == app.astrosoft.consts.Thithi.Prathamai
-                    || entry.getThithi() == app.astrosoft.consts.Thithi.Ashtami
-                    || entry.getThithi() == app.astrosoft.consts.Thithi.Navami;
-                if (isWarningThithi) thithis.append("<font color='#c0392b'>");
-                thithis.append(thithi);
-                if (isWarningThithi) thithis.append("</font>");
-                previousThithi = thithi;
-            }
-            if (entry.getWeekday() != previousVaram) {
-                if (varams.length() > 0) varams.append(" &rarr; ");
-                boolean isRedVara = (entry.getWeekday() == java.util.Calendar.TUESDAY || entry.getWeekday() == java.util.Calendar.SATURDAY);
-                if (isRedVara) varams.append("<font color='#c0392b'><b>");
-                varams.append(htmlEscape(weekdays[entry.getWeekday()]));
-                if (isRedVara) varams.append("</b></font>");
-                previousVaram = entry.getWeekday();
-            }
+
+        private Color sliceColor(SubhaHoraSlice s) {
+            if (s.isSuitable()) return PASS_GREEN;
+            return hasVaraOrStarReason(s) ? FAIL_ROSE : FAIL_AMBER;
         }
-        sb.append("<div style='line-height:1.38;'>");
-        sb.append("<b style='color:#0a3d62;'>Thithi:</b> ").append(thithis).append("<br>")
-          .append("<b style='color:#0a3d62;'>Varam:</b> ").append(varams).append("<br>");
-        if (amirthathiYogas.length() > 0)
-            sb.append("<b style='color:#0a3d62;'>Amirthathi Yoga:</b> ").append(amirthathiYogas).append("<br>");
-        if (yogas.length() > 0) sb.append("<b style='color:#0a3d62;'>Yoga (Nitya Yoga):</b> ").append(yogas).append("<br>");
-        if (karanas.length() > 0) sb.append("<b style='color:#0a3d62;'>Karana:</b> ").append(karanas).append("<br>");
-        sb.append("</div>");
-        sb.append("</body></html>");
-        return sb.toString();
     }
 
-    private static String buildRightDetailsHtml(app.astrosoft.beans.BalamWindowDetails details) {
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:" + app.astrosoft.ui.util.UIUtil.getHtmlFontFamily() + "; color:#1f2933; padding:2px 6px;'>");
-        java.util.List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> subhaHoras = new java.util.ArrayList<>();
-        for (app.astrosoft.core.MuhurtaWindowsCalculator.Window window : details.getTimingWindows()) {
-            if ("Subha Hora".equals(window.kind)) subhaHoras.add(window);
-        }
-        if (!subhaHoras.isEmpty()) {
-            sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>Available Subha Hora Windows:</b><br>");
-            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window w : subhaHoras) {
-                sb.append("• ").append(htmlEscape(app.astrosoft.core.MuhurtaWindowsCalculator.format(w, details.getTimeZone()))).append("<br>");
-            }
-            sb.append("</div>");
+    private static void drawCheckOrCross(Graphics2D g2, int cx, int cy, boolean pass) {
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (pass) {
+            g2.setColor(PASS_GREEN);
+            g2.drawLine(cx - 4, cy, cx - 1, cy + 3);
+            g2.drawLine(cx - 1, cy + 3, cx + 4, cy - 3);
         } else {
-            sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>Available Subha Hora Windows:</b><br>Not Applicable</div>");
+            g2.setColor(FAIL_ROSE);
+            g2.drawLine(cx - 3, cy - 3, cx + 3, cy + 3);
+            g2.drawLine(cx - 3, cy + 3, cx + 3, cy - 3);
         }
-        for (String kind : new String[]{"Abhijit Muhurta", "Brahma Muhurta"}) {
-            sb.append("<div style='margin-bottom:3px;'><b style='color:#0a3d62;'>").append(kind).append(":</b> ");
-            boolean found = false;
-            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window window : details.getTimingWindows()) {
-                if (window.kind.equals(kind)) {
-                    if (found) sb.append(", ");
-                    sb.append(htmlEscape(app.astrosoft.core.MuhurtaWindowsCalculator.format(window, details.getTimeZone())));
-                    found = true;
-                }
+    }
+
+    /** Renders Date cell with a vector green checkmark or red X when an Event Rule / Personal Balam is active. */
+    private static class BalamDateCellRenderer extends javax.swing.table.DefaultTableCellRenderer {
+        private Boolean suitable;
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(t, value, isSelected, hasFocus, row, column);
+            setFont(UIUtil.getFont(Font.PLAIN, 11));
+            if (value instanceof BalamDateCell) {
+                BalamDateCell cell = (BalamDateCell) value;
+                suitable = cell.getSuitable();
+                setText(cell.toString());
+                setBorder(BorderFactory.createEmptyBorder(0, suitable != null ? 20 : 6, 0, 4));
+            } else {
+                suitable = null;
+                setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 4));
             }
-            if (!found) sb.append("<span style='color:#555555;'>Not Applicable</span>");
-            sb.append("</div>");
+            return this;
         }
-        sb.append("</body></html>");
-        return sb.toString();
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (suitable != null) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                drawCheckOrCross(g2, 10, getHeight() / 2, suitable);
+                g2.dispose();
+            }
+        }
     }
 
-    /** Presentation only: domain resolves candidates; UI formats returned sets. */
-    private void appendCandidateSets(StringBuilder sb, String label, Horoscope person,
-            Object taraVal, Object chandraVal) {
-        appendCandidateSets(sb, label, person != null ? new app.astrosoft.beans.MuhurtaProfile(person) : null, taraVal, chandraVal);
+    /** Renders each Subha Hora Timing row as a rounded card with left accent bar, metadata, and status pill. */
+    private class SliceListRenderer extends JPanel implements ListCellRenderer<SubhaHoraSlice> {
+        private final JLabel timeLabel = new JLabel();
+        private final JLabel metaLabel = new JLabel();
+        private final PillBadge statusPill = new PillBadge();
+        private boolean suitable;
+        private boolean selected;
+        private Color accentBarColor = PASS_GREEN;
+
+        SliceListRenderer() {
+            setLayout(new BorderLayout(8, 0));
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(5, 14, 5, 10));
+
+            timeLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+            metaLabel.setFont(UIUtil.getFont(Font.PLAIN, 10));
+
+            JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+            rightGroup.setOpaque(false);
+            rightGroup.add(metaLabel);
+            rightGroup.add(statusPill);
+
+            add(timeLabel, BorderLayout.WEST);
+            add(rightGroup, BorderLayout.EAST);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends SubhaHoraSlice> list, SubhaHoraSlice value,
+                int index, boolean isSelected, boolean cellHasFocus) {
+            this.suitable = value.isSuitable();
+            this.selected = isSelected;
+            boolean varaOrStar = !suitable && hasVaraOrStarReason(value);
+            this.accentBarColor = suitable ? PASS_GREEN : (varaOrStar ? FAIL_ROSE : FAIL_AMBER);
+
+            if (currentDetails != null) {
+                SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
+                tf.setTimeZone(currentDetails.getTimeZone());
+                SimpleDateFormat dtf = new SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH);
+                dtf.setTimeZone(currentDetails.getTimeZone());
+                Calendar calRow = Calendar.getInstance(currentDetails.getTimeZone());
+                calRow.setTime(currentDetails.getStart());
+                Calendar calSlice = Calendar.getInstance(currentDetails.getTimeZone());
+                calSlice.setTimeInMillis(value.getStart());
+                boolean sameDay = calRow.get(Calendar.YEAR) == calSlice.get(Calendar.YEAR)
+                    && calRow.get(Calendar.DAY_OF_YEAR) == calSlice.get(Calendar.DAY_OF_YEAR);
+                String startStr = sameDay ? tf.format(new Date(value.getStart())) : dtf.format(new Date(value.getStart()));
+                timeLabel.setText(startStr + " - " + tf.format(new Date(value.getEnd()))
+                    + (value.isPartial() ? " (partial)" : ""));
+            } else {
+                timeLabel.setText("");
+            }
+            timeLabel.setForeground(suitable ? BODY_TEXT : MUTED_TEXT);
+
+            String thithiPart = (value.getPaksha() != null ? value.getPaksha() + " " : "")
+                + (value.getThithi() != null ? value.getThithi().toString() : "");
+            String amirtha = value.getAmirthathiYoga() != null ? " \u00B7 " + value.getAmirthathiYoga() : "";
+            metaLabel.setText(thithiPart + amirtha);
+            metaLabel.setForeground(MUTED_TEXT);
+
+            if (suitable) {
+                statusPill.setPill("\u2713 Suitable", PASS_BG, PASS_BORDER, PASS_FG);
+            } else {
+                String reason = String.join(", ", value.getReasons());
+                statusPill.setPill("\u2717 " + reason,
+                    varaOrStar ? FAIL_BG : AMBER_BG,
+                    varaOrStar ? FAIL_BORDER : AMBER_BORDER,
+                    varaOrStar ? FAIL_FG : FAIL_AMBER);
+            }
+            return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int x = 2, y = 2, w = getWidth() - 4, h = getHeight() - 4;
+            g2.setColor(selected ? themeSelBg() : (suitable ? Color.WHITE : themeTableAltBg()));
+            g2.fillRoundRect(x, y, w, h, 8, 8);
+
+            Shape oldClip = g2.getClip();
+            g2.clip(new java.awt.geom.RoundRectangle2D.Float(x, y, w, h, 8, 8));
+            g2.setColor(accentBarColor);
+            g2.fillRect(x, y, 4, h);
+            g2.setClip(oldClip);
+
+            g2.setColor(selected ? themeAccent() : themeSubtleBorder());
+            g2.setStroke(new BasicStroke(selected ? 1.5f : 1f));
+            g2.drawRoundRect(x, y, w - 1, h - 1, 8, 8);
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 
-    private void appendCandidateSets(StringBuilder sb, String label, app.astrosoft.beans.MuhurtaProfile person,
-            Object taraVal, Object chandraVal) {
-        if (person == null || !(taraVal instanceof TaraBalamResult)
-                || !(chandraVal instanceof ChandraBalamResult)) return;
-        app.astrosoft.beans.TaraChandraMatchResult result = MyMuhurta.find_tara_chandra_match(
-            person.getNakshathra(), person.getRasi(),
-            ((TaraBalamResult) taraVal).getTara().getNumber(),
-            ((ChandraBalamResult) chandraVal).getHouse().getHouseNumber());
-        sb.append("<h4>").append(htmlEscape(label)).append(" — Candidates</h4>");
-        sb.append("<table cellpadding='4' cellspacing='0' border='1' width='100%'>")
-          .append("<tr><th>Tara Set</th><th>Chandra Set</th><th>Match</th></tr><tr>");
-        sb.append("<td valign='top'>").append(formatNakshathras(result.getTaraSet())).append("</td>");
-        sb.append("<td valign='top'>").append(formatNakshathras(result.getChandraSet())).append("</td>");
-        sb.append("<td valign='top'>").append(result.getMatches().isEmpty()
-            ? "Null: Astronomically impossible combination." : formatNakshathras(result.getMatches()));
-        sb.append("</td></tr></table>");
+    private static class RoundedPanel extends JPanel {
+        private final int arc;
+        private Color bg;
+        private Color border;
+
+        RoundedPanel(int arc, Color bg, Color border) {
+            this.arc = arc;
+            this.bg = bg;
+            this.border = border;
+            setOpaque(false);
+        }
+
+        void setColors(Color bg, Color border) {
+            this.bg = bg;
+            this.border = border;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            g2.setColor(border);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 
-    private static String formatNakshathras(java.util.Set<app.astrosoft.consts.Nakshathra> stars) {
-        StringBuilder text = new StringBuilder();
-        for (app.astrosoft.consts.Nakshathra star : stars) {
-            if (text.length() > 0) text.append("<br>");
-            text.append(htmlEscape(star.toString()));
+    private static class PillBadge extends JLabel {
+        private Color bg = Color.WHITE;
+        private Color border = Color.LIGHT_GRAY;
+
+        PillBadge() {
+            setFont(UIUtil.getFont(Font.BOLD, 10));
+            setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+            setOpaque(false);
         }
-        return text.toString();
+
+        void setPill(String text, Color bg, Color border, Color fg) {
+            this.bg = bg;
+            this.border = border;
+            setForeground(fg);
+            setText(text);
+            setVisible(true);
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int h = getHeight();
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth() - 1, h - 1, h - 1, h - 1);
+            g2.setColor(border);
+            g2.drawRoundRect(0, 0, getWidth() - 1, h - 1, h - 1, h - 1);
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 
-    private void appendPersonRow(StringBuilder sb, String label, Object taraVal, Object chandraVal) {
-        sb.append("<tr><td valign='top'><b>").append(label).append("</b></td><td valign='top'>");
-        if (taraVal instanceof TaraBalamResult) {
-            TaraBalamResult tr = (TaraBalamResult) taraVal;
-            sb.append("<b>").append(tr.getTara().getName()).append(" (").append(tr.getTara().getNumber()).append(")</b><br>")
-              .append("<i>").append(tr.getTara().getEffect()).append("</i>");
-        } else {
-            sb.append(taraVal);
+    private static class VerdictBanner extends JPanel {
+        private final JLabel textLabel = new JLabel();
+        private Boolean state;
+        private Color bg = PASS_BG;
+        private Color border = PASS_BORDER;
+
+        VerdictBanner() {
+            setLayout(new BorderLayout());
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(6, 26, 6, 10));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+            textLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+            add(textLabel, BorderLayout.CENTER);
         }
-        sb.append("</td><td valign='top'>");
-        if (chandraVal instanceof ChandraBalamResult) {
-            ChandraBalamResult cr = (ChandraBalamResult) chandraVal;
-            sb.append("<b>").append(cr.getHouse().getName()).append("</b><br>")
-              .append("<i>").append(cr.getHouse().getEffect()).append("</i>");
-        } else {
-            sb.append(chandraVal);
+
+        void setState(Boolean state, Color bg, Color border, Color fg, String text) {
+            this.state = state;
+            this.bg = bg;
+            this.border = border;
+            textLabel.setForeground(fg);
+            textLabel.setText(text);
+            setVisible(true);
+            repaint();
         }
-        sb.append("</td></tr>");
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            g2.setColor(border);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            if (state != null) {
+                drawCheckOrCross(g2, 13, getHeight() / 2, state);
+            }
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 
     /**
      * Renders Tara and Chandra cells as "N (stars)" using Muthu's thumb rules.
      * Tara:    2/6/9 = 2 green, 4/8 = 1 green, 7 = 1 red, others = 1 yellow.
      * Chandra: 3/6/10/11 = 3 green, 1/7 = 2 green, 8 = 1 red, others = 1 green.
-     * Draws vector stars directly to guarantee crisp rendering across all OSes
-     * without relying on system fonts or missing Unicode glyphs.
      */
     private static class BalamStarRenderer extends javax.swing.table.DefaultTableCellRenderer {
         private static final Color GREEN = new Color(0x1E, 0x9E, 0x3A);
@@ -1016,13 +1629,7 @@ public class BalamCalendarPanel extends JPanel {
             this.number = num;
             this.starCount = count;
             this.starColor = col;
-            String hex = col == RED ? "#D32F2F" : col == GREEN ? "#1E9E3A" : "#E0A800";
-            StringBuilder stars = new StringBuilder();
-            for (int i = 0; i < count; i++) {
-                if (i > 0) stars.append(" ");
-                stars.append("\u2605");
-            }
-            setText("<html>" + num + " (<font color='" + hex + "'>" + stars + "</font>)</html>");
+            setText(num + " (" + count + ")");
         }
 
         @Override

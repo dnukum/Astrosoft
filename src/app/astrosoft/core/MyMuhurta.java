@@ -94,6 +94,23 @@ public class MyMuhurta {
 
     public app.astrosoft.beans.BalamWindowDetails getBalamWindowDetails(Date start, Date end,
             java.util.EnumSet<Nakshathra> matches) {
+        return getBalamWindowDetails(start, end, matches, BalamFilterMode.NONE);
+    }
+
+    public app.astrosoft.beans.BalamWindowDetails getBalamWindowDetails(Date start, Date end,
+            java.util.EnumSet<Nakshathra> matches, BalamFilterMode mode) {
+        return buildBalamWindowDetails(start, end, null, null, matches, mode);
+    }
+
+    public app.astrosoft.beans.BalamWindowDetails getBalamWindowDetails(app.astrosoft.beans.BalamRowBean row,
+            MuhurtaProfile partner, java.util.EnumSet<Nakshathra> matches, BalamFilterMode mode) {
+        if (row == null) throw new IllegalArgumentException("Row required");
+        return buildBalamWindowDetails(row.getStartTime(), row.getEndTime(), row, partner, matches, mode);
+    }
+
+    private app.astrosoft.beans.BalamWindowDetails buildBalamWindowDetails(Date start, Date end,
+            app.astrosoft.beans.BalamRowBean row, MuhurtaProfile partner,
+            java.util.EnumSet<Nakshathra> matches, BalamFilterMode mode) {
         if (matches == null) throw new IllegalArgumentException("Matching stars required");
         java.util.EnumSet<Nakshathra> selectedMatches = matches.clone();
         if (start == null || end == null) throw new IllegalArgumentException("Window required");
@@ -101,13 +118,14 @@ public class MyMuhurta {
         Date windowEnd = new Date(end.getTime());
         java.util.TimeZone tz = selectedPlace == null ? java.util.TimeZone.getDefault()
             : selectedPlace.astrosoftTimeZone().getTimeZone();
+        List<PanchangaWindowEngine.Segment> segments = PanchangaWindowEngine.generate(windowStart, windowEnd, tz, amirthathiPlace());
         List<app.astrosoft.beans.BalamWindowDetails.Entry> entries = new ArrayList<>();
-        for (PanchangaWindowEngine.Segment segment : PanchangaWindowEngine.generate(windowStart, windowEnd, tz, amirthathiPlace())) {
+        for (PanchangaWindowEngine.Segment segment : segments) {
             app.astrosoft.consts.AmirthathiYoga yoga = app.astrosoft.consts.AmirthathiYoga
                 .ofWeekdayAndNakshatra(segment.vara,
                     segment.nak, false).getFirst();
             entries.add(new app.astrosoft.beans.BalamWindowDetails.Entry(segment.start, segment.end,
-                segment.paksha, segment.thithi, segment.weekday, segment.isWarning(), yoga, segment.yoga, segment.karana));
+                segment.paksha, segment.thithi, segment.weekday, segment.vara, segment.isWarning(), yoga, segment.yoga, segment.karana));
         }
         List<app.astrosoft.beans.BalamWindowDetails.Suitability> suitability = new ArrayList<>();
         for (Nakshathra star : selectedMatches) {
@@ -132,14 +150,32 @@ public class MyMuhurta {
         }
         Place placeToUse = selectedPlace;
         if (placeToUse == null) {
-            Place defaultPlace = amirthathiPlace();
-            if (defaultPlace != null && tz.hasSameRules(defaultPlace.astrosoftTimeZone().getTimeZone())) {
-                placeToUse = defaultPlace;
+            placeToUse = BalamSliceEvaluator.compatiblePlace(tz, amirthathiPlace());
+        }
+        List<MuhurtaWindowsCalculator.Window> windows = MuhurtaWindowsCalculator.forWindow(
+            windowStart.getTime(), windowEnd.getTime(), tz, placeToUse);
+        List<app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice> slices;
+        if (!windowStart.before(windowEnd) || segments.isEmpty()) {
+            slices = java.util.Collections.emptyList();
+        } else {
+            app.astrosoft.beans.BalamRowBean evalRow = row;
+            if (evalRow == null) {
+                app.astrosoft.util.SwissHelper sh = new app.astrosoft.util.SwissHelper();
+                sh.setSweDate(new swisseph.SweDate(windowStart.getTime() / 86400000.0 + 2440587.5));
+                double moonLon = sh.getPlanetaryPosition(EnumSet.of(Planet.Moon)).get(Planet.Moon);
+                evalRow = new app.astrosoft.beans.BalamRowBean(windowStart, windowEnd, segments.get(0).nak, Rasi.ofDeg(moonLon));
             }
+            List<MuhurtaWindowsCalculator.Window> rahuYama = MuhurtaWindowsCalculator.rahuYamaForWindow(
+                windowStart.getTime(), windowEnd.getTime(), tz, placeToUse);
+            SunriseVara sliceSunrise = SunriseVara.forPlace(tz, placeToUse);
+            List<PanchangaWindowEngine.Segment> sliceSegments = (placeToUse == selectedPlace && selectedPlace != null)
+                ? segments
+                : PanchangaWindowEngine.generate(windowStart, windowEnd, tz, placeToUse);
+            slices = BalamSliceEvaluator.evaluateSlices(
+                windows, rahuYama, sliceSegments, evalRow, tz, sliceSunrise, userProfile, partner, mode);
         }
         return new app.astrosoft.beans.BalamWindowDetails(windowStart, windowEnd, tz, entries, suitability,
-            MuhurtaWindowsCalculator.forWindow(windowStart.getTime(),windowEnd.getTime(),tz,placeToUse),
-            sunrises);
+            windows, sunrises, slices);
     }
 
     public TableData<MapTableRow> getTableData() {
@@ -407,11 +443,21 @@ public class MyMuhurta {
     }
 
     public app.astrosoft.ui.table.TableData<app.astrosoft.ui.table.MapTableRow> getBalamCalendarTable(int year, int month, app.astrosoft.beans.MuhurtaProfile partner, boolean filter) {
+        return getBalamCalendarTable(year, month, partner,
+            filter ? BalamFilterMode.PERSONAL_BALAM : BalamFilterMode.NONE, filter);
+    }
+
+    public app.astrosoft.ui.table.TableData<app.astrosoft.ui.table.MapTableRow> getBalamCalendarTable(
+            int year, int month, app.astrosoft.beans.MuhurtaProfile partner,
+            BalamFilterMode mode, boolean hideZeroMatchRows) {
         java.util.TimeZone tz = java.util.TimeZone.getDefault();
         if (selectedPlace != null) {
             tz = selectedPlace.astrosoftTimeZone().getTimeZone();
         }
-        return new BalamCalendarModel(tz, userProfile, amirthathiPlace()).buildTable(year, month, partner, filter);
+        Place placeToUse = selectedPlace != null ? selectedPlace
+            : BalamSliceEvaluator.compatiblePlace(tz, amirthathiPlace());
+        return new BalamCalendarModel(tz, userProfile, placeToUse)
+            .buildTable(year, month, partner, mode, hideZeroMatchRows);
     }
 
     public app.astrosoft.ui.table.TableData<app.astrosoft.ui.table.MapTableRow> getBalamCalendarTable(int year, int month, Horoscope partner) {

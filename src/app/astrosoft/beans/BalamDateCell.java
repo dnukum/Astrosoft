@@ -11,13 +11,21 @@ import java.text.SimpleDateFormat;
 public class BalamDateCell {
     private final BalamRowBean row;
     private final SimpleDateFormat format;
+    private final Boolean suitable;
 
     public BalamDateCell(BalamRowBean row, SimpleDateFormat format) {
+        this(row, format, null);
+    }
+
+    public BalamDateCell(BalamRowBean row, SimpleDateFormat format, Boolean suitable) {
         this.row = row;
         this.format = format;
+        this.suitable = suitable;
     }
 
     public BalamRowBean getRow() { return row; }
+
+    public Boolean getSuitable() { return suitable; }
 
     public String formatStart() { return format.format(row.getStartTime()); }
 

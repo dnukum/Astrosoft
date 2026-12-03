@@ -29,15 +29,18 @@ Never duplicate rules across `AGENTS.md`, `spec/*.md`, and `.agents/skills/*/SKI
 - **Anonymized Test Inputs**: All test input files (`.ash`, `.xml`, `.asc`, `.muh`, etc.) as well as test method names, assertions, and comments must use anonymized, non-personal identifiers (e.g., `sample_chart_1.ash`, `rahu_cusp_aries_taurus.ash`).
 - **Self-Contained in `tests/`**: All unit and regression test inputs must live inside `tests/` (e.g., `tests/charts/`, `tests/options/`). Tests must never read from `samples/`, `Downloads/`, `MyDocs/`, or other external directories, and must never modify `samples/` directly.
 - **Unattended & Headless Execution**: `ant test` runs with `-Dastrosoft.test.unattended=true` and `failonerror="true"` in `build.xml` so `JFrame`/`JDialog` suites and offscreen suites both run without human interaction. Any blocking modal dialog or prompt exercised by tests must guard `setVisible(true)` against `GraphicsEnvironment.isHeadless()` and `Boolean.getBoolean("astrosoft.test.unattended")`.
+- **Test-Driven Development (Core & Bug Fixes)**: For new `Core` rules and approved bug fixes, follow **Red → Green → Refactor**: write a deterministic failing unit test first (confirming it fails for the expected reason), implement the minimal change to pass it, clean up scaffolding, and run `ant test` (plus [astrosoft-regression-guardian](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-regression-guardian/SKILL.md) for UI changes). For Swing UI layout/rendering, pair structural/model contract tests with headless verification rather than brittle pixel assertions.
 
 ## Issue Reporting & Bug Fix Protocol
 
 - **Root Cause Analysis First**: When the user reports an issue, bug, or regression, **NEVER** immediately modify codebase files or implement a fix unless the user explicitly instructs to fix it in their prompt.
 - **Mandatory Approval Workflow**:
-  1. Conduct a comprehensive root cause analysis (RCA) identifying the failing code paths, architectural causes, and affected lifecycle scopes.
-  2. Explain the root cause clearly to the user.
-  3. Outline the proposed fix strategy and verification plan.
-  4. Wait for explicit user approval before touching code, running file edits, or deploying fixes.
+  1. Reproduce deterministically and trace the failing data/control flow back to its origin (avoid symptom-only patches).
+  2. Conduct a comprehensive root cause analysis (RCA) identifying the failing code paths, architectural causes, and affected lifecycle scopes.
+  3. Explain the root cause clearly to the user.
+  4. Outline the proposed fix strategy and verification plan.
+  5. Wait for explicit user approval before touching code, running file edits, or deploying fixes.
+- **3-Strikes Architecture Check**: If 2–3 fix attempts fail or introduce new regressions, stop patching and escalate to the user to re-examine the underlying design assumption rather than stacking workarounds.
 
 ## Iterative Hygiene & Refactoring Policy
 

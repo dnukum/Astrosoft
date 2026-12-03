@@ -11,16 +11,14 @@ import java.util.Date;
 import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTable;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.TableCellRenderer;
 
 import app.astrosoft.consts.AstrosoftTableColumn;
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.consts.Language;
-import app.astrosoft.consts.TableStyle;
 import app.astrosoft.core.Horoscope;
 import app.astrosoft.core.Panchang;
 import app.astrosoft.core.MyMuhurta;
@@ -30,13 +28,8 @@ import app.astrosoft.ui.comp.CalendarChooser;
 import app.astrosoft.ui.comp.CalendarSpinner;
 import app.astrosoft.ui.comp.Chart;
 import app.astrosoft.ui.comp.DateListener;
-import app.astrosoft.ui.table.AstrosoftTable;
-import app.astrosoft.ui.table.AstrosoftTableModel;
-import app.astrosoft.ui.table.DefaultColumnMetaData;
 import app.astrosoft.ui.table.MapTableRow;
-import app.astrosoft.ui.table.MapTableRowHelper;
-import app.astrosoft.ui.table.MultiLineCellRenderer;
-import app.astrosoft.ui.table.TableDataFactory;
+import app.astrosoft.ui.table.TableData;
 import app.astrosoft.ui.util.UIConsts;
 import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.beans.PlanetChartData;
@@ -53,6 +46,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
+import app.astrosoft.ui.comp.modern.ModernButton;
 import app.astrosoft.util.AstrosoftFileFilter;
 import app.astrosoft.util.FileOps;
 
@@ -66,17 +60,12 @@ public class MyMuhurtaView extends AstrosoftView {
     
     private static final int KeyColWidth = 140;
     private static final int ValueColWidth = 260;
-    private static final int RowHeight = 28;
-    private static final int AusRowHeight = 70;
-    private static final Dimension headerSize = new Dimension(KeyColWidth + ValueColWidth, RowHeight);
 
     private static final java.awt.Color SCREEN_BG = new java.awt.Color(240, 242, 245);
     private static final java.awt.Color PANEL_BORDER_CLR = new java.awt.Color(176, 196, 222);
     private static final java.awt.Color SUB_BORDER_CLR = new java.awt.Color(208, 219, 229);
-    private static final java.awt.Color KEY_CELL_BG = new java.awt.Color(247, 249, 252);
     private static final java.awt.Color KEY_TEXT_CLR = new java.awt.Color(10, 61, 98);
     private static final java.awt.Color VAL_TEXT_CLR = new java.awt.Color(17, 17, 17);
-    private static final java.awt.Color BOTTOM_BAR_BG = new java.awt.Color(245, 247, 250);
     private static final java.awt.Color BTN_BG = new java.awt.Color(232, 237, 245);
     private static final java.awt.Color BTN_ARMED_BG = new java.awt.Color(212, 222, 238);
     private static final java.awt.Color BTN_BORDER_CLR = new java.awt.Color(122, 155, 194);
@@ -94,8 +83,7 @@ public class MyMuhurtaView extends AstrosoftView {
     private javax.swing.JScrollPane chartScrollPane;
     private Dimension currentChartDim = chartSize;
     
-    private AstrosoftTableModel tableModel;
-    private AstrosoftTable table;
+    private JPanel summaryInspectorPanel;
     private JPanel chartsPanel;
     private JPanel chartControlStrip;
     private JPanel chartControls;
@@ -107,6 +95,11 @@ public class MyMuhurtaView extends AstrosoftView {
     private app.astrosoft.core.MyMuhurta lastMuhurta;
     private app.astrosoft.ui.comp.BalamCalendarPanel balamFlyout;
     private javax.swing.JButton balamBtn;
+    private app.astrosoft.core.BalamFilterMode selectedEventRule = app.astrosoft.core.BalamFilterMode.NONE;
+
+    public app.astrosoft.ui.comp.BalamCalendarPanel getBalamPanel() {
+        return balamFlyout;
+    }
     
     private void toggleBalamFlyout() {
         if (balamFlyout == null) {
@@ -122,6 +115,11 @@ public class MyMuhurtaView extends AstrosoftView {
         }
         balamFlyout = new app.astrosoft.ui.comp.BalamCalendarPanel(getOrCreateMuhurta(), (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant), person1Profile, person2Profile);
         balamFlyout.setPeople(person1Profile, person2Profile);
+        balamFlyout.setFilterMode(selectedEventRule);
+        balamFlyout.setFilterModeChangeListener(mode -> {
+            selectedEventRule = mode != null ? mode : app.astrosoft.core.BalamFilterMode.NONE;
+            notifyDocumentModified();
+        });
         balamBtn.setText("Hide Balam Calendar");
 
         int targetLoc = savedSplitLocation > 0 ? savedSplitLocation : getPreferredTopSplitHeight(compactChartSize.height);
@@ -338,6 +336,10 @@ public class MyMuhurtaView extends AstrosoftView {
         }
         this.person1Profile = doc.getPerson1();
         this.person2Profile = doc.getPerson2();
+        this.selectedEventRule = doc.getEventRule();
+        if (balamFlyout != null) {
+            balamFlyout.setFilterMode(this.selectedEventRule);
+        }
         updateView();
     }
 
@@ -350,6 +352,7 @@ public class MyMuhurtaView extends AstrosoftView {
         document.setPlace(selectedPlace);
         document.setPerson1(person1Profile);
         document.setPerson2(person2Profile);
+        document.setEventRule(selectedEventRule);
     }
 
     private void notifyDocumentModified() {
@@ -376,8 +379,8 @@ public class MyMuhurtaView extends AstrosoftView {
 
     private void updateView(boolean refreshCalendar) {
         app.astrosoft.core.MyMuhurta muhurta = createMuhurta();
-        
-        tableModel.updateData(muhurta.getTableData());
+
+        populateSummaryInspector(muhurta.getTableData());
         boolean hasPeople = person1Profile != null || person2Profile != null;
         balamBtn.setEnabled(hasPeople);
         balamBtn.setVisible(hasPeople);
@@ -385,7 +388,6 @@ public class MyMuhurtaView extends AstrosoftView {
         balamBtn.setToolTipText(hasPeople ? "Show personal Balam calendar" : "Select Person 1 or Person 2 to view personal Balam");
         if (!hasPeople) hideBalamFlyout();
         updatePeopleButtons();
-        applyRowHeights();
 
         refreshCharts(muhurta);
         if (balamFlyout != null && refreshCalendar) {
@@ -394,14 +396,259 @@ public class MyMuhurtaView extends AstrosoftView {
         }
     }
 
-    private void applyRowHeights() {
-        for (int i = 0; i < tableModel.getRowCount(); i++) {
-            TableCellRenderer renderer = table.getCellRenderer(i, 1);
-            Component c = table.prepareRenderer(renderer, i, 1);
-            int prefH = c.getPreferredSize().height;
-            int lines = Math.max(1, Math.round((float) prefH / 15f));
-            int calculatedHeight = Math.max(25, Math.max(lines * 16 + 7, prefH + 7));
-            table.setRowHeight(i, calculatedHeight);
+    private static Color blendColor(Color a, Color b, float bRatio) {
+        float aRatio = 1f - bRatio;
+        return new Color(
+            Math.round(a.getRed() * aRatio + b.getRed() * bRatio),
+            Math.round(a.getGreen() * aRatio + b.getGreen() * bRatio),
+            Math.round(a.getBlue() * aRatio + b.getBlue() * bRatio)
+        );
+    }
+
+    private void populateSummaryInspector(TableData<MapTableRow> data) {
+        if (summaryInspectorPanel == null || data == null) {
+            return;
+        }
+        summaryInspectorPanel.removeAll();
+
+        final UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+        final Color cardBg = theme.getBackground();
+        final Color borderClr = theme.getBorderColor();
+        final Color dividerClr = blendColor(borderClr, Color.WHITE, 0.72f);
+        final Color keyFg = new Color(100, 116, 139);
+        final Color titleFg = theme.getLabelColor();
+        final Color accentFg = theme.getPrimaryAccentColor();
+
+        String evName = null, evDate = null, evTime = null, evLoc = null;
+        String sunrise = null, sunset = null, dayStr = null;
+        List<String[]> panchangaRows = new ArrayList<>();
+        List<String[]> timingRows = new ArrayList<>();
+        List<String[]> balamRows = new ArrayList<>();
+
+        String nameKey = DisplayStrings.NAME_STR.toString();
+        String dateKey = DisplayStrings.DATE_STR.toString();
+        String riseKey = DisplayStrings.SUNRISE_STR.toString();
+        String setKey = DisplayStrings.SUNSET_STR.toString();
+        String dayKey = DisplayStrings.DAY_STR.toString();
+
+        for (int i = 0; i < data.getRowCount(); i++) {
+            MapTableRow row = data.getRow(i);
+            Object kObj = row.getColumnData(AstrosoftTableColumn.Key);
+            Object vObj = row.getColumnData(AstrosoftTableColumn.Value);
+            String k = kObj != null ? kObj.toString() : "";
+            String v = vObj != null ? vObj.toString() : "";
+
+            if (k.equals(nameKey)) {
+                evName = v;
+            } else if (k.equals(dateKey)) {
+                evDate = v;
+            } else if (k.equals("Time") || k.equals("\u0BA8\u0BC7\u0BB0\u0BAE\u0BCD")) {
+                evTime = v;
+            } else if (k.equals("Location") || k.equals("\u0B87\u0B9F\u0BAE\u0BCD")) {
+                evLoc = v;
+            } else if (k.equals(riseKey)) {
+                sunrise = v;
+            } else if (k.equals(setKey)) {
+                sunset = v;
+            } else if (k.equals(dayKey)) {
+                dayStr = v;
+            } else if (k.contains("Subha Hora") || k.contains(DisplayStrings.AUS_TIME_STR.toString())
+                    || k.contains("Abhijit") || k.contains("Brahma")
+                    || k.contains("Rahu") || k.contains("Yama")) {
+                timingRows.add(new String[] { k, v });
+            } else if (k.equals("Tara Balam") || k.equals("Chandra Balam")) {
+                balamRows.add(new String[] { k, v });
+            } else {
+                panchangaRows.add(new String[] { k, v });
+            }
+        }
+
+        // 1. Event & Sun Header Card
+        JPanel eventCard = new JPanel() {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(cardBg);
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                g2.setColor(borderClr);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        eventCard.setOpaque(false);
+        eventCard.setLayout(new BoxLayout(eventCard, BoxLayout.Y_AXIS));
+        eventCard.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        eventCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel nameLbl = new JLabel(DisplayStrings.NAME_STR.toString() + ": " + (evName != null && !evName.isEmpty() ? evName : "Muhurta"));
+        nameLbl.setFont(UIUtil.getFont(Font.BOLD, 13));
+        nameLbl.setForeground(titleFg);
+        nameLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        eventCard.add(nameLbl);
+
+        String timePart = "";
+        String tzPart = "";
+        if (evTime != null && !evTime.isEmpty()) {
+            int commaIdx = evTime.indexOf(',');
+            if (commaIdx >= 0) {
+                timePart = evTime.substring(0, commaIdx).trim();
+                tzPart = evTime.substring(commaIdx + 1).trim();
+            } else {
+                timePart = evTime.trim();
+            }
+        }
+        String dayTimeVal = (evDate != null ? evDate : "")
+            + (!timePart.isEmpty() ? " \u00B7 " + timePart : "")
+            + (dayStr != null && !dayStr.isEmpty() ? " (" + dayStr + ")" : "");
+
+        JPanel metaGrid = new JPanel(new java.awt.GridBagLayout());
+        metaGrid.setOpaque(false);
+        metaGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        metaGrid.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        addEventMetaRow(metaGrid, 0, "Date/Time:", dayTimeVal, keyFg);
+        if (!tzPart.isEmpty()) {
+            addEventMetaRow(metaGrid, 1, "Time zone:", tzPart, keyFg);
+        }
+        if (evLoc != null && !evLoc.isEmpty()) {
+            addEventMetaRow(metaGrid, 2, "Location:", evLoc, keyFg);
+        }
+        eventCard.add(metaGrid);
+
+        if ((sunrise != null && !sunrise.isEmpty()) || (sunset != null && !sunset.isEmpty())) {
+            JPanel sunRow = new JPanel(new BorderLayout(8, 0));
+            sunRow.setOpaque(false);
+            sunRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+            sunRow.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(7, 0, 0, 0),
+                BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(1, 0, 0, 0, dividerClr),
+                    BorderFactory.createEmptyBorder(5, 0, 0, 0)
+                )
+            ));
+            JLabel riseLbl = new JLabel((riseKey + ": ") + (sunrise != null ? sunrise : "-"));
+            riseLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
+            riseLbl.setForeground(titleFg);
+            JLabel setLbl = new JLabel((setKey + ": ") + (sunset != null ? sunset : "-"));
+            setLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
+            setLbl.setForeground(titleFg);
+            sunRow.add(riseLbl, BorderLayout.WEST);
+            sunRow.add(setLbl, BorderLayout.EAST);
+            eventCard.add(sunRow);
+        }
+        eventCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, eventCard.getPreferredSize().height + 16));
+        summaryInspectorPanel.add(eventCard);
+
+        // 2. Panchanga Section
+        addInspectorSection(summaryInspectorPanel, "PANCHANGA", panchangaRows, accentFg, keyFg, dividerClr, timingRows.isEmpty() && balamRows.isEmpty());
+
+        // 3. Timings Section
+        addInspectorSection(summaryInspectorPanel, "MUHURTA & TIMINGS", timingRows, accentFg, keyFg, dividerClr, balamRows.isEmpty());
+
+        // 4. Personal Balam Section
+        if (!balamRows.isEmpty()) {
+            addInspectorSection(summaryInspectorPanel, "PERSONAL BALAM", balamRows, accentFg, keyFg, dividerClr, true);
+        }
+
+        summaryInspectorPanel.revalidate();
+        summaryInspectorPanel.repaint();
+    }
+
+    private static void addEventMetaRow(JPanel grid, int rowIdx, String key, String val, Color keyFg) {
+        java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
+        c.gridy = rowIdx;
+        c.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        c.insets = new java.awt.Insets(1, 0, 1, 8);
+
+        JLabel kLbl = new JLabel(key);
+        kLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
+        kLbl.setForeground(keyFg);
+        kLbl.setPreferredSize(new Dimension(76, 16));
+        c.gridx = 0;
+        c.weightx = 0.0;
+        c.fill = java.awt.GridBagConstraints.NONE;
+        grid.add(kLbl, c);
+
+        JLabel vLbl = new JLabel(val);
+        vLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
+        vLbl.setForeground(VAL_TEXT_CLR);
+        c.gridx = 1;
+        c.weightx = 1.0;
+        c.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        grid.add(vLbl, c);
+    }
+
+    private void addInspectorSection(JPanel parent, String title, List<String[]> rows,
+            Color accentFg, Color keyFg, Color dividerClr, boolean isLastSection) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        JLabel secLbl = new JLabel(title);
+        secLbl.setFont(UIUtil.getFont(Font.BOLD, 10));
+        secLbl.setForeground(accentFg);
+        secLbl.setBorder(BorderFactory.createEmptyBorder(10, 2, 3, 2));
+        secLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        parent.add(secLbl);
+
+        final Font keyFont = UIUtil.getFont(Font.PLAIN, 11);
+        final Font valFont = UIUtil.getFont(Font.BOLD, 11);
+
+        for (int idx = 0; idx < rows.size(); idx++) {
+            String[] kv = rows.get(idx);
+            boolean isLastRow = isLastSection && idx == rows.size() - 1;
+            String key = kv[0];
+            String rawVal = kv[1];
+            String formatted = formatMultiLineValue(key, rawVal, 230);
+            if (!valFont.canDisplay('\u2192') && formatted.indexOf('\u2192') >= 0) {
+                formatted = formatted.replace("\u2192", "->");
+            }
+            boolean inauspicious = key.contains("Rahu") || key.contains("Yama");
+            Color valFg = inauspicious ? new Color(180, 83, 9) : VAL_TEXT_CLR;
+
+            JPanel rowPanel = new JPanel(new BorderLayout(10, 0));
+            rowPanel.setOpaque(false);
+            rowPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            rowPanel.setBorder(isLastRow
+                ? BorderFactory.createEmptyBorder(4, 2, 2, 2)
+                : BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 1, 0, dividerClr),
+                    BorderFactory.createEmptyBorder(4, 2, 4, 2)
+                ));
+            String help = app.astrosoft.core.PanchangTransitionHelp.forRow(key);
+            if (help != null) {
+                rowPanel.setToolTipText(help);
+            }
+
+            JLabel kLbl = new JLabel(key);
+            kLbl.setFont(keyFont);
+            kLbl.setForeground(keyFg);
+            kLbl.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+            kLbl.setPreferredSize(new Dimension(128, kLbl.getPreferredSize().height));
+            rowPanel.add(kLbl, BorderLayout.WEST);
+
+            if (formatted.indexOf('\n') >= 0) {
+                javax.swing.JTextArea vArea = new javax.swing.JTextArea(formatted);
+                vArea.setEditable(false);
+                vArea.setFocusable(false);
+                vArea.setOpaque(false);
+                vArea.setLineWrap(false);
+                vArea.setFont(valFont);
+                vArea.setForeground(valFg);
+                vArea.setBorder(BorderFactory.createEmptyBorder());
+                if (help != null) {
+                    vArea.setToolTipText(help);
+                }
+                rowPanel.add(vArea, BorderLayout.CENTER);
+            } else {
+                JLabel vLbl = new JLabel(formatted, javax.swing.SwingConstants.LEFT);
+                vLbl.setFont(valFont);
+                vLbl.setForeground(valFg);
+                rowPanel.add(vLbl, BorderLayout.CENTER);
+            }
+
+            rowPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, rowPanel.getPreferredSize().height + 2));
+            parent.add(rowPanel);
         }
     }
 
@@ -696,105 +943,35 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private JPanel createTablePanel() {
-        tableModel = new AstrosoftTableModel(new app.astrosoft.ui.table.DefaultTable(
-            TableDataFactory.getTableData(new ArrayList<MapTableRow>()),
-            new DefaultColumnMetaData(AstrosoftTableColumn.keyvalCols())
-        ));
-        
-        final java.awt.Font keyFont = UIUtil.getFont(java.awt.Font.BOLD, 11);
-        final java.awt.Font valFont = UIUtil.getFont(java.awt.Font.PLAIN, 11);
+        UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 
-        table = new AstrosoftTable(tableModel, TableStyle.GRID) {
-            final javax.swing.JTextArea multiLineArea = UIUtil.createWrappingTextArea(valFont, null);
-            {
-                multiLineArea.setOpaque(true);
-                multiLineArea.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
-            }
-            TableCellRenderer multiLineRenderer = new TableCellRenderer() {
-                @Override
-                public Component getTableCellRendererComponent(JTable table, Object value,
-                        boolean isSelected, boolean hasFocus, int row, int column) {
-                    multiLineArea.setFont(valFont);
-                    if (isSelected) {
-                        multiLineArea.setBackground(table.getSelectionBackground());
-                        multiLineArea.setForeground(table.getSelectionForeground());
-                    } else {
-                        multiLineArea.setBackground(table.getBackground());
-                        multiLineArea.setForeground(table.getForeground());
-                    }
-                    Object keyVal = table.getValueAt(row, 0);
-                    String key = keyVal != null ? keyVal.toString() : "";
-                    String valStr = value != null ? value.toString() : "";
-                    int colW = table.getColumnModel().getColumn(column).getWidth();
-                    if (colW <= 0) colW = ValueColWidth;
-                    String formatted = formatMultiLineValue(key, valStr, Math.max(80, colW - 18));
-                    if (!valFont.canDisplay('\u2192') && formatted.indexOf('\u2192') >= 0) {
-                        formatted = formatted.replace("\u2192", "->");
-                    }
-                    multiLineArea.setText(formatted);
-                    multiLineArea.setSize(colW, Short.MAX_VALUE);
-                    return multiLineArea;
-                }
-            };
+        summaryInspectorPanel = new JPanel();
+        summaryInspectorPanel.setLayout(new BoxLayout(summaryInspectorPanel, BoxLayout.Y_AXIS));
+        summaryInspectorPanel.setBackground(Color.WHITE);
+        summaryInspectorPanel.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-            @Override
-            public TableCellRenderer getCellRenderer(int row, int col) {
-                if (col == 1) {
-                    return multiLineRenderer;
-                }
-                return super.getCellRenderer(row, col);
-            }
-            
-            @Override
-            public String getToolTipText(java.awt.event.MouseEvent event) {
-                int row=rowAtPoint(event.getPoint());
-                return row<0?null:app.astrosoft.core.PanchangTransitionHelp.forRow(String.valueOf(getValueAt(row,0)));
-            }
+        JPanel enclosingBox = new JPanel(new BorderLayout(0, 0));
+        enclosingBox.setBackground(Color.WHITE);
+        enclosingBox.setBorder(BorderFactory.createLineBorder(theme.getBorderColor(), 1));
+        enclosingBox.add(summaryInspectorPanel, BorderLayout.CENTER);
 
-            @Override
-            public java.awt.Component prepareRenderer(javax.swing.table.TableCellRenderer renderer, int row, int column) {
-                java.awt.Component c = super.prepareRenderer(renderer, row, column);
-                if (column == 0) {
-                    c.setFont(keyFont);
-                    c.setBackground(KEY_CELL_BG);
-                    c.setForeground(KEY_TEXT_CLR);
-                } else {
-                    c.setFont(valFont);
-                    c.setBackground(java.awt.Color.WHITE);
-                    c.setForeground(VAL_TEXT_CLR);
-                }
-                if (c instanceof javax.swing.JComponent) {
-                    ((javax.swing.JComponent) c).setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 6, 0, 4));
-                }
-                return c;
-            }
-        };
-        
-        table.setGridColor(SUB_BORDER_CLR);
-        table.setColumnWidth(ValueColWidth, AstrosoftTableColumn.Value);
-        table.setColumnWidth(KeyColWidth, AstrosoftTableColumn.Key);
-        table.setRowHeight(RowHeight);
-        
-        javax.swing.JScrollPane tableScrollPane = new javax.swing.JScrollPane(table);
-        tableScrollPane.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        tableScrollPane.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        tableScrollPane.setBorder(BorderFactory.createEmptyBorder());
-        tableScrollPane.getViewport().setBackground(java.awt.Color.WHITE);
-        tableScrollPane.getVerticalScrollBar().setUnitIncrement(18);
-        tableScrollPane.setPreferredSize(new Dimension(KeyColWidth + ValueColWidth + 16, 560));
+        JPanel contentStack = new JPanel(new BorderLayout(0, 12));
+        contentStack.setOpaque(false);
+        contentStack.add(enclosingBox, BorderLayout.NORTH);
+        contentStack.add(createBottomPanel(), BorderLayout.SOUTH);
 
-        JPanel tableColumn = new JPanel(new BorderLayout(0, 0));
-        tableColumn.setBackground(java.awt.Color.WHITE);
-        tableColumn.setBorder(BorderFactory.createLineBorder(PANEL_BORDER_CLR, 1));
-        tableColumn.add(tableScrollPane, BorderLayout.CENTER);
-        tableColumn.add(createBottomPanel(), BorderLayout.SOUTH);
-        return tableColumn;
+        JPanel leftColumn = new JPanel(new BorderLayout(0, 0));
+        leftColumn.setBackground(SCREEN_BG);
+        leftColumn.setPreferredSize(new Dimension(KeyColWidth + ValueColWidth + 16, 480));
+        leftColumn.add(contentStack, BorderLayout.NORTH);
+        return leftColumn;
     }
     
     private JPanel createBottomPanel() {
-        JPanel bottomPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 6));
-        bottomPanel.setBackground(BOTTOM_BAR_BG);
-        bottomPanel.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, PANEL_BORDER_CLR));
+        UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+
+        JPanel actionRow = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        actionRow.setOpaque(false);
 
         balamBtn = createRoundedButton("Show Balam Calendar", java.awt.Font.BOLD, new java.awt.Dimension(168, 28));
         balamBtn.addActionListener(new java.awt.event.ActionListener() {
@@ -803,7 +980,21 @@ public class MyMuhurtaView extends AstrosoftView {
             }
         });
 
-        javax.swing.JButton editBtn = createRoundedButton("Edit Date/Time", java.awt.Font.BOLD, new java.awt.Dimension(124, 28));
+        ModernButton summarizeBtn = ModernButton.createSecondary("Summarize");
+        summarizeBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
+        summarizeBtn.setForeground(theme.getLabelColor());
+        summarizeBtn.setPreferredSize(new Dimension(96, 26));
+        summarizeBtn.setToolTipText("Open plain-text summary of Muhurta and planetary positions");
+        summarizeBtn.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                showSummaryDialog();
+            }
+        });
+
+        ModernButton editBtn = ModernButton.createSecondary("Edit Date/Time");
+        editBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
+        editBtn.setForeground(theme.getLabelColor());
+        editBtn.setPreferredSize(new Dimension(114, 26));
         editBtn.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 app.astrosoft.ui.dlg.MuhurtaConfigDialog dlg = new app.astrosoft.ui.dlg.MuhurtaConfigDialog(
@@ -825,18 +1016,9 @@ public class MyMuhurtaView extends AstrosoftView {
             }
         });
 
-
-        javax.swing.JButton summarizeBtn = createRoundedButton("Summarize", java.awt.Font.BOLD, new java.awt.Dimension(104, 28));
-        summarizeBtn.setToolTipText("Open plain-text summary of Muhurta and planetary positions");
-        summarizeBtn.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                showSummaryDialog();
-            }
-        });
-
-        bottomPanel.add(summarizeBtn);
-        bottomPanel.add(editBtn);
-        return bottomPanel;
+        actionRow.add(summarizeBtn);
+        actionRow.add(editBtn);
+        return actionRow;
     }
 
     private void showSummaryDialog() {
