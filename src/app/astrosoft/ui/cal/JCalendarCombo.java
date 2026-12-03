@@ -200,9 +200,9 @@ public class JCalendarCombo extends JPanel implements Observer {
 
     public final void setSelectedDate( int year, int month, int day ) {
 
-        calendar.setDay( ( new Integer( day ) ).toString(  ) );
-        calendar.setMonth( ( new Integer( month ) ).toString(  ) );
-        calendar.setYear( ( new Integer( year ) ).toString(  ) );
+        calendar.setDay( Integer.toString( day ) );
+        calendar.setMonth( Integer.toString( month ) );
+        calendar.setYear( Integer.toString( year ) );
         calendar.showCalendarForDate( year, month );
         textField.setText( 
             calendar.getDay(  ) + "/" + calendar.getMonth(  ) + "/"

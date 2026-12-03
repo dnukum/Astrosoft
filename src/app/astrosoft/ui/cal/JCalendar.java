@@ -50,9 +50,9 @@ public final class JCalendar extends JPanel
         calendar = Calendar.getInstance();
         showForYear = calendar.get(1);
         showForMonth = calendar.get(2);
-        daySelected = (new Integer(calendar.get(5))).toString();
-        monthSelected = (new Integer(calendar.get(2) + 1)).toString();
-        yearSelected = (new Integer(calendar.get(1))).toString();
+        daySelected = Integer.toString(calendar.get(5));
+        monthSelected = Integer.toString(calendar.get(2) + 1);
+        yearSelected = Integer.toString(calendar.get(1));
         datePanel = new JPanel();
         datePanel.setLayout(new BorderLayout());
         yearCombo = createYearCombo();
@@ -88,7 +88,7 @@ public final class JCalendar extends JPanel
             monthCombo.setSelectedIndex(showForMonth - 1);
         else
             monthCombo.setSelectedIndex(showForMonth);
-        yearCombo.setSelectedItem(new Integer(showForYear));
+        yearCombo.setSelectedItem(Integer.valueOf(showForYear));
         if(showCalendarForDateSelected)
             days = createCalendar(showForYear, showForMonth - 1);
         else
@@ -185,7 +185,7 @@ public final class JCalendar extends JPanel
     {
         JComboBox combo = new JComboBox();
         for(int i = startYear; i <= endYear; i++)
-            combo.addItem(new Integer(i));
+            combo.addItem(Integer.valueOf(i));
 		combo. setBackground(new Color(255,255,255));
         return combo;
     }
@@ -253,10 +253,9 @@ public final class JCalendar extends JPanel
                     daysPanel.add(dayButton);
                 } else
                 {
-                    JDayButton dayButton = new JDayButton((new Integer(days[k][i])).toString());
+                    JDayButton dayButton = new JDayButton(Integer.toString(days[k][i]));
                     Integer selectedYear = (Integer)yearCombo.getSelectedItem();
-                    //System.out.println(days[k][i] + "," + daySelected  + "," + monthCombo.getSelectedIndex()  + "," +  ((new Integer(monthSelected)).intValue() - 1)  + "," + selectedYear  + "," + yearSelected);
-                    if(days[k][i] == (new Integer(daySelected)).intValue() && monthCombo.getSelectedIndex() == (new Integer(monthSelected)).intValue() - 1 && selectedYear.intValue() == (new Integer(yearSelected)).intValue()){
+                    if(days[k][i] == Integer.parseInt(daySelected) && monthCombo.getSelectedIndex() == Integer.parseInt(monthSelected) - 1 && selectedYear.intValue() == Integer.parseInt(yearSelected)){
                     	dayButton.setForeground(Color.RED);
                     	dayButton.setSelected(true);
                     }

@@ -25,7 +25,7 @@ public class BalamCalendarSliceTest extends TestCase {
         "Chennai", "Tamil Nadu", "India",
         new Place.Location(13, 4, Place.Direction.NORTH),
         new Place.Location(80, 17, Place.Direction.EAST),
-        "IST"
+        "Asia/Kolkata"
     );
     private static final TimeZone IST = CHENNAI.astrosoftTimeZone().getTimeZone();
 

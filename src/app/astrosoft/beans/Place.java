@@ -175,7 +175,7 @@ public class Place {
 	}
 	
 	public static Place getDefault(){
-		return new Place("Erode", "Tamil Nadu", "India" , new Location(11, 22, Direction.NORTH), new Location(77,44, Direction.EAST), "IST");
+		return new Place("Erode", "Tamil Nadu", "India" , new Location(11, 22, Direction.NORTH), new Location(77,44, Direction.EAST), "Asia/Kolkata");
 	}
 	
 	public String city() {
@@ -274,7 +274,7 @@ public class Place {
 		XMLHelper.addAttribute(latitudeElement, XmlConsts.dir, latitudeLoc.dir().charVal());
 		
 		//TODO: Remove null check once GetInput is fixed.
-		XMLHelper.addElement(doc, placeElement, XmlConsts.TimeZone, this.timeZoneId != null ? this.timeZoneId : "IST");
+		XMLHelper.addElement(doc, placeElement, XmlConsts.TimeZone, this.timeZoneId != null ? this.timeZoneId : "Asia/Kolkata");
 		
 		return placeElement;
 	}
