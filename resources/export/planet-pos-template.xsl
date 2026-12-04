@@ -14,16 +14,16 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	</fo:table>
 
 	<fo:table width="500pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
-		<fo:table-column column-width="34pt"/>
-		<fo:table-column column-width="82pt"/>
-		<fo:table-column column-width="43pt"/>
-		<fo:table-column column-width="67pt"/>
-		<fo:table-column column-width="58pt"/>
-		<fo:table-column column-width="44pt"/>
+		<fo:table-column column-width="38pt"/>
+		<fo:table-column column-width="52pt"/>
+		<fo:table-column column-width="45pt"/>
+		<fo:table-column column-width="66pt"/>
+		<fo:table-column column-width="64pt"/>
+		<fo:table-column column-width="45pt"/>
 		<fo:table-column column-width="37pt"/>
-		<fo:table-column column-width="47pt"/>
 		<fo:table-column column-width="51pt"/>
-		<fo:table-column column-width="37pt"/>
+		<fo:table-column column-width="60pt"/>
+		<fo:table-column column-width="42pt"/>
 
 		<fo:table-header> <fo:table-row >
 
@@ -46,9 +46,21 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				<fo:table-row >
 					<xsl:for-each select="*[self::Planet or self::Longitude or self::Rasi or self::NakshathraPada or self::JaiminiKaraka or self::Retrograde or self::Combust or self::Dignity or self::Functional-Status or self::Aspects]" >
 						<fo:table-cell padding-left="2.5pt" padding-right="2pt" padding-top="4pt" padding-bottom="4pt" border-color="lightgray" border-right-style="solid" border-after-style="solid" >
-							<fo:block font-size="7.5pt" font-family="sans-serif">
-								<xsl:value-of select="." />
-							</fo:block>
+							<xsl:choose>
+								<xsl:when test="self::Longitude and contains(., ' ')">
+									<fo:block font-size="8.5pt" font-family="sans-serif">
+										<xsl:value-of select="substring-before(., ' ')" />
+									</fo:block>
+									<fo:block font-size="8.5pt" font-family="sans-serif">
+										<xsl:value-of select="substring-after(., ' ')" />
+									</fo:block>
+								</xsl:when>
+								<xsl:otherwise>
+									<fo:block font-size="8.5pt" font-family="sans-serif">
+										<xsl:value-of select="." />
+									</fo:block>
+								</xsl:otherwise>
+							</xsl:choose>
 						</fo:table-cell>
 					</xsl:for-each>
 				</fo:table-row>
