@@ -24,7 +24,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 					<xsl:apply-templates select="House[@No = 11]" />
 
 					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" height="50pt" width="60pt" > 
-						<fo:block padding-top="40" text-align="center"  font-size="12pt" font-family="Tahoma" font-weight="700"> 
+						<fo:block padding-top="40" text-align="center"  font-size="12pt" font-family="sans-serif" font-weight="700"> 
 							<xsl:value-of select="@Name" /> 
 						</fo:block> 
 					</fo:table-cell>
@@ -262,7 +262,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 					<fo:table-row> <fo:table-cell>
 
-						<fo:block  font-size="10pt" font-family="Tahoma">
+						<fo:block  font-size="10pt" font-family="sans-serif">
 							 <xsl:value-of select="." /> 
 						</fo:block>
 
@@ -307,7 +307,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 				<xsl:otherwise>
 				
-					<fo:block text-align="center" font-family="Tahoma" font-size="10pt">
+					<fo:block text-align="center" font-family="sans-serif" font-size="10pt">
 						<xsl:value-of select="." />
 					</fo:block>
 			

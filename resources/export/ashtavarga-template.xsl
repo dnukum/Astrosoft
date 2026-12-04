@@ -151,11 +151,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 		
 			<xsl:for-each select="Gunahara" >
 
-				<fo:table-row height="20pt">
+				<fo:table-row>
 
 					<fo:table-cell width="90pt" >
 
-						<fo:block   font-size="10pt" font-family="Tahoma">
+						<fo:block   font-size="10pt" font-family="sans-serif">
 							<xsl:value-of select="@Name" />
 						</fo:block>
 
@@ -163,7 +163,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 
 					<fo:table-cell width="43pt">
 
-						<fo:block   font-size="10pt" font-family="Tahoma">
+						<fo:block   font-size="10pt" font-family="sans-serif">
 							<xsl:value-of select="." />
 						</fo:block>
 
@@ -193,7 +193,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 					<xsl:apply-templates select="av:House[@No = 11]" />
 
 					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" height="43pt" width="60pt" > 
-						<fo:block padding-top="25" text-align="center"  font-size="10pt" font-family="Tahoma" font-weight="700"> 
+						<fo:block padding-top="25" text-align="center"  font-size="10pt" font-family="sans-serif" font-weight="700"> 
 							<xsl:value-of select="@Name" /> 
 						</fo:block> 
 					</fo:table-cell>
@@ -222,7 +222,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 	<xsl:template match="av:House" >
 
 		<fo:table-cell  border-width="0.3pt" border-style="solid" height="21pt" width="30pt" padding-top="7pt"  padding-left="13pt" >
-			<fo:block  font-size="10pt" font-family="Tahoma" >
+			<fo:block  font-size="10pt" font-family="sans-serif" >
 				<xsl:value-of select="." />
 			</fo:block>
 		</fo:table-cell>

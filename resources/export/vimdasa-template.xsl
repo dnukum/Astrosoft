@@ -83,12 +83,12 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		
 			<!-- TABLE HEADER -->
 
-			<fo:table-header> <fo:table-row height="15pt" >
+			<fo:table-header> <fo:table-row >
 
 				<xsl:for-each select="Anthara-Dasa[1]/child::node()" >
 
 					<fo:table-cell padding-left="3pt" padding-top="5pt"   border-color="lightgray" border-after-style="groove" border-right-style="solid">
-			<fo:block  font-size="10pt" font-family="Tahoma" font-weight="700">
+			<fo:block  font-size="10pt" font-family="sans-serif" font-weight="700">
 				<xsl:value-of select="name()" />
 			</fo:block>
 		</fo:table-cell>
@@ -112,12 +112,12 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	
 	<xsl:template match="Anthara-Dasa" >
 
-		<fo:table-row height="12pt"   >
+		<fo:table-row   >
 
 			<xsl:for-each select="child::node()" >
 
 				<fo:table-cell padding-left="3pt" padding-top="3pt" border-color="lightgray" border-right-style="solid" border-after-style="solid" >
-					<fo:block  font-size="8pt" font-family="Tahoma">
+					<fo:block  font-size="8pt" font-family="sans-serif">
 						<xsl:value-of select="." />
 					</fo:block>
 				</fo:table-cell>

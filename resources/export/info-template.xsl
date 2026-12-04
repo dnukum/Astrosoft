@@ -37,16 +37,16 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 				<xsl:for-each select="Information" >
 
-					<fo:table-row height="15pt"  >
+					<fo:table-row  >
 
 						<fo:table-cell padding-left="10pt" padding-top="5pt"  border-color="lightgray" border-right-style="solid" border-bottom-style="solid">
-							<fo:block  text-align="left"  font-size="10pt" font-family="Tahoma">
+							<fo:block  text-align="left"  font-size="10pt" font-family="sans-serif">
 								<xsl:value-of select="@Name" />
 							</fo:block>
 						</fo:table-cell>
 
 						<fo:table-cell padding-left="10pt" padding-top="5pt" border-color="lightgray" border-right-style="solid" border-bottom-style="solid"  >
-							<fo:block   font-size="10pt" font-family="Tahoma" text-align="left" >
+							<fo:block   font-size="10pt" font-family="sans-serif" text-align="left" >
 								<xsl:value-of select="." />
 							</fo:block>
 						</fo:table-cell>

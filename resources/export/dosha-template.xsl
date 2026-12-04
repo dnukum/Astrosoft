@@ -23,7 +23,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 					<fo:table width="300pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
 				
-						<fo:table-header> <fo:table-row height="17pt" >
+						<fo:table-header> <fo:table-row >
 				
 							<xsl:for-each select="Planet-Dosha[1]/child::node()" >
 				

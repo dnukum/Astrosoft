@@ -38,7 +38,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		
 			<!-- TABLE HEADER -->
 
-			<fo:table-header> <fo:table-row height="17pt" >
+			<fo:table-header> <fo:table-row >
 
 				<xsl:for-each select="Bala[1]/child::node()" >
 
@@ -86,12 +86,12 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			<fo:table-column column-width="50pt"/>
 		
 			<!-- TABLE HEADER -->
-			<fo:table-header> <fo:table-row height="15pt" >
+			<fo:table-header> <fo:table-row >
 
 				<xsl:for-each select="Bala[1]/child::node()" >
 
 					<fo:table-cell padding-left="5pt" padding-top="5pt"   border-color="lightgray" border-after-style="groove" border-right-style="solid">
-			<fo:block  font-size="8pt" font-family="Tahoma" font-weight="700">
+			<fo:block  font-size="8pt" font-family="sans-serif" font-weight="700">
 				<xsl:value-of select="name()" />
 			</fo:block>
 		</fo:table-cell>
@@ -139,7 +139,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		
 			<!-- TABLE HEADER -->
 
-			<fo:table-header> <fo:table-row height="17pt" >
+			<fo:table-header> <fo:table-row >
 
 				<xsl:for-each select="Bala[1]/child::node()" >
 
@@ -190,7 +190,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		
 			<!-- TABLE HEADER -->
 
-			<fo:table-header> <fo:table-row height="17pt" >
+			<fo:table-header> <fo:table-row >
 
 				<xsl:for-each select="Bala[1]/child::node()" >
 
