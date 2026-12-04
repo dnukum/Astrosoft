@@ -9,7 +9,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 	<xsl:template match="Chart">
 	
-		<fo:table width="180pt" border-separation="1pt" table-layout="fixed">
+		<fo:table width="180pt" border-separation="1pt" table-layout="auto">
 
 			<fo:table-body >
 
@@ -58,7 +58,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
     <xsl:template match="House" >
 	<fo:table-cell  border-width="0.3pt" border-style="solid" height="50pt" width="60pt" >
 
-		<fo:table height="50pt" width="60pt" table-layout="fixed"> <fo:table-body>
+		<fo:table height="50pt" width="60pt" table-layout="auto"> <fo:table-body>
 		
 			<xsl:choose>
 

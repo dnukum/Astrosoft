@@ -15,7 +15,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<xsl:template match="Shadbala">
 
 		<!-- TABLE TITLE -->
-		<fo:table width="500pt" margin-top="30pt" table-layout="fixed">
+		<fo:table width="500pt" margin-top="30pt" table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 				<fo:block text-align="center">
 					 Shadbala
@@ -23,7 +23,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 
-		<fo:table width="500pt"  margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
+		<fo:table width="500pt"  margin-top="10pt" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid">
 		
 			<fo:table-column column-width="95pt"/>
 			<fo:table-column column-width="45pt"/>
@@ -66,7 +66,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 		<!-- TABLE TITLE -->
 
-		<fo:table width="500pt" margin-top="30pt" table-layout="fixed">
+		<fo:table width="500pt" margin-top="30pt" table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 				<fo:block text-align="center">
 					 Bhavabala
@@ -74,7 +74,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 
-		<fo:table width="500pt"   margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
+		<fo:table width="500pt"   margin-top="10pt" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
 		
 			<fo:table-column column-width="40pt"/>
 			<fo:table-column column-width="50pt"/>
@@ -116,7 +116,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<xsl:template match="Sthanabala">
 
 		<!-- TABLE TITLE -->
-		<fo:table width="500pt" margin-top="30" table-layout="fixed">
+		<fo:table width="500pt" margin-top="30" table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 				<fo:block text-align="center">
 					 Sthanabala
@@ -124,7 +124,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 
-		<fo:table width="500pt"  margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
+		<fo:table width="500pt"  margin-top="10pt" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
 		
 			<fo:table-column column-width="95pt"/>
 			<fo:table-column column-width="45pt"/>
@@ -167,7 +167,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<xsl:template match="Kalabala" >
 
 		<!-- TABLE TITLE -->
-		<fo:table width="500pt" margin-top="30pt" table-layout="fixed">
+		<fo:table width="500pt" margin-top="30pt" table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 				<fo:block text-align="center">
 					 Kalabala
@@ -175,7 +175,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 
-		<fo:table width="500pt"  margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
+		<fo:table width="500pt"  margin-top="10pt" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid" >
 		
 			<fo:table-column column-width="95pt"/>
 			<fo:table-column column-width="45pt"/>

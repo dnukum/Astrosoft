@@ -99,7 +99,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	
 </xsl:template>	
 	
-	<!--<fo:table width="500pt" margin-top="40" table-layout="fixed">
+	<!--<fo:table width="500pt" margin-top="40" table-layout="auto">
 		<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 			<fo:block text-align="center" >
 				 Panchang
@@ -112,7 +112,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 <xsl:param name="start"  />
 <xsl:param name="end"  />
 
-	<fo:table width="785pt" margin-top="25" table-layout="fixed" border-color="lightgray" >
+	<fo:table width="785pt" margin-top="25" table-layout="auto" border-color="lightgray" >
 	
 			<fo:table-column column-width="45pt"/>
 			<fo:table-column column-width="50pt"/>

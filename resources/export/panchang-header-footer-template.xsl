@@ -5,7 +5,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 <xsl:template name="panchang-header-footer" >
 
 		 <fo:static-content flow-name="xsl-region-before">
-					<fo:table width="785pt" table-layout="fixed"   >
+					<fo:table width="785pt" table-layout="auto"   >
 						<fo:table-body> <fo:table-row>
 								<fo:table-cell width="350pt">
 									<fo:block font-size="10pt" text-align="left" font-style="italic"> 
@@ -28,7 +28,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 		<fo:static-content flow-name="xsl-region-after">
 				
-					<fo:table width="785pt" table-layout="fixed" padding-top="5pt">
+					<fo:table width="785pt" table-layout="auto" padding-top="5pt">
 							<fo:table-body>	<fo:table-row>
 									<fo:table-cell >
 										<fo:block font-size="10pt" text-align="left"> 

@@ -5,7 +5,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:java="java" exclude-result-pr
 
 	<xsl:template match="Varga-Chart">
 	
-		<fo:table width="500pt" table-layout="fixed" margin-top="30pt">	<fo:table-body>
+		<fo:table width="500pt" table-layout="auto" margin-top="30pt">	<fo:table-body>
 				<fo:table-row>
 					<fo:table-cell>
 						<fo:block font-weight="700" font-size="12pt" text-align="center"> 

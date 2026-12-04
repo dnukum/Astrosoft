@@ -5,7 +5,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 <xsl:template name="header-footer" >
 
 		 <fo:static-content flow-name="xsl-region-before">
-					<fo:table width="500pt" table-layout="fixed" border-bottom-style="solid" border-bottom-color="lightgray" border-bottom-width="1pt"  >
+					<fo:table width="500pt" table-layout="auto" border-bottom-style="solid" border-bottom-color="lightgray" border-bottom-width="1pt"  >
 						<fo:table-body> <fo:table-row>
 								<fo:table-cell>
 									<fo:block font-size="10pt" text-align="left" font-style="italic"> 
@@ -22,7 +22,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 		<fo:static-content flow-name="xsl-region-after">
 				
-					<fo:table width="500pt" table-layout="fixed" border-top-style="solid" border-top-color="lightgray" border-top-width="1pt" padding-top="5pt">
+					<fo:table width="500pt" table-layout="auto" border-top-style="solid" border-top-color="lightgray" border-top-width="1pt" padding-top="5pt">
 							<fo:table-body>	<fo:table-row>
 									<fo:table-cell >
 										<fo:block font-size="10pt" text-align="left"> 

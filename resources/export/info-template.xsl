@@ -9,7 +9,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		
 		<xsl:when test="$info-of = 'Horoscope'">
 		
-		<fo:table width="300pt" margin-top="10" border-collapse="collapse"   border-color="lightgray" table-layout="fixed" border-left-style="solid" border-top-style="solid">
+		<fo:table width="300pt" margin-top="10" border-collapse="collapse"   border-color="lightgray" table-layout="auto" border-left-style="solid" border-top-style="solid">
 		
 			<xsl:call-template name="info-body" />
 			
@@ -19,7 +19,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		</xsl:when>
 		<xsl:otherwise>
 		
-			<fo:table width="200pt" margin-top="10" border-collapse="collapse"   border-color="lightgray" table-layout="fixed" border-left-style="solid" border-top-style="solid">
+			<fo:table width="200pt" margin-top="10" border-collapse="collapse"   border-color="lightgray" table-layout="auto" border-left-style="solid" border-top-style="solid">
 			
 				<xsl:call-template name="info-body" />
 			

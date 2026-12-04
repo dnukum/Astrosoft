@@ -12,7 +12,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	
 	<xsl:template match="Major-Dasa">
 	
-		<fo:table width="160pt"   table-layout="fixed">
+		<fo:table width="160pt"   table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="49pt"  >
 		
 				<fo:block />
@@ -25,7 +25,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		<xsl:apply-templates select="Sub-Dasa[7]" />
 		
 		<!-- DASA TITLE -->
-		<fo:table width="160pt"   table-layout="fixed">
+		<fo:table width="160pt"   table-layout="auto">
 			<fo:table-body> 
 					<fo:table-row> <fo:table-cell  padding-top="25pt" >
 			
@@ -50,7 +50,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		<xsl:apply-templates select="Sub-Dasa[5]" />
 		<xsl:apply-templates select="Sub-Dasa[8]" />
 		
-		<fo:table width="160pt"   table-layout="fixed">
+		<fo:table width="160pt"   table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell  padding-top="49pt">
 		
 				<fo:block />
@@ -69,7 +69,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	
 		<!-- TABLE TITLE -->
 		
-		<fo:table width="160pt" margin-top="27pt" table-layout="fixed">
+		<fo:table width="160pt" margin-top="27pt" table-layout="auto">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 			
 				<fo:block text-align="center" font-size="8pt" font-weight="700">
@@ -79,7 +79,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 	
-		<fo:table width="160pt"  margin-top="2pt" table-layout="fixed"  border-color="lightgray" border-left-style="solid" border-top-style="solid">
+		<fo:table width="160pt"  margin-top="2pt" table-layout="auto"  border-color="lightgray" border-left-style="solid" border-top-style="solid">
 		
 			<!-- TABLE HEADER -->
 
