@@ -7,7 +7,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<!-- ******************************************************************** -->
 	<xsl:template match="Horoscope-Information">
 
-		<fo:table width="500pt" table-layout="auto" margin-top="40pt">
+		<fo:table width="500pt" table-layout="fixed" margin-top="40pt">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5">
 				<fo:block text-align="center">
 						Horoscope Information
@@ -15,7 +15,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 		
-		<fo:table width="500pt" table-layout="auto">
+		<fo:table width="500pt" table-layout="fixed">
 			<fo:table-body>
 				<fo:table-row>
 					<fo:table-cell width="300pt" padding-left="100pt">

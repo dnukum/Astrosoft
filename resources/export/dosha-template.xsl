@@ -5,7 +5,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 <xsl:template match="Dosha-Analysis">
 	
-	<fo:table width="500pt" margin-top="40" table-layout="auto">
+	<fo:table width="500pt" margin-top="40" table-layout="fixed">
 		<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 			<fo:block text-align="center" >
 				 Dosha Analysis
@@ -13,7 +13,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 		</fo:table-cell></fo:table-row></fo:table-body>
 	</fo:table>
 
-	<fo:table width="500pt" margin-top="10" table-layout="auto" padding-left="20pt">
+	<fo:table width="500pt" margin-top="10" table-layout="fixed" padding-left="20pt">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" width="100pt" >
 				<fo:block />
 			</fo:table-cell>
@@ -21,7 +21,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			<fo:table-cell>
 				<fo:block>
 				
-					<fo:table width="300pt" margin-top="10" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid">
+					<fo:table width="300pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
 				
 						<fo:table-header> <fo:table-row >
 				

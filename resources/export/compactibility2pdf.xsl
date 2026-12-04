@@ -31,7 +31,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 					<fo:block>
 					
 							
-							<fo:table width="500pt" table-layout="auto" >
+							<fo:table width="500pt" table-layout="fixed" >
 								<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5">
 									<fo:block text-align="center">
 							
@@ -101,7 +101,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 				<fo:page-sequence master-reference="SimplePage">
 					<xsl:call-template name="header-footer" />
 					<fo:flow flow-name="xsl-region-body">
-						<fo:table width="500pt" margin-top="40" table-layout="auto">
+						<fo:table width="500pt" margin-top="40" table-layout="fixed">
 							<fo:table-body>
 								<fo:table-row>
 									<fo:table-cell padding-top="5" padding-after="5">
@@ -113,7 +113,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 							</fo:table-body>
 						</fo:table>
 
-						<fo:table width="500pt" margin-top="10" table-layout="auto" padding-left="20pt">
+						<fo:table width="500pt" margin-top="10" table-layout="fixed" padding-left="20pt">
 							<fo:table-body>
 								<fo:table-row>
 									<fo:table-cell padding-top="5" padding-after="5">

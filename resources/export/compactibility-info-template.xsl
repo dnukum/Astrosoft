@@ -9,7 +9,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<xsl:param name="title"  />
 
 
-		<fo:table width="200pt" table-layout="auto" margin-top="20pt">
+		<fo:table width="200pt" table-layout="fixed" margin-top="20pt">
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5">
 				<fo:block text-align="center">
 				
@@ -19,7 +19,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 		
-		<fo:table width="200pt" table-layout="auto">
+		<fo:table width="200pt" table-layout="fixed">
 			<fo:table-body>
 				<fo:table-row>
 					<fo:table-cell width="200pt" padding-left="20pt">

@@ -21,7 +21,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 		</fo:block>
 		
 		<!-- ASHTAVARGA TITLE -->
-		<fo:table width="220pt" padding-top="35pt" table-layout="auto">	<fo:table-body>
+		<fo:table width="220pt" padding-top="35pt" table-layout="fixed">	<fo:table-body>
 				<fo:table-row>
 					<fo:table-cell>
 						<fo:block font-weight="700" text-align="center"> 
@@ -147,7 +147,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 
 	<xsl:template match="Gunaharas" >
 
-		<fo:table width="135pt" padding-top="30pt" padding-bottom="27pt" table-layout="auto"> <fo:table-body>
+		<fo:table width="135pt" padding-top="30pt" padding-bottom="27pt" table-layout="fixed"> <fo:table-body>
 		
 			<xsl:for-each select="Gunahara" >
 
@@ -178,7 +178,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 
 	<xsl:template match="av:Chart" >
 
-		<fo:table  width="120pt" border-separation="1pt" table-layout="auto">
+		<fo:table  width="120pt" border-separation="1pt" table-layout="fixed">
 
 			<fo:table-body >
 

@@ -5,7 +5,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 
 	<xsl:template match="Bhava-Positions">
 		
-		<fo:table width="500pt" margin-top="40" table-layout="auto" >
+		<fo:table width="500pt" margin-top="40" table-layout="fixed" >
 			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
 				<fo:block text-align="center">
 					 Bhava Position
@@ -13,7 +13,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 	
-		<fo:table width="500pt" margin-top="10" table-layout="auto" border-color="lightgray" border-left-style="solid" border-top-style="solid">
+		<fo:table width="500pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
 	
 			<fo:table-header> <fo:table-row >
 	

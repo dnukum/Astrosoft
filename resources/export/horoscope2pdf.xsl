@@ -25,7 +25,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 
 			<xsl:call-template name="page-layouts" />
 
-			<fo:page-sequence master-reference="TwoColumnPage">
+			<fo:page-sequence master-reference="SimplePage">
 			
 				<xsl:call-template name="header-footer" />
 
@@ -36,17 +36,20 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 						
 					</fo:block>
 
-					<fo:block margin-top="50pt" >
-						
-						<xsl:apply-templates select="Varga-Chart/Chart[@Name='Rasi']" /> 
-
-					</fo:block>
-
-					<fo:block margin-top="419pt" >
-						
-						<xsl:apply-templates select="Varga-Chart/Chart[@Name='Navamsa']" /> 
-						
-					</fo:block>
+					<fo:table width="500pt" table-layout="fixed" margin-top="25pt">
+						<fo:table-column column-width="250pt"/>
+						<fo:table-column column-width="250pt"/>
+						<fo:table-body>
+							<fo:table-row keep-together.within-page="always">
+								<fo:table-cell>
+									<xsl:apply-templates select="Varga-Chart/Chart[@Name='Rasi']" />
+								</fo:table-cell>
+								<fo:table-cell>
+									<xsl:apply-templates select="Varga-Chart/Chart[@Name='Navamsa']" />
+								</fo:table-cell>
+							</fo:table-row>
+						</fo:table-body>
+					</fo:table>
 				</fo:flow>
 
 			</fo:page-sequence>
