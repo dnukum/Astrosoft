@@ -9,14 +9,21 @@ package app.astrosoft.util;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.io.*;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.JTextField;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileFilter;
 
 import app.astrosoft.exception.AstrosoftException;
@@ -32,6 +39,53 @@ public class FileOps {
 	private static final Logger log = Logger.getLogger(FileOps.class.getName());
 
 	public static enum FileDialogMode {OPEN, SAVE};
+
+	/**
+	 * FileFilter wrapper that filters files by case-insensitive partial filename
+	 * while always keeping directories visible for navigation.
+	 */
+	public static class SearchableFileFilter extends FileFilter {
+		private final FileFilter delegate;
+		private String query = "";
+
+		public SearchableFileFilter(FileFilter delegate) {
+			this.delegate = delegate;
+		}
+
+		public FileFilter getDelegate() {
+			return delegate;
+		}
+
+		public void setQuery(String query) {
+			this.query = (query == null) ? "" : query.trim().toLowerCase(Locale.ROOT);
+		}
+
+		public String getQuery() {
+			return query;
+		}
+
+		@Override
+		public boolean accept(File f) {
+			if (f == null) {
+				return false;
+			}
+			if (f.isDirectory()) {
+				return true;
+			}
+			if (delegate != null && !delegate.accept(f)) {
+				return false;
+			}
+			if (query.isEmpty()) {
+				return true;
+			}
+			return f.getName().toLowerCase(Locale.ROOT).contains(query);
+		}
+
+		@Override
+		public String getDescription() {
+			return (delegate != null) ? delegate.getDescription() : "All Files (*.*)";
+		}
+	}
     
 	
 	/** Open's file dialog and returns selected file.
@@ -51,16 +105,30 @@ public class FileOps {
             protected javax.swing.JDialog createDialog(Component parent) throws java.awt.HeadlessException {
                 javax.swing.JDialog dlg = super.createDialog(parent);
                 dlg.setAlwaysOnTop(true);
+                final JTextField filterField;
+                if (mode == FileDialogMode.OPEN) {
+                    filterField = installLiveFileNameFilter(this);
+                } else {
+                    filterField = null;
+                }
                 dlg.addWindowListener(new java.awt.event.WindowAdapter() {
                     @Override
                     public void windowOpened(java.awt.event.WindowEvent e) {
                         dlg.toFront();
-                        dlg.requestFocus();
+                        if (filterField != null) {
+                            filterField.requestFocusInWindow();
+                        } else {
+                            dlg.requestFocus();
+                        }
                     }
                 });
                 javax.swing.SwingUtilities.invokeLater(() -> {
                     dlg.toFront();
-                    dlg.requestFocus();
+                    if (filterField != null) {
+                        filterField.requestFocusInWindow();
+                    } else {
+                        dlg.requestFocus();
+                    }
                 });
                 return dlg;
             }
@@ -70,16 +138,33 @@ public class FileOps {
         
         if (astrosoftFileFilters != null && astrosoftFileFilters.length > 0) {
             boolean hasAllFiles = false;
+            FileFilter firstFilter = null;
             for (AstrosoftFileFilter filter : astrosoftFileFilters) {
-                fd.addChoosableFileFilter(filter);
+                FileFilter toAdd = (mode == FileDialogMode.OPEN) ? new SearchableFileFilter(filter) : filter;
+                fd.addChoosableFileFilter(toAdd);
+                if (firstFilter == null) {
+                    firstFilter = toAdd;
+                }
                 if ("*".equals(filter.getExtension())) {
                     hasAllFiles = true;
                 }
             }
-            if (mode == FileDialogMode.SAVE && !hasAllFiles) {
-                fd.setAcceptAllFileFilterUsed(false);
+            if (!hasAllFiles) {
+                if (mode == FileDialogMode.SAVE) {
+                    fd.setAcceptAllFileFilterUsed(false);
+                } else {
+                    fd.setAcceptAllFileFilterUsed(false);
+                    fd.addChoosableFileFilter(new SearchableFileFilter(AstrosoftFileFilter.ALL_FILES));
+                }
             }
-            fd.setFileFilter(astrosoftFileFilters[0]);
+            if (firstFilter != null) {
+                fd.setFileFilter(firstFilter);
+            }
+        } else if (mode == FileDialogMode.OPEN) {
+            fd.setAcceptAllFileFilterUsed(false);
+            SearchableFileFilter all = new SearchableFileFilter(AstrosoftFileFilter.ALL_FILES);
+            fd.addChoosableFileFilter(all);
+            fd.setFileFilter(all);
         }
         
         String selectedFile = null;
@@ -155,6 +240,71 @@ public class FileOps {
         return normalizeSelectedFile(selectedFile, fd.getFileFilter(), fd.getChoosableFileFilters());
     }
 
+    private static JTextField installLiveFileNameFilter(JFileChooser fd) {
+        JTextField fileNameField = findFileNameField(fd);
+        if (fileNameField == null) {
+            return null;
+        }
+        fileNameField.setToolTipText("Type partial file name to filter; clear to show all");
+
+        Timer debounceTimer = new Timer(150, e -> applyFilterQuery(fd, fileNameField.getText()));
+        debounceTimer.setRepeats(false);
+
+        fileNameField.getDocument().addDocumentListener(new DocumentListener() {
+            private void onUserEdit() {
+                if (fileNameField.isFocusOwner() || fileNameField.getText().isEmpty()) {
+                    debounceTimer.restart();
+                }
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                onUserEdit();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                onUserEdit();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                onUserEdit();
+            }
+        });
+
+        fd.addPropertyChangeListener(JFileChooser.DIRECTORY_CHANGED_PROPERTY, evt -> {
+            debounceTimer.stop();
+            applyFilterQuery(fd, "");
+        });
+
+        return fileNameField;
+    }
+
+    private static void applyFilterQuery(JFileChooser fd, String query) {
+        for (FileFilter f : fd.getChoosableFileFilters()) {
+            if (f instanceof SearchableFileFilter) {
+                ((SearchableFileFilter) f).setQuery(query);
+            }
+        }
+        fd.rescanCurrentDirectory();
+    }
+
+    public static JTextField findFileNameField(Container root) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JTextField && !(root instanceof JComboBox)) {
+                return (JTextField) c;
+            }
+            if (c instanceof Container) {
+                JTextField found = findFileNameField((Container) c);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     /**
      * Normalizes a chosen file path by appending the active filter's extension when
      * the path does not already end with an extension accepted by the active filter
@@ -164,8 +314,9 @@ public class FileOps {
         if (selectedFile == null) {
             return null;
         }
-        if (currentFilter instanceof AstrosoftFileFilter) {
-            AstrosoftFileFilter active = (AstrosoftFileFilter) currentFilter;
+        FileFilter unwrappedCurrent = unwrapFilter(currentFilter);
+        if (unwrappedCurrent instanceof AstrosoftFileFilter) {
+            AstrosoftFileFilter active = (AstrosoftFileFilter) unwrappedCurrent;
             String fileExtn = active.getExtension();
             if (!"*".equals(fileExtn)) {
                 if (active.matchesExtension(selectedFile)) {
@@ -173,7 +324,8 @@ public class FileOps {
                 }
                 if (choosableFilters != null) {
                     for (FileFilter f : choosableFilters) {
-                        if (f instanceof AstrosoftFileFilter && ((AstrosoftFileFilter) f).matchesExtension(selectedFile)) {
+                        FileFilter unwrapped = unwrapFilter(f);
+                        if (unwrapped instanceof AstrosoftFileFilter && ((AstrosoftFileFilter) unwrapped).matchesExtension(selectedFile)) {
                             return selectedFile;
                         }
                     }
@@ -182,6 +334,10 @@ public class FileOps {
             }
         }
         return selectedFile;
+    }
+
+    private static FileFilter unwrapFilter(FileFilter filter) {
+        return (filter instanceof SearchableFileFilter) ? ((SearchableFileFilter) filter).getDelegate() : filter;
     }
     public static int getFromFile( String filename, int row, int col ) {
 
