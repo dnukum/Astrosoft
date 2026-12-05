@@ -25,7 +25,7 @@
    - Propagate exceptions (instead of swallowing them), fix `FOPTransformer`'s `out.close()` NPE in `finally`, delete partial output files on error, and null-guard `horoscope.getShadBala()` for pre-1900 charts.
    - Close `FileInputStream` safely in `Horoscope.createFromFile(...)` and provide a read-only `createFromFileReadOnly(String)` (or guard `saveToFile`) so batch reads never mutate legacy `.ash` files on disk.
 5. **Additive XML & Markdown Export Enrichments (`HoroscopeExporter`, `AstrosoftMarkdownExporter`, `XmlConsts`, `planet-pos-template.xsl`)**:
-   - **64-bit Privacy-Preserving Chart ID** (`ChartId` attribute on `<Horoscope>` + `Chart ID` row in `<Horoscope-Information>` / Markdown).
+   - **128-bit Privacy-Preserving Chart ID** (`ChartId` attribute on `<Horoscope>` + `Chart ID` row in `<Horoscope-Information>` / Markdown; RFC 4122 UUID v5 / SHA-256 derived).
    - Per-planet `<House>` (`1..12`), `<House-From-Moon>` (`1..12`), and `<Vargottama>` (`Yes`/`No`) in XML and Markdown, while keeping `planet-pos-template.xsl` on its existing 10 PDF columns so the `500pt` PDF layout does not overflow.
    - New `<House-Analysis>` (House `1..12` PAC table) reusing `HousePACCalculator`.
    - Additive `<Horoscope-Information>` metadata: `Chart ID`, `Ayanamsa Name`, `Rahu Node`, `Sex`, `Latitude`, `Longitude`, `TimeZone`, and `<Chart-Notes>` (when notes are present).
@@ -47,9 +47,8 @@
 ## 2. Entry Point & CLI Contract
 
 ### 2.1 Zero-AWT Startup & `AstroSoft.main` Routing (`src/app/astrosoft/ui/AstroSoft.java`)
-1. **Fix `AstroSoft.<clinit>` AWT hazard (`AstroSoft.java:151`):**
-   - Currently `private static Rectangle bounds = new Rectangle(0, 0, getScreenSize().width, getScreenSize().height);` runs during class loading **before** `main()` starts, invoking `Toolkit.getDefaultToolkit().getScreenSize()` and spawning a macOS Dock icon / AppKit thread.
-   - Change `bounds` to lazy initialization (`private static Rectangle bounds;` with a `private static Rectangle getScreenBounds()` helper) and update all three existing direct reads of `bounds` in `AstroSoft.java` (lines 206, 840, and 2037) to call `getScreenBounds()`.
+1. **Fix `AstroSoft.<clinit>` AWT hazard (`AstroSoft.java:153`):**
+   - `bounds` uses lazy initialization (`private static Rectangle bounds;` with `getScreenBounds()`) across all call sites (`AstroSoft.java:214, 854, 2051`).
 2. **Route CLI invocations at the top of `AstroSoft.main(String[] args)`:**
    - Before any LookAndFeel or Swing code:
      ```java
@@ -229,16 +228,20 @@ To support privacy-preserving identification, zero-conflict multi-machine mergin
 ### 5.3 Enrichments in `HoroscopeExporter.java`
 
 #### A. Horoscope Information & Metadata (`exportHoroscopeInfo(Horoscope)`)
-Replace line 415 (`exportTableData(horoscope.getInfoTableData(), ...)`) with a dedicated `exportHoroscopeInfo(Horoscope horoscope)` method that opens `<Horoscope-Information>`, writes all existing rows from `horoscope.getInfoTableData()`, then appends the additive `<Information Name="...">` entries before closing `</Horoscope-Information>`:
+Dedicated `exportHoroscopeInfo(Horoscope horoscope)` method (`HoroscopeExporter.java:117`) opens `<Horoscope-Information>`, writes all existing rows from `horoscope.getInfoTableData()`, then appends the additive `<Information Name="...">` entries before closing `</Horoscope-Information>`:
 - `Chart ID`: `ChartIdGenerator.resolve(horoscope.getBirthData())` (preserves `.ash` `ChartId` if present, else 128-bit RFC 4122 UUID fallback)
-- `Birth DateTime ISO`: DST-aware ISO-8601 timestamp with numeric UTC offset (e.g., `1980-12-11T01:44:00+05:30`)
-- `Ayanamsa Name`: `AstroSoft.getPreferences().getAyanamsa().ayaName()`
+- `Birth DateTime ISO`: DST-aware ISO-8601 timestamp with numeric UTC offset (e.g., `1980-12-11T01:44:00+05:30`; checks `BirthData.getIsoDateTimeOverride()`)
+- `Ayanamsa Name`: `AstroSoft.getPreferences().getAyanamsa().ayaName()` (normalizing `"Lahari"` to `"Lahiri"`)
 - `Rahu Node`: `AstroSoft.getPreferences().getRahuNode().nodeName()`
 - `Sex`: `birthData != null && birthData.sex() != null ? birthData.sex().toString() : "—"`
 - `Latitude`: `place != null ? String.format(Locale.US, "%.6f", place.latitude()) : "—"`
 - `Longitude`: `place != null ? String.format(Locale.US, "%.6f", place.longitude()) : "—"`
+- `Country`: `place.country()` (when present)
 - `TimeZone`: `place != null && place.astrosoftTimeZone() != null ? place.astrosoftTimeZone().id() : "—"`
-- `Source File`: `horoscope.getFilePath()` (emitted when non-blank)
+- `Chart Type`: `"Natal"` (default)
+- `Source File`: `BirthData.getSourceFile()` / `horoscope.getFilePath()` (when non-blank)
+- `External URL`: when present
+- `<Chart-Tags>/<Tag>` and `<Chart-Events>/<Event>`: emitted by `HoroscopeExporter.export(...)` when present (`XmlConsts.CHART_TAGS_TAG`, `TAG_TAG`, `CHART_EVENTS_TAG`, `EVENT_TAG`).
 
 #### B. Per-Planet `House`, `House-From-Moon`, and `Vargottama`
 Inside `exportPlanetaryInfoWithProperties(PlanetaryInfo planetaryInfo, Rasi ascRasi)`:
@@ -370,7 +373,7 @@ public record BatchExportSummary(
   - `[2/12] Skipped (exists): sample_chart_2.ash`
 - Per-file failures written to `err`:
   - `[3/12] FAILED: broken.ash (<reason>)`
-- Final summary written to `out`:
+- Final summary written to `out` (plus multi-line `Per-Category / Per-Year Breakdown` and `export_summary.txt` in `config.outputDir()` when `--out` is set):
   - `Batch export complete in 1.42s — Total: 12, Succeeded: 10, Skipped: 1, Failed: 1`
 
 ---
@@ -391,7 +394,7 @@ All tests live in `src/app/astrosoft/core/test/`, use anonymized fixtures from `
      - Partial overlap (`.md` exists, `.xml` missing) triggers conflict resolution (honors `--skip-existing` / `na` without clobbering `.md`).
      - Non-interactive mode defaults to `na` (never blocks).
    - **Preference Isolation:** Set persisted preferences to `TAMIL` + `RAMAN` + `TRUE`; run batch with defaults (`ENGLISH` + `LAHARI` + `MEAN`); assert exported XML has `Lahari` and `Mean Node`, and assert `AstroSoft.getPreferences()` persisted values remain `TAMIL` + `RAMAN` + `TRUE`.
-   - **64-bit Chart ID:** Verify `ChartId` attribute on `<Horoscope>` and `Chart ID` in `<Horoscope-Information>` / Markdown: (a) when `.ash` has no `ChartId`, emits a deterministic 16-char lowercase hex string that is identical across re-exports and distinct across different charts; (b) when `.ash` already contains a `ChartId`, preserves and emits that exact ID unchanged.
+   - **128-bit Chart ID:** Verify `ChartId` attribute on `<Horoscope>` and `Chart ID` in `<Horoscope-Information>` / Markdown: (a) when `.ash` has no `ChartId`, emits a deterministic 128-bit RFC 4122 UUID (`8-4-4-4-12` lowercase) that is identical across re-exports and distinct across different charts; (b) when `.ash` already contains a `ChartId`, preserves and emits that exact ID unchanged.
    - **Additive XML & MD Enrichments:** Verify `<House>` (`1..12` — specifically asserting Ascendant is `1` and no planet is `13`!), `<House-From-Moon>` (`1..12`), `<Vargottama>`, `<House-Analysis>` (12 `<House-PAC>` nodes), `Ayanamsa Name`, `Rahu Node`, `Latitude`, `Longitude`, `TimeZone`, `startIso`/`endIso` on `<Major-Dasa>`/`<Sub-Dasa>`, `<Chart-Notes>`, Varga chart `| House (Whole Sign) |` row wrap-around math (including `Asc` = `1` and sign before `Asc` = `12`), `--log-level` flag validation (`off|severe|warning|info|fine` + invalid value -> exit `2`), and Markdown rendering + `verifyXmlEquivalence`.
    - **Error Isolation & Exit Code:** Mix valid `.ash` files with a corrupted `.ash` file; verify valid files succeed, corrupted file is reported in `failures` with no partial output left behind, and CLI exits with code `1`.
    - **Read-Only Guarantee:** Verify source `.ash` files are unmodified (same checksum/timestamp) after batch export.

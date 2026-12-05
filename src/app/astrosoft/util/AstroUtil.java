@@ -578,5 +578,18 @@ public class AstroUtil {
 		
 		return location;
    }
+
+	/**
+	 * Rounds up a transition date to the next full minute (ceiling) if there are non-zero seconds or millis.
+	 */
+	public static Date roundUpToMinute(Date date) {
+		if (date == null) return null;
+		long time = date.getTime();
+		long remainder = (time % 60000L + 60000L) % 60000L;
+		if (remainder > 0) {
+			return new Date(time + (60000L - remainder));
+		}
+		return date;
+	}
    
 }

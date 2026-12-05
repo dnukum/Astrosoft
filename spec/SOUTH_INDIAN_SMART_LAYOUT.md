@@ -16,7 +16,7 @@
 
 Replace the rigid 3×3 `JTable` planet layout inside South Indian sign cells (`Rasi`) with a reusable, count- and width-aware placement component that:
 1. Eliminates per-cell squishing (e.g., `Me(C)` shrinking to `7pt` while `Su` and `Ve` stay `12pt`).
-2. Orders planets inside each sign by their **offset from the start of the sign** (`0°..30°`).
+2. Orders planets inside each sign in standard `PlanetChartData.getPlanetsInRasi()` order (`Asc, Sun, Moon, ...`).
 3. Lives in a **global shared class** (`SmartSouthIndianHousePanel` in `app.astrosoft.ui.comp.chart`) usable across any screen/chart.
 4. **Initial Rollout:** Opt-in via `chart.setSmartPlanetLayout(boolean)` (default `false`), enabled initially **only** on `View -> Ephemeris (Advanced, Daily)`'s D1 `Chart` so all other screens and `LegacyScreensRegressionTest` remain untouched.
 
@@ -43,11 +43,11 @@ Each house box is partitioned into centered horizontal rows (no rigid 33%/33%/33
 - `N >= 9`: Wrapped rows of `3` (`[3], [3], [3], ...`, e.g. `N = 10` → `[3], [3], [3], [1]`)
 
 ### 3.2 Uniform Font Size Per House & Lazy Cached Layout
-- Compute layout lazily in `ensureLayout()` using actual interior bounds (`w = getWidth() > 0 ? getWidth() : houseSize.width`, `h = getHeight() > 0 ? getHeight() : houseSize.height`), invalidated when `(w, h)` or `fontOffset` changes. Both `paintComponent(Graphics)` and `getToolTipText(MouseEvent)` call `ensureLayout()` so tooltips and headless/offscreen tests work without requiring a prior paint.
+- Compute layout lazily in `ensureLayout()` using actual interior bounds (`w = getWidth() > 0 ? getWidth() : houseSize.width`, `h = getHeight() > 0 ? getHeight() : houseSize.height`), invalidated when `(w, h)` changes (`fontOffset` is `final` per instance, and `Chart.rebuild()` recreates the panel). Both `paintComponent(Graphics)` and `getToolTipText(MouseEvent)` call `ensureLayout()` so tooltips and headless/offscreen tests work without requiring a prior paint.
 - Start from `targetPt` (derived from `houseSize.height` + `Chart.getFontOffset()`, e.g., `14–15pt` for `~75–79px` houses, `9–10pt` for compact `<68px` houses) down to `MIN_PT = 6`:
   - Measure every planet label's width using `FontMetrics` (`UIUtil.getFont(Font.BOLD, pt)`).
   - Verify every row's width (`sum(labelWidths) + (rowCount - 1) * itemGap`) fits within `availW = w - 2 * hPad`.
-  - Verify total block height (`numRows * lineHeight + (numRows - 1) * rowGap`) fits within `availH = h - 2 * vPad` (tightening `rowGap` / `vPad` to `0` if `pt <= 8`).
+  - Verify total block height (`numRows * lineHeight + (numRows - 1) * rowGap`) fits within `availH = h - 2 * vPad` (tightening `hPad`, `vPad`, and `rowGap` to `1` and `itemGap` to `4` if `pt <= 8`).
 - Pick the **largest `pt`** where all rows fit, and render **every planet in that sign** at that uniform `pt`.
 
 ### 3.3 Visual Attributes & Combust/Retrograde Rendering
@@ -91,7 +91,7 @@ Each house box is partitioned into centered horizontal rows (no rigid 33%/33%/33
 
 ## 5. Verification Plan
 
-1. **Sign-Offset Ordering Test:** Verify planets in the same sign are ordered ascending by `longitude % 30.0`, with transitive fallback when longitude is null.
+1. **Planet Order Test:** Verify planets in the same sign preserve `PlanetChartData.getPlanetsInRasi()` order (`Asc, Sun, Moon, ...`).
 2. **Uniform Font & No-Clipping Test:** Verify Gemini (`Su`, `Me(C)`, `Ve`) in a `316×316` South Indian chart (`75×75` interior) renders all 3 labels at the **same** uniform font size (`>= 9pt`) and within `availW`.
 3. **2-Planet Vertical Stack Test:** Verify 2 planets in a sign are placed on 2 distinct Y rows, both horizontally centered.
 4. **Tooltip, Background & Rebuild Test:** Verify `getToolTipText(MouseEvent)` returns planet tooltip over a planet's bounds and house tooltip elsewhere, `Chart.setHouseBackground(...)` updates panel background, and `Chart.rebuild()` preserves `smartPlanetLayout`.

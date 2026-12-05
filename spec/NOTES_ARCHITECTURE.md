@@ -6,7 +6,7 @@ The Notes subsystem in Astrosoft provides a persistent, rich-text scratchpad whe
 
 ### The Fundamental Principle: "Document-Bound Notes"
 Notes are not ephemeral UI states; **notes are always bound to a specific document entity**. 
-- In Astrosoft, a **Document** is any entity that can be saved to or loaded from a persistent `.ash` file (e.g., a Natal Horoscope, a Muhurta Analysis session, or a Marriage Compatibility record).
+- In Astrosoft, a **Document** is any entity that can be saved to or loaded from a persistent document file: Horoscope (`.ash`), Muhurta Analysis (`.muh`), or Marriage Compatibility/Match (`.asc`).
 - **Utility / Lookup views** (such as daily Panchang, Ephemeris tables, or Baby Name search) do not have a persistent document identity; therefore, Notes are **disabled** when viewing them.
 
 ---
@@ -27,6 +27,7 @@ Notes are not ephemeral UI states; **notes are always bound to a specific docume
 | **Marriage Match View** | Compatibility | **ENABLED** | `Compatibility` (`comp.getNotes()`) | `<Compatibility><Notes>` in Match `.asc` |
 | **Compatibility View** | Compatibility | **ENABLED** | `Compatibility` (`comp.getNotes()`) | `<Compatibility><Notes>` in Match `.asc` |
 | **Daily Panchang** | Utility / Lookup | **DISABLED** | *None* | *None (Reference only)* |
+| **Muhurtha** | Utility / Lookup | **DISABLED** | *None* | *None (Reference only)* |
 | **Ephemeris View** | Utility / Lookup | **DISABLED** | *None* | *None (Reference only)* |
 | **Find Baby Name** | Utility / Lookup | **DISABLED** | *None* | *None (Reference only)* |
 | **Initial Empty State** | Application | **DISABLED** | *None* | *None* |
@@ -53,6 +54,12 @@ public interface NotesOwner {
 
     /** Returns whether this document has an associated file path */
     String getFilePath();
+
+    /** Sets the associated file path */
+    void setFilePath(String path);
+
+    /** Returns whether the underlying document has unsaved modifications */
+    boolean isModified();
 
     /** Marks the underlying document as modified */
     void setModified(boolean modified);
@@ -121,8 +128,8 @@ stateDiagram-v2
    - When entering a document screen, `AstroSoft` passes the new `NotesOwner` to `chartNotesPanel`.
    - The editor loads `owner.getNotes()`, resets its undo manager, and sets the title/tooltip to `owner.getNotesOwnerTitle()`.
    - The toolbar `Command.NOTES` action is enabled (`true`).
-3. **Handle Utility Views (`clearNotesOwner()`):**
-   - When entering `PANCHANG_VIEW`, `EPHEMERIS_VIEW`, or `FIND_NAME_VIEW`, `AstroSoft` sets the active notes owner to `null`.
+3. **Handle Utility Views (`onSwitchToUtilityView()`):**
+   - When entering `PANCHANG_VIEW`, `EPHEMERIS_VIEW`, `MUHURTHA_VIEW`, or `FIND_NAME_VIEW`, `AstroSoft.onSwitchToUtilityView()` flushes pending notes and calls `chartNotesPanel.bindNotesOwner(null)`.
    - The toolbar `Command.NOTES` action is disabled (`false`).
    - If the Notes dock is currently open, it displays a disabled placeholder or safely folds without modifying any file.
 
@@ -228,7 +235,7 @@ To protect user work, every document implementing `NotesOwner` tracks its in-mem
 
 ### 8.2 Guarded Transitions
 Before replacing or closing an active document with unsaved changes, `promptSaveIfModified(NotesOwner)` is triggered during:
-1. **File $\rightarrow$ Open**: Opening another `.ash` horoscope or `.asm` Muhurta profile.
+1. **File $\rightarrow$ Open**: Opening another `.ash` horoscope, `.muh` Muhurta profile, or `.asc` compatibility record.
 2. **File $\rightarrow$ New Horoscope**: Creating a new chart.
 3. **Application Exit**: Window close button ('x'), `Cmd+Q` / macOS QuitHandler, or File $\rightarrow$ Exit.
 

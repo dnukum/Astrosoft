@@ -683,7 +683,7 @@ public class AdbBatchExporter {
     }
 
     public static void main(String[] args) {
-        Path input = Path.of("/Users/mukunds100/MyDocs/Astrology/Astrobank-Database/c_sample.xml");
+        Path input = Path.of("data/c_sample.xml");
         Path output = Path.of("AstroDatabank-AA-XML");
         boolean skipExisting = false;
         int minYear = 1800;

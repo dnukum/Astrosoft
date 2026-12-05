@@ -28,6 +28,7 @@ import app.astrosoft.consts.Ayanamsa;
 import app.astrosoft.pref.AstrosoftPref;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.AstrosoftActionManager;
+import app.astrosoft.ui.dlg.OptionDialog;
 
 public class AstrosoftMenuBar extends JMenuBar
 {
@@ -221,15 +222,12 @@ public class AstrosoftMenuBar extends JMenuBar
             item.setSelected(savedUiScale == pct);
             item.addActionListener(e -> {
                 AstroSoft.getPreferences().setUIScale(pct);
-                if (!java.awt.GraphicsEnvironment.isHeadless()
-                        && !Boolean.getBoolean("astrosoft.test.unattended")) {
-                    JOptionPane.showMessageDialog(
-                        AstrosoftMenuBar.this,
-                        "UI Scale set to " + pct + "%. Please restart Astrosoft to apply.",
-                        "UI Scale",
-                        JOptionPane.INFORMATION_MESSAGE
-                    );
-                }
+                OptionDialog.showMessageDialog(
+                    AstrosoftMenuBar.this,
+                    "UI Scale set to " + pct + "%. Please restart Astrosoft to apply.",
+                    "UI Scale",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
             });
             uiScaleSubMenu.add(item);
             uiScaleBtnGrp.add(item);

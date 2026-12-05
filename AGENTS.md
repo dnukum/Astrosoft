@@ -8,6 +8,7 @@ Never duplicate rules across `AGENTS.md`, `spec/*.md`, and `.agents/skills/*/SKI
 |---|---|
 | `AGENTS.md` | Global LLM guardrails (git/approval, RCA-first, iterative hygiene, logging, test fixtures), domain/runtime baselines, and pointers below. |
 | [spec/ARCHITECTURE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/ARCHITECTURE.md) | 3-layer architecture (`Core`, `Beans`, `Presentation/UI`) and module boundaries. |
+| [spec/DOMAIN_BASELINE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/DOMAIN_BASELINE.md) | Canonical B.V. Raman astrological rules (whole-sign dignity, Moolatrikona, combustion orbs, Vargottama) and BPHS/PyJHora comparisons. |
 | [spec/UI_ARCHITECTURE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/UI_ARCHITECTURE.md) | All Swing UI rules: 13 legacy screens preservation, window tiers/modality, floating palettes, preference propagation, Tamil fonts, and Swing HTML/multiline policy. |
 | [.agents/skills/astrosoft-regression-guardian/SKILL.md](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-regression-guardian/SKILL.md) | UI verification & test-runner playbook (`run_legacy_regression.sh`, `run_ui_smoke.sh`, headless test gates). |
 | [.agents/skills/astrosoft-release-publisher/SKILL.md](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-release-publisher/SKILL.md) | Build, `bin/AstroSoft.jar` packaging, and GitHub release playbook (`verify_and_package.sh`, `publish_release.sh`, 2-release retention). |
@@ -20,14 +21,22 @@ Never duplicate rules across `AGENTS.md`, `spec/*.md`, and `.agents/skills/*/SKI
 
 ## Architecture & Domain Baselines
 
-- **Canonical Astrology Reference**: When classical texts or ephemeris calculations disagree, **B.V. Raman** (*Hindu Predictive Astrology*, *Graha and Bhava Balas*) is the authoritative baseline for Astrosoft. Note discrepancies against BPHS or PyJHora explicitly in specifications or commit notes.
-- **Java 21 LTS Target**: Astrosoft compiles and runs on Java 21 (LTS) using Ant (`build.xml`). Preserve required JVM module flags (`--add-exports java.desktop/sun.awt=ALL-UNNAMED`, `--add-opens java.desktop/sun.awt=ALL-UNNAMED`).
+- **Canonical Astrology Reference**: When classical texts or ephemeris calculations disagree, **B.V. Raman** (*Hindu Predictive Astrology*, *Graha and Bhava Balas*) is the authoritative baseline for Astrosoft — see [spec/DOMAIN_BASELINE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/DOMAIN_BASELINE.md). Note discrepancies against BPHS or PyJHora explicitly in specifications or commit notes.
+- **Runtime & Build Baseline**: **Java 21 (LTS)** (`release="21"`) built with **Apache Ant** (`build.xml`) and **Swiss Ephemeris** (`swisseph`). Preserve required JVM module flags (`--add-exports java.desktop/sun.awt=ALL-UNNAMED`, `--add-opens java.desktop/sun.awt=ALL-UNNAMED`, `--add-exports java.desktop/sun.awt.shell=ALL-UNNAMED`).
+- **Critical Data & UI Contracts**:
+  - `NotesOwner` documents (`.ash`, `.muh`, `.asc`) must track `isModified()`, flush notes before view switches, and create `.bak` backups on save (`XMLHelper.saveXML`).
+  - Modal alerts and file pickers must route through `OptionDialog` and `FileOps.openFileDialog(...)` (never raw `JOptionPane` or `JFileChooser`).
+- **Primary Verification Commands**:
+  - Build: `ant compile`
+  - Unit & Default Regression Suite: `ant test` (or `ant test -Dtestcase=<fqcn>`)
+  - UI Regression & Smoke Gates: `./.agents/skills/astrosoft-regression-guardian/scripts/run_legacy_regression.sh` and `./.agents/skills/astrosoft-regression-guardian/scripts/run_ui_smoke.sh`
 - **Layer & UI Architecture**: Follow [spec/ARCHITECTURE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/ARCHITECTURE.md) for Core/Beans/UI separation and [spec/UI_ARCHITECTURE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/UI_ARCHITECTURE.md) before modifying any Swing UI, dialogs, fonts, or HTML components. Run [astrosoft-regression-guardian](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-regression-guardian/SKILL.md) after UI changes.
 
 ## Testing & Fixtures Policy
 
 - **Anonymized Test Inputs**: All test input files (`.ash`, `.xml`, `.asc`, `.muh`, etc.) as well as test method names, assertions, and comments must use anonymized, non-personal identifiers (e.g., `sample_chart_1.ash`, `rahu_cusp_aries_taurus.ash`).
 - **Self-Contained in `tests/`**: All unit and regression test inputs must live inside `tests/` (e.g., `tests/charts/`, `tests/options/`). Tests must never read from `samples/`, `Downloads/`, `MyDocs/`, or other external directories, and must never modify `samples/` directly.
+- **Offline Generator Dependencies**: `PyJHora` is an optional offline test-fixture generator/reference only (`tools/gen_status_cases.py`, `generate_golden_test_cases.py`); generated fixtures are checked into `src/`, and `PyJHora` is never required to build or run `ant test`.
 - **Unattended & Headless Execution**: `ant test` runs with `-Dastrosoft.test.unattended=true` and `failonerror="true"` in `build.xml` so `JFrame`/`JDialog` suites and offscreen suites both run without human interaction. Any blocking modal dialog or prompt exercised by tests must guard `setVisible(true)` against `GraphicsEnvironment.isHeadless()` and `Boolean.getBoolean("astrosoft.test.unattended")`.
 - **Test-Driven Development (Core & Bug Fixes)**: For new `Core` rules and approved bug fixes, follow **Red → Green → Refactor**: write a deterministic failing unit test first (confirming it fails for the expected reason), implement the minimal change to pass it, clean up scaffolding, and run `ant test` (plus [astrosoft-regression-guardian](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-regression-guardian/SKILL.md) for UI changes). For Swing UI layout/rendering, pair structural/model contract tests with headless verification rather than brittle pixel assertions.
 
@@ -52,3 +61,9 @@ Never duplicate rules across `AGENTS.md`, `spec/*.md`, and `.agents/skills/*/SKI
 
 - **Developer Tracing at `FINE` Level**: Routine operational tracing, action handling, font registration, file dialog events, window close checks, pagination, and preference changes must strictly use `log.fine(...)` (or `log.finer(...)`), **never** `log.info(...)`.
 - **Clean Terminal Output**: Because `ConsoleHandler.level` defaults to `INFO` in `bin/logging.properties`, using `log.info(...)` causes noisy terminal output during normal user interactions (clicking menus, opening files, resizing). Reserve `log.info(...)` solely for high-level application lifecycle events, and use `log.warning(...)` or `log.severe(...)` for actual error conditions.
+
+## EGM (Elephant-Goldfish Model) Workflow & Guardrails
+
+- **Optional Developer-Invoked Tooling:** `/egm:*` commands (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-resolve`, `/egm:egm-drift-report`, `/egm:egm-bootstrap`) are invoked explicitly by the user when the EGM plugin (`google/elephant-goldfish-model`) is installed. If EGM is absent, all native `AGENTS.md` guardrails (`ant test`, RCA-first, `astrosoft-regression-guardian`, `astrosoft-release-publisher`) still apply without mimicking EGM.
+- **Artifact & Contract Locations:** Store new concept briefs and design specs under `docs/designs/` (existing baselines remain in `spec/`). Update `src/app/astrosoft/{core,beans,consts,util,ui,export}/README.md` when cross-layer interfaces or invariants change; only run `/egm:egm-bootstrap <dir>` for new non-`ui/*` packages.
+- **Drift Checks:** Run `/egm:egm-drift-report` scoped to touched specs/`README.md`s after features or spot fixes (`git status --short` + `git diff --stat @{u} 2>/dev/null || git diff --stat origin/master`), and run a full-repo sweep before `astrosoft-release-publisher` (`verify_and_package.sh`) on release milestones.

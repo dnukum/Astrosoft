@@ -44,7 +44,7 @@ Modernized primary horoscope dashboard providing on-demand floating tool windows
 |  [<< Toggle]                      |  +---------------------------+-----------------------+  |
 |  [Birth Info (InfoView)]          |  | Rasi Chart (360x320)      | Navamsa Chart(360x320)|  |
 |  -------------------------------  |  +---------------------------+-----------------------+  |
-|  [ ] Planet Details  [ ] AshtaVarga  [ ] House Details                                      |
+|  [ ] Planet Details  [ ] AshtaVarga  [ ] House Details  [ ] Vimshottari Dasa                   |
 +-----------------------------------+---------------------------------------------------------+
        |                                      |                                    |
        v                                      v                                    v
@@ -74,9 +74,11 @@ Situated immediately below the birth info block (`InfoView`):
 - **"House Details" Checkbox**:
   - Launches/toggles the floating, modeless, resizable `HouseDetailsDialog`.
   - Provides PAC (Placement, Aspect, Conjunction) analysis across all 12 houses with house significations, lordships, occupants, aspecting planets, and a plaintext summary ready for LLMs or export.
+- **"Vimshottari Dasa" Checkbox**:
+  - Launches/toggles the floating, modeless `DasaTimelineDialog` (Shadbala is hosted in `PlanetDetailsDialog`'s `Shadbala` tab; `shadbalaCheck` is retained as a field on `HoroscopeDashboard` for compatibility but not mounted in `controlsPanel`).
 
 ### 2.2 Floating Dialog Lifecycle & Memory Hygiene
-- **Single-Instance Enforcement**: Each dialog type (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`) maintains a static reference to the currently active instance. Opening a new instance or switching charts safely disposes of any prior window.
+- **Single-Instance Enforcement**: Each dialog type (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`) maintains a static reference to the currently active instance. Opening a new instance or switching charts safely disposes of any prior window.
 - **Bidirectional Sync**: Closing a dialog via its OS window close button notifies the dashboard via callback to uncheck the corresponding toolbar checkbox.
 - **Automated Teardown**: `AstroSoft.cleanupChartFloatingDialogs()` is invoked on new chart creation or file open, preventing ghost windows across chart sessions.
 
@@ -104,16 +106,15 @@ A planet is classified as combust (*Astangata*) if its angular distance $|\lambd
 
 ---
 
-## 4. Chart Planetary Longitude & Hover Tooltips (`Chart.java`)
+## 4. Chart Planetary Longitude & Hover Tooltips (`ChartTooltips.java`)
 
-Enhances all astrological charts across the application (natal charts, divisional Varga charts, and My Muhurta transit charts) with detailed hover metadata.
+Enhances all astrological charts across the application (natal charts, divisional Varga charts, and My Muhurta transit charts) with detailed hover metadata via `ChartTooltips`.
 
 ### 4.1 Display Format
 When hovering over an occupied planet glyph cell in any chart:
-$$\text{Orb } \text{DDD:MM}, \text{DDD:MM}, \langle\text{Nakshatra}\rangle$$
-Example outputs:
-- `123:45, Magam`
-- `Orb 004:12, 123:45, Magam`
+$$\text{MM:SS (sign-relative) } (\text{DDD:MM}), \langle\text{Nakshatra}\rangle$$
+Example output:
+- `03:45 (123:45), Magam` (plus `, Combust (Asta)` when combust, and functional role tags for D1 charts)
 
 ### 4.2 Formatting & Normalization Rules
 - **Absolute Longitude**: Always displays original absolute sidereal longitude $[0^\circ, 360^\circ)$, never sign-relative degrees ($[0^\circ, 30^\circ)$) or divisional chart remapping.
@@ -126,21 +127,21 @@ Example outputs:
 
 ---
 
-## 5. Cross-Platform Keyboard Shortcuts & Accelerators (`KeyMaskHelper.java`)
+## 5. Cross-Platform Keyboard Shortcuts & Accelerators (`Command.java` / `KeyMaskHelper`)
 
 To ensure smooth operation across operating systems without colliding with platform conventions or text field operations:
 - **Menu Accelerators**: Resolves `Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()`. On macOS, maps to Command (`Meta`); on Windows and Linux, maps to `Ctrl`.
 - **Shortcut Collision Prevention**:
   - `Command.NOTES` assigned to `Cmd+T` / `Ctrl+T` to prevent collisions with standard text field commands (`Cmd+N`, `Cmd+O`).
   - Native clipboard operations (`Cmd+C`, `Cmd+V`, `Cmd+X`, `Cmd+A`) remain exclusively handled by text editor components.
-- **Escape Key Dialog Dismissal**: Base dialogs (`AstroSoftDialog`) bind `KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)` to trigger dialog closure/cancel without requiring manual button clicks.
+- **Escape Key Dialog Dismissal**: Base dialogs (`AstrosoftDialog`) bind `KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)` to trigger dialog closure/cancel without requiring manual button clicks.
 
 ---
 
 ## 6. High-DPI Cross-Platform Vector Graphics
 
 To resolve platform-specific font rendering issues (notably missing Unicode glyph square boxes `□` on Windows systems lacking full symbol fallback fonts):
-- **Vector Star Rendering (`StarIcon.java`)**: Custom Java2D vector icon rendering 5-pointed stars with anti-aliasing (`RenderingHints.KEY_ANTIALIASING`). Renders crisp green, amber, and red stars for Balam rankings in any resolution.
+- **Vector Star Rendering (`BalamCalendarPanel.BalamStarRenderer.drawStar`)**: Custom Java2D vector rendering for 5-pointed stars with anti-aliasing (`RenderingHints.KEY_ANTIALIASING`). Renders crisp green, amber, and red stars for Balam rankings in any resolution.
 - **Direction & Transition Arrows**: Standardized on ASCII transitions (`->`) or vector components rather than unsupported multi-byte Unicode arrows.
 
 ---

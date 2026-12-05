@@ -55,7 +55,10 @@ public class MarriageMatchDasaTimelineVisualTest {
 		view.paint(g);
 		g.dispose();
 
-		File outFile = new File("/Users/mukunds100/.gemini/antigravity/brain/9cbad7af-32b0-406c-936b-c81bfa03e7f3/marriage_match_dasa_timeline.png");
+		File outFile = new File("scratch/marriage_match_dasa_timeline.png");
+		if (outFile.getParentFile() != null) {
+			outFile.getParentFile().mkdirs();
+		}
 		ImageIO.write(img, "png", outFile);
 		System.out.println("Screenshot saved to: " + outFile.getAbsolutePath());
 

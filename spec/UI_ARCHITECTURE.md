@@ -13,7 +13,7 @@ Astrosoft's presentation layer is built exclusively with **Java Swing (Java 21 L
 
 In Astrosoft, the UI is divided into two fundamentally distinct operating environments:
 1. **The Embedded View Container (`home` panel hierarchy)**: Panels mounted inside `AstroSoft`'s main split pane. Managed declaratively by `ViewManager`.
-2. **Modeless Floating Companion Palettes (`JDialog` window peers)**: Detached top-level OS windows (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `TransitChartDialog`, `floatingNotesDialog`).
+2. **Modeless Floating Companion Palettes (`JDialog` window peers)**: Detached top-level OS windows (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `floatingNotesDialog`).
 
 > [!IMPORTANT]
 > **Swing Window Ownership vs. Event Propagation:**  
@@ -42,8 +42,9 @@ All windows in Astrosoft strictly belong to one of three tiers:
 │   • Birth Data Input / Place Options   │   │   • PlanetDetailsDialog                 │
 │   • AboutDialog / OptionDialog         │   │   • HouseDetailsDialog                  │
 │   • FileOps file chooser dialogs       │   │   • AshtavargaDialog                    │
-│                                        │   │   • TransitChartDialog                  │
-│   CONTRACTS:                           │   │   • floatingNotesDialog                 │
+│                                        │   │   • DasaTimelineDialog                  │
+│   CONTRACTS:                           │   │   • TransitChartDialog                  │
+│   • ModalityType.APPLICATION_MODAL     │   │   • floatingNotesDialog                 │
 │   • ModalityType.APPLICATION_MODAL     │   │                                         │
 │   • alwaysOnTop = true while active    │   │   CONTRACTS:                            │
 │   • Must stay above all floating cards │   │   • alwaysOnTop = false strictly        │
@@ -53,7 +54,7 @@ All windows in Astrosoft strictly belong to one of three tiers:
 
 ### Invariant Rules:
 1. **No Raw JOptionPane Calls**: Prompts and alerts must route through `OptionDialog.showDialog(...)` which guarantees proper parent binding and topmost z-order.
-2. **File Pickers**: Must use `FileOps.openFileDialog(...)` or `FileOps.saveFileDialog(...)` to guarantee that modal file choosers are elevated over floating cards.
+2. **File Pickers**: Must use `FileOps.openFileDialog(...)` (which handles both open and save `FileDialogMode`s) to guarantee that modal file choosers are elevated over floating cards.
 3. **Modeless Palettes Keep `alwaysOnTop = false`**: Floating cards act as reference heads-up displays (HUDs). They must never have `alwaysOnTop=true`, ensuring modal popups naturally take precedence.
 
 ---
@@ -77,13 +78,14 @@ flowchart TD
         PD["PlanetDetailsDialog"]
         HD["HouseDetailsDialog"]
         AD["AshtavargaDialog"]
-        Notes["ChartNotesPanel (floatingNotesDialog)"]
+        DT["DasaTimelineDialog"]
+        Notes["ChartNotesPanel (floatingNotesDialog - bound to Horoscope/Muhurta/Compatibility)"]
     end
 
     subgraph ViewScope["3. View Container Scope (home panel)"]
         V1["HoroscopeDashboard (D1/D9)"]
         V2["VimDasaView"]
-        V3["DivChartView"]
+        V3["VargaChartView"]
         V4["ShadBalaView / BhavaView"]
         U1["EphemerisView"]
         U2["PanchangView"]
@@ -103,8 +105,8 @@ flowchart TD
 | Scope | Lifetime Trigger | Components | Lifecycle Management |
 |---|---|---|---|
 | **1. Application Scope** | Lifetime of application process | `AstroSoft`, `preferences`, `WindowPlacement`, `TransitChartDialog` | Survives opening and closing charts. Must refresh whenever global options (Language, Theme, Style, Ephemeris settings) change. |
-| **2. Document / Horoscope Scope** | Lifetime of currently loaded `Horoscope (h)` | `HoroscopeDashboard`, `PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `floatingNotesDialog` | • **Teardown**: Completely disposed (`cleanupChartFloatingDialogs()`) on `File -> New`, `File -> Open`, or birth data edits.<br/>• **Suppression**: Auto-hidden (`setVisible(false)`) when entering non-chart utility screens (Ephemeris, Panchang, Marriage Match) and restored upon returning.<br/>• **Navigation**: Remains visible when switching between horoscope views (Dasa, Divisional, Shadbala). |
-| **3. View Container Scope** | Lifetime of active panel in `home` | Embedded screens (`VimDasaView`, `DivChartView`, etc.) | Reconstructed or swapped by `ViewManager.showView()`. |
+| **2. Document / Horoscope Scope** | Lifetime of currently loaded `Horoscope (h)` (or active document for Notes) | `HoroscopeDashboard`, `PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `floatingNotesDialog` (also binds to `MuhurtaDocument` & `Compatibility`) | • **Teardown**: Horoscope floating dialogs are disposed (`cleanupChartFloatingDialogs()`) on `File -> New`, `File -> Open`, or birth data edits (`floatingNotesDialog` rebinds or hides on utility views).<br/>• **Suppression**: Auto-hidden (`setVisible(false)`) when entering non-chart utility screens (Ephemeris, Panchang, Marriage Match) and restored upon returning.<br/>• **Navigation**: Remains visible when switching between horoscope views (Dasa, Divisional, Shadbala). |
+| **3. View Container Scope** | Lifetime of active panel in `home` | Embedded screens (`VimDasaView`, `VargaChartView`, etc.) | Reconstructed or swapped by `ViewManager.showView()`. |
 
 ---
 
@@ -137,8 +139,10 @@ public void optionChanged(Preference preference, Object value) {
 ### Dialog Refresh Implementation Pattern:
 ```java
 private void refreshChartFloatingDialogs() {
-    // 1. Refresh Horoscope-scoped dialogs if a horoscope is loaded
-    if (h != null) {
+    // 1. Refresh Horoscope-scoped dialogs when h != null && isHoroscopeView(currentView)
+    //    (preserves bounds, selected tabs/house/filter, and calls restoreChartFloatingDialogs(currentView);
+    //     hides dialogs if !isHoroscopeView(currentView))
+    if (h != null && isHoroscopeView(currentView)) {
         PlanetDetailsDialog pd = PlanetDetailsDialog.getActiveDialog();
         Rectangle pdBounds = (pd != null && pd.isDisplayable() && pd.isVisible()) ? pd.getBounds() : null;
         if (pdBounds != null) {
@@ -146,7 +150,7 @@ private void refreshChartFloatingDialogs() {
             PlanetDetailsDialog reopened = PlanetDetailsDialog.showDialog(this, h, () -> syncCheckbox(false));
             reopened.setBounds(pdBounds);
         }
-        // Repeat for HouseDetailsDialog and AshtavargaDialog...
+        // Repeat for HouseDetailsDialog, AshtavargaDialog, and DasaTimelineDialog...
     }
 
     // 2. Refresh Application-scoped dialogs (independent of h)
@@ -198,7 +202,7 @@ Swing's `BasicHTML` / `HTMLEditorKit` defaults to `Dialog` / `SansSerif` and ign
 
 ## 6. 13 Legacy Screens Preservation Invariant
 
-- **Zero Replacement Policy**: Modern UI enhancements must **never** replace, alias, hijack, or alter the 13 original full-screen legacy views. Modern features (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `TransitChartDialog`, `ChartNotesPanel`) are strictly modeless auxiliary inspection palettes (HUDs). They exist *in addition to*, never *in place of*, the legacy screens.
+- **Zero Replacement Policy**: Modern UI enhancements must **never** replace, alias, hijack, or alter the 13 original full-screen legacy views. Modern features (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `ChartNotesPanel`) are strictly modeless auxiliary inspection palettes (HUDs). They exist *in addition to*, never *in place of*, the legacy screens.
 - **Explicit 13-Screen Enumeration & Routing**: Menu items and toolbar buttons for the 13 screens must always instantiate and mount the original full-screen legacy component into the main container (`home`):
   1. **Chart View** (`View.CHART_VIEW` &rarr; `HoroscopeDashboard`): `View -> Chart` / Toolbar `Chart`
   2. **Vimshottari Dasa** (`View.DASAS_VIEW` &rarr; `VimDasaView`): `View -> Dasa` / Toolbar `Dasa`
@@ -210,11 +214,12 @@ Swing's `BasicHTML` / `HTMLEditorKit` defaults to `Dialog` / `SansSerif` and ign
   8. **Yoga Combinations** (`View.YOGA_COMBINATIONS_VIEW` &rarr; `YogaCombinationsView`): `View -> Yoga Combinations`
   9. **Daily Ephemeris** (`View.EPHEMERIS_VIEW` &rarr; `EphemerisView`): `View -> Ephemeris` / Toolbar `Ephemeris`
   10. **Marriage Compatibility / Match** (`View.COMPATIBILITY_VIEW` / `View.MARRIAGE_MATCH_VIEW` &rarr; `CompatibilityView` / `MarriageMatchView`): `Compute -> Marriage Compatibility` / `Marriage Match`
-  11. **Muhurtha** (`View.MUHURTHA_VIEW` &rarr; `MuhurtaPanel`): `Compute -> Muhurtha`
+  11. **Muhurtha** (`View.MUHURTHA_VIEW` &rarr; `MuhurthaPanel`): `Compute -> Muhurtha`
   12. **Find Name / Numerology** (`View.FIND_NAME_VIEW` &rarr; `FindNameView`): `Numerology -> Find Name`
 
 - **Graduated / Modernized Views** (covered by dedicated feature tests rather than `LegacyScreensRegressionTest`):
   - **Panchang** (`View.PANCHANG_VIEW` &rarr; `PanchangView`): `View -> Panchang` / Toolbar `Panchang` (modernized card dashboard with live Today mode, `.ash` birth-chart instant Panchang, and theme-aware cards; covered by `PanchangChartAndTodayTest`)
+  - **My Muhurta** (`View.MY_MUHURTA_VIEW` &rarr; `MyMuhurtaView`): `Compute -> My Muhurta` / Toolbar `My Muhurta` (personalized electional dashboard & Balam Calendar)
 
 ## 7. Verification
 

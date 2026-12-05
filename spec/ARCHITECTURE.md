@@ -27,10 +27,10 @@ The presentation layer is built exclusively with Java Swing. For comprehensive c
 
 - **Main Shell:** `AstroSoft.java` acts as the primary application frame and orchestrator, managing the application lifecycle, menu bars, toolbars, and global view transitions.
 - **Views:** The application is modularized into specialized view panels implementing or managed by `ViewManager`:
-  - `HoroscopeView`: Rasi, Navamsa, and divisional charts.
+  - `HoroscopeDashboard`: Rasi, Navamsa, and divisional charts (`View.CHART_VIEW`).
   - `CompatibilityView`: Marriage compatibility analysis based on star-only matching (`hasHoroscope=false`).
   - `MarriageMatchView`: Modern dual-mode marriage matching dashboard supporting fixed 2-Column Dashboard and 3-Column Widescreen layouts with side-by-side Rasi/Navamsha charts, Kuta scoring, Papa Samya Dosha analysis, and comparative Shadbala strength graphs (`hasHoroscope=true`).
-  - `MuhurthaView`: Classical electional astrology timings.
+  - `MuhurthaPanel`: Classical electional astrology timings (`View.MUHURTHA_VIEW`).
   - `MyMuhurtaView`: Personalized daily dashboard combining Muhurta Rasi, Person 1/2 natal charts, dynamic Panchang table, inline Balam Calendar flyout, and configuration/summary dialogs.
   - `PanchangView`: Daily Panchang table and charts.
   - `EphemerisView`: Planetary daily/monthly ephemeris tables.
@@ -48,10 +48,12 @@ The presentation layer is built exclusively with Java Swing. For comprehensive c
   - `MuhurtaSummaryDialog`: Plaintext summary modal designed for easy copying and feeding to LLMs.
   - `AboutDialog`: Accessible via `Help -> About AstroSoft`, displaying application name, description, build timestamp version, and Java runtime version.
   - `PrintDialog`: Multi-format report printing options.
-  - `BirthInputDialog`, `CompactibilityInputDialog`, `PlaceOptionDialog`.
+  - `DasaTimelineDialog`: Modeless floating, resizable dialog displaying Vimshottari Dasa timelines.
+  - `TransitChartDialog`: Modeless floating, resizable application-scoped dialog displaying live planetary transits and sign transitions.
+  - `ModernBirthInputDialog` (superseding `BirthInputDialog` in active flows), `CompatibilityInputDialog`, `PlaceOptionDialog`.
 - **Horoscope Dashboard & Floating Dialog Lifecycle:**
-  - `HoroscopeDashboard`: Main chart screen orchestrator featuring a collapsible left profile column (via chevron toggle), controls strip (`Planet Details`, `AshtaVarga`, `House Details`), and side-by-side Rasi & Navamsha charts.
-  - **Single-Active-Instance & Teardown Rule:** All floating dialogs (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`) enforce single-active-instance tracking via static handles, bidirectional synchronization with toolbar checkboxes, and automated cleanup on horoscope load/switch (`cleanupChartFloatingDialogs`), preventing ghost windows and memory leaks.
+  - `HoroscopeDashboard`: Main chart screen orchestrator featuring a collapsible left profile column (via chevron toggle), controls strip (`Planet Details`, `Shadbala`, `AshtaVarga`, `House Details`, `Vimshottari Dasa`), and side-by-side Rasi & Navamsha charts.
+  - **Single-Active-Instance & Teardown Rule:** All Horoscope-scoped floating dialogs (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`) enforce single-active-instance tracking via static handles, bidirectional synchronization with toolbar checkboxes, and automated cleanup on horoscope load/switch (`cleanupChartFloatingDialogs`), preventing ghost windows and memory leaks.
 - **Window State Persistence:** Managed by `WindowPlacement.java`, persisting normal window bounds and maximized state across sessions in Java user preferences.
 - **Layout & Viewport Sizing Principle:**
   - Complex views (e.g., `MyMuhurtaView`, `MarriageMatchView`) maintain stable, fixed-dimension component footprints (astrological charts, data tables, profile panels) rather than dynamically stretching, squashing, or reflowing components when the application window is resized.
@@ -83,8 +85,9 @@ The `core` package contains the primary astrological orchestrators encapsulating
   - `MuhurtaProfile`: Represents a person via full `Horoscope` or quick-entry Janma Rasi/Nakshatra.
   - `BalamWindowDetails`: Immutable snapshot of transit window segments, suitabilities, and timing windows.
   - `TaraBalamResult`, `ChandraBalamResult`, `BalamRowBean`, `BalamDateCell`.
-- **Enums:** Strongly typed domain concepts with embedded astrological logic:
-  - `Planet`, `Rasi`, `Nakshathra`, `Tara`, `AmirthathiYoga`, `Thithi`, `Paksha`, `Karana`, `Yoga`, `WeekDay`, `ChandraHouse`, `BalamRank`.
+- **Core Domain Enums / Helpers (`app.astrosoft.core`):** `BalamRank` (in `app.astrosoft.core`, alongside `BalamFilterMode`, `NakshatraEventSuitability`).
+- **Enums (`app.astrosoft.consts`):** Strongly typed domain concepts with embedded astrological logic:
+  - `Planet`, `Rasi`, `Nakshathra`, `Tara`, `AmirthathiYoga`, `Thithi`, `Paksha`, `Karana`, `Yoga`, `WeekDay`, `ChandraHouse`.
 
 ### 2.5 Persistence & State
 - **File Storage:** Horoscopes serialized to `.ash` files, My Muhurta sessions to `.muh` files, and Marriage Match / Compatibility records to `.asc` files via `XMLHelper`. All documents implement `NotesOwner` and serialize rich-text notes metadata inside `<Notes>` CDATA blocks with auto-backup (`.bak`) generation on save.
@@ -93,7 +96,7 @@ The `core` package contains the primary astrological orchestrators encapsulating
 ### 2.6 Build & Versioning Pipeline
 - **Ant Build (`build.xml`)**:
   - `compile`: Compiles sources anchored to **Java 21 (LTS)** using `release="21"`.
-  - `generate-version`: Invokes Ant `<tstamp>` to generate a 24-hour timestamp in `yyyyMMdd:HHmmss` format and writes `version.properties` to `resources/` and `deploy/resources/`.
+  - `generate-version`: Invokes Ant `<tstamp>` to generate a 24-hour timestamp in `yyyyMMdd:HHmmss-z` format and writes `version.properties` to `resources/` and `deploy/resources/`.
   - `deploy`: Packages `bin/AstroSoft.jar` embedding `Implementation-Version: ${build.version}` and `Create-Date` in `MANIFEST.MF`.
   - JVM flags: Runtime invocations include `--add-exports java.desktop/sun.awt=ALL-UNNAMED --add-opens java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.awt.shell=ALL-UNNAMED` for modern Java module boundaries.
 

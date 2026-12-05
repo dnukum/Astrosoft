@@ -30,10 +30,10 @@ To verify that all classes compile, `bin/AstroSoft.jar` packages without errors,
 ```
 
 **Verification Gates Enforced**:
-1. Clean compilation of all 429+ source files via `ant clean deploy`.
+1. Clean compilation of all source files via `ant clean deploy`.
 2. Existence and timestamp parity between `bin/AstroSoft.jar` and `resources/version.properties`.
 3. Bytecode presence check for core modern classes (`DiagnosticsDialog`, `SystemDiagnostics`, `PlanetDetailsDialog`, `AshtavargaDialog`, etc.).
-4. 100% pass across all 7 test classes in `run_ui_smoke.sh`.
+4. 100% pass across all test classes in `run_ui_smoke.sh`.
 
 ---
 

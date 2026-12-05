@@ -8,6 +8,7 @@ import app.astrosoft.consts.Varga;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.comp.Chart;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.util.AstroUtil;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -422,13 +423,7 @@ public class TransitChartDialog extends AstrosoftDialog {
      * will have already entered the destination sign and chart positions will match.
      */
     public static Date roundUpToMinute(Date date) {
-        if (date == null) return null;
-        long time = date.getTime();
-        long remainder = (time % 60000L + 60000L) % 60000L;
-        if (remainder > 0) {
-            return new Date(time + (60000L - remainder));
-        }
-        return date;
+        return AstroUtil.roundUpToMinute(date);
     }
 
     private String formatSubtitle(Date instant, Place place) {

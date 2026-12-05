@@ -21,17 +21,17 @@ The My Muhurta screen (`MyMuhurtaView.java`) presents an integrated dashboard pa
 |  - Rahu Kalam, Yama Kandam         |                                                               |
 |  - Subha Hora                      |  (When Expanded)                                              |
 |  - Tara Balam, Chandra Balam       |  +---------------------------------------------------------+  |
-|                                    |  | Balam Calendar Grid (Month/Year controls, Update)       |  |
+|                                    |  | Balam Calendar Grid (Month/Year, BalamFilterMode, Hide) |  |
 |  Action Buttons (Bottom-Right):    |  +---------------------------------------------------------+  |
-|  [Summarize]  [Edit Date/Time]     |  | Two-Column HTML Window Details (57% / 43% split)        |  |
+|  [Summarize]  [Edit Date/Time]     |  | Atomic Subha Hora Workbench (TimeRibbon, List, Details) |  |
 +------------------------------------+---------------------------------------------------------------+
 ```
 
 ### 1.1 Left Column: Panchanga Table & Action Buttons
 - **Layout & Positioning**: Anchored in `BorderLayout.WEST`. To avoid awkward vertical stretching on large monitors, the content is wrapped in a top-aligned `BorderLayout.NORTH` container.
 - **Fixed Column Widths**:
-  - Key column (`AstrosoftTableColumn.Key`): 130px.
-  - Value column (`AstrosoftTableColumn.Value`): 270px (total table width: 400px).
+  - Key column (`AstrosoftTableColumn.Key`): 140px.
+  - Value column (`AstrosoftTableColumn.Value`): 260px (total table width: 400px).
 - **Row Hierarchy & Panchanga Elements**:
   - Displays event metadata (`Date`, `Time`, `Location`) followed by solar events (`Sunrise`, `Sunset`).
   - Separates civil day from astrological day: **`Day`** displays the civil weekday (midnight-to-midnight), immediately followed by **`Vara (Solar Day)`** displaying the Vedic sunrise-to-sunrise solar day transition formatted as `prevDay -> (sunrise time) currentDay` (e.g. `Wednesday -> (06:42 AM) Thursday`).
@@ -45,13 +45,13 @@ The My Muhurta screen (`MyMuhurtaView.java`) presents an integrated dashboard pa
   - **"Edit Date/Time"**: Opens `MuhurtaConfigDialog` allowing interactive changes to event date, time, and geographic location without leaving the screen.
 
 ### 1.2 Right Column: Multi-Chart Dashboard
-- **Chart Selection**: Rasi charts only (360x320 px each). Navamsa charts are deliberately omitted to preserve visual clarity.
+- **Chart Selection**: Rasi charts only (`348x296` px each). Navamsa charts are deliberately omitted to preserve visual clarity.
   - **Muhurta Chart**: Transit planetary positions and Ascendant computed for the exact event instant and location.
   - **Person 1 Rasi Chart**: Natal horoscope of the primary person (loaded via Profile dialog or file).
   - **Person 2 Rasi Chart**: Natal horoscope of partner/secondary person.
 - **People Toolbars**: Mounted above the chart area. Contains load/edit/clear buttons for Person 1 and Person 2.
 - **Calendar Toggle Button**:
-  - Rounded button labeled "Show Balam Calendar" / "Hide Balam Calendar" (160x30 px).
+  - Rounded button labeled "Show Balam Calendar" / "Hide Balam Calendar" (`168x28` px).
   - Centered inside a control strip aligned directly with the first (Muhurta) chart column (`chartSize.width`).
   - Disabled and hidden when no personal profile is loaded; visible and enabled when Person 1 or Person 2 is present.
 
@@ -87,10 +87,10 @@ Let $D = \text{sunset}_d - \text{sunrise}_d$ (daylight length) and $R = \text{su
 - **Main Table Presentation**: Evaluated at event instant with transitions displayed through the next civil midnight (e.g. `Siddha → (15 Oct, 04:30 IST) Amirtha`).
 - **Inauspicious Warning**: `Marana` yoga is displayed in red font (`<font color='red'>Marana</font>`). When transitions occur, only the keyword `Marana` is wrapped in red tags; transition arrows and timestamps remain in standard font.
 
-### 2.3 Matching-Star Event Suitability (`NakshatraEventSuitability.java`)
+### 2.3 Matching-Star Event Suitability (`NakshatraEventSuitability.java`, `MuhurtaEvent.java`)
 Evaluates permitted activities for the selected Balam cell's matching stars (the intersection of personal Tara and Chandra balam candidates, distinct from the transit star).
-- **Nine Categories**: General, Travel, Medication, Property, Trade, Study, Farming, Marriage, Construction.
-- **Rule Source**: Domain mapping matrix. "General" applies strictly to Magha, Chitra, and Swati alongside specific activities.
+- **Nine Categories (`MuhurtaEvent`):** `Marriage`, `Baby Shower`, `Ear Piercing`, `Education Commencement`, `Vehicle Buying`, `Construction Commencement`, `House Warming`, `Travel`, and `General`.
+- **Rule Source**: Domain mapping matrix. `General` applies strictly to `Magam`, `Chittirai`, and `Swathi` alongside specific activities.
 - **Empty Set Behavior**: Stars with no recommended activities display `<font color='red'>Not recommended</font>`.
 
 ### 2.4 Personal Balams (`MyMuhurta.java`)
@@ -106,52 +106,13 @@ Subdivides arbitrary time windows into contiguous segments $[start, end)$ classi
 
 ## 3. Balam Calendar & Window Details Presentation
 
+> **Superseded by [BALAM_CALENDAR_FILTER_SPEC.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/BALAM_CALENDAR_FILTER_SPEC.md):** The `BalamCalendarPanel` controls (`JComboBox<BalamFilterMode>`, `hideZeroRowsCheck`) and the **Atomic Subha Hora Workbench** (`TimeRibbonBar`, `JList<SubhaHoraSlice>`, and `Panchanga Details` inspector + `Update` button) are specified in [BALAM_CALENDAR_FILTER_SPEC.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/BALAM_CALENDAR_FILTER_SPEC.md).
+
 ### 3.1 Inline Calendar Panel (`BalamCalendarPanel.java`)
 - Embedded directly below the charts inside `flyoutHost` when toggled.
 - **Navigation Controls**: Non-editable month/year selectors with synchronized arrow buttons (rolling span $\pm 50$ years) in the top center/left panel.
-- **Filter / Show All Toggle**:
-  - Positioned in the top right control panel.
-  - **Default State**: Label `Filter`, displaying all raw monthly transit segments.
-  - **Filtered State**: Label `Show All`, filtering out inauspicious segments based on:
-    - **Tara Balam = 7** (*Naidhana*) for Person 1 or Person 2.
-    - **Chandra Balam = 8** (*Ashtama*) for Person 1 or Person 2.
-  - Surviving segments remain intact with their exact original start and end timestamps.
-  - **Stickiness**: Toggle state persists across month and year navigation controls (`Prev Month`, `Next Month`, and combo choices).
+- **Filter & Row Visibility**: Uses `JComboBox<BalamFilterMode>` (`None`, `Personal Balam`, and 11 Event Categories) + `JCheckBox` (`"Hide 0-match rows"`).
 - **Row Selection**: Clicking a row immediately synchronizes the main screen via `applyCalendarDate(startInstant, endInstant)`, updating the Muhurta chart and Panchanga table synchronously, and triggers asynchronous loading of window details.
-
-### 3.2 Two-Column Details View (50% / 50% Horizontal Split with Wrapping)
-
-Divided by a subtle horizontal split pane with 50/50 resize weighting. Both panels enforce horizontal viewport width tracking so all text wraps cleanly without squeezing the opposite column.
-
-#### Left Column (50% width)
-1. **Window Boundaries**:
-   - `<b>Start:</b> dd MMM yyyy, hh:mm a z`
-   - `<b>End:</b> dd MMM yyyy, hh:mm a z`
-   - `<b>Sunrise on <MMM d>:</b> hh:mm a z` (included immediately below `End` if and only if the time window straddles a local sunrise; omitted if the window does not straddle a sunrise).
-2. **Matching-Star Event Suitability**:
-   - `<b><Star>:</b> <Activities>` (or `<font color='red'>Not recommended</font>`)
-   - Blank separator line.
-3. **Transit Moon**:
-   - `<b>Transit Moon:</b> <Nakshathra> in <Rasi> (<Lord>)`
-   - Blank separator line.
-4. **Panchanga & Transitions**:
-   - **Thithi**: Timed transitions (`&rarr; (dd MMM, hh:mm a z)`). `Amavasya`, `Prathamai`, `Ashtami`, `Navami`, and Riktha thithis in red.
-   - **Varam**: Local weekday. `Tuesday` and `Saturday` in red.
-   - **Amirthathi Yoga**: Evaluated via sunrise Vara. `Marana` in red.
-   - **Yoga (Nitya Yoga)** & **Karana**: Classified transition sequences (`&rarr; (dd MMM, hh:mm a z)`).
-
-#### Right Column (50% width)
-- **Subha Hora Selection & Update Action**:
-  - Horizontal control row containing `<b>Subha Hora:</b>` label, interactive dropdown combo box (`horaCombo`), and the **Update** button.
-  - The dropdown is populated with all overlapping Subha Horas in that transit window, formatted in 12-hour AM/PM time (`hh:mm a` or `dd MMM, hh:mm a`), plus an option for `Window Start (<time>)`.
-  - The first Subha Hora is selected by default.
-  - When the user clicks **Update**, the chosen Subha Hora start instant (or window start) is applied to the main Muhurta event time.
-- **Available Subha Horas**:
-  - Heading `<b>Available:</b>` followed by bulleted list of all individual Subha Hora time intervals overlapping the transit window formatted in 12-hour AM/PM time (`dd MMM yyyy, hh:mm a z`), or `Not Applicable` if none.
-- **Abhijit Muhurta**: Intersecting intervals (with `[Wednesday: additional scrutiny]` if applicable) or `Not Applicable`.
-- **Brahma Muhurta**: Intersecting intervals or `Not Applicable`.
-- Partial intersections are labelled `(partial overlap)`.
-- **Typography & Formatting Consistency**: Both panes use 13px base font (`SansSerif`) with generous vertical spacing and line-height (1.45 - 1.5). Standardized 12-hour AM/PM formatting (`hh:mm a` / `hh:mm a z`) is applied consistently across all panels (Balam Calendar dates, detail view boundaries, sunrises, timed transitions, Subha Hora choices, and timing blocks).
 
 ---
 

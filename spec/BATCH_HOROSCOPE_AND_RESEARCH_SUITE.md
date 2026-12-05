@@ -80,8 +80,8 @@ Users can point Astrosoft at a single `.ash` file, a list of `.ash` files, or an
 | **Output Format** | Markdown (`.md`) | Any combination of `md`, `xml`, `pdf`, or `all` |
 | **Output Location** | Side-by-side with each source `.ash` file | Custom output directory (`--out <dir>`) |
 | **Existing Output Files** | **Skip** if target output file already exists | Explicit overwrite flag (`--overwrite`) |
-| **Language** | English | Tamil |
-| **Chart Display Style** | South Indian | North Indian / East Indian (where applicable) |
+| **Language** | English | *(Tamil deferred in Phase 1 CLI; see `BATCH_HOROSCOPE_CLI_SPEC.md`)* |
+| **Chart Display Style** | South Indian | *(UI-only; deferred in Phase 1 CLI)* |
 | **Ayanamsa** | Lahiri | B.V. Raman, Krishnamurthi (KP) |
 | **Rahu / Ketu Node** | Mean Node | True Node |
 
@@ -94,15 +94,15 @@ Every batch-exported horoscope includes the full depth of Astrosoft’s single-c
 5. **Ashtakavarga:** Bhinnashtakavarga (BAV) and Sarvashtakavarga (SAV) bindu tables.
 6. **Shadbala & Bhava Bala:** Complete six-fold planetary strength and house strength metrics.
 7. **Vimshottari Dasa Timelines:** Mahadasa and Bhukti periods with unambiguous start/end dates.
-8. **Classical Yogas *(Enrichment for Research)*:** Detected planetary yogas (e.g., Gajakesari, Budhaditya, Pancha Mahapurusha, Raja/Dhana Yogas) and their participating planets.
+8. **Classical Yogas *(Deferred from Phase 1)*:** Detected planetary yogas (e.g., Gajakesari, Budhaditya, Pancha Mahapurusha, Raja/Dhana Yogas) — deferred to a separate modern Yoga detector per `BATCH_HOROSCOPE_CLI_SPEC.md`.
 
 ### 3.4 Fault Tolerance & Run Summary
 - **Per-File Error Isolation:** If one `.ash` file in a batch of 5,000 is corrupted or unreadable, the batch generator logs the error for that file and continues processing the remaining charts.
 - **Completion Summary:** At the end of a run, the tool outputs a concise summary (`Total discovered`, `Generated`, `Skipped (already exists)`, `Failed` with filenames and reasons).
 
 ### 3.5 Experience Rollout: CLI First, UI Ready
-- **v1 (Command-Line Interface):** Headless CLI tool suitable for terminal execution, shell scripts, and large research folders.
-- **v2 (Astrosoft Desktop UI Hook):** A `File -> Batch Export...` dialog in Astrosoft that wraps the exact same batch engine with a folder picker, format checkboxes, calculation dropdowns, and a progress bar.
+- **v1 (Command-Line Interface — Shipped in Phase 1):** Headless CLI tool (`BatchHoroscopeCli`) suitable for terminal execution, shell scripts, and large research folders.
+- **v2 (Astrosoft Desktop UI Hook — Deferred):** A `File -> Batch Export...` dialog in Astrosoft that wraps the exact same batch engine (deferred from Phase 1 per `BATCH_HOROSCOPE_CLI_SPEC.md`).
 
 ---
 

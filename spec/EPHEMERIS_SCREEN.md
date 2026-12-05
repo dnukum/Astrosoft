@@ -28,7 +28,7 @@ Preserve the existing **Basic** Ephemeris screen unchanged as the default experi
 | **Time Stepping** | None | Inline **Hour** (`<< [step] >>`) and **Minute** (`<< [step] >>`) controls in Daily mode only |
 | **Rollover** | None | Stepping past midnight/month/year rolls over full `Calendar` across days, months, and years |
 | **Ascendant (`As`) Column** | Omitted | Included in **Daily** mode immediately after `Date` (omitted in Monthly mode) |
-| **Live D1 Chart** | None | **D1 (`Varga.Rasi`) `Chart` card** on the right showing all 9 planets + Ascendant for the **chosen row** |
+| **Live D1 Chart** | None | **D1 (`Varga.Rasi`) `Chart` card** on the right showing all 9 planets + Ascendant for the **chosen row** in **Daily** mode (hidden in Monthly mode) |
 | **Preference Scope** | Reads global `AstrosoftPref` | **Session-only** in-memory `Calendar` + `Place` (never overwrites `AstrosoftPref`) |
 
 ---
@@ -47,7 +47,7 @@ Preserve the existing **Basic** Ephemeris screen unchanged as the default experi
 - `Calendar activeDateTime` (year, month, day-of-month, hour `0..23`, minute `0..59`, `second = 0`).
 - `Place sessionPlace` (session-only; never mutates `AstrosoftPref`).
 - `Ephemeris.Mode ephMode` (`Daily` or `Monthly`).
-- `int selectedMonthRow` (`0..11`, tracks selected row in Monthly mode for `Monthly -> Daily` carry-over, D1 chart, and `restoreSessionState`).
+- `int selectedMonthRow` (`0..11`, tracks selected row in Monthly mode for `Monthly -> Daily` carry-over and `restoreSessionState`; the D1 chart card is hidden in Monthly mode).
 
 ---
 
@@ -56,12 +56,13 @@ Preserve the existing **Basic** Ephemeris screen unchanged as the default experi
 ### 3.1 `Ephemeris.getPlanetChartData(int rowIndex)`
 - Bounds check: if `ephemeris == null || ephemeris.isEmpty()`, return `null`; clamp `rowIndex` to `[0, ephemeris.size() - 1]`.
 - **Daily mode:** Uses `ephemeris.get(rowIndex)` (which already includes `Planet.Ascendant` + all 9 planets for day `rowIndex + 1` at `calcTimeHours` and `place`).
-- **Monthly mode:** Uses `ephemeris.get(rowIndex)` for the 9 planets on the 1st of month `rowIndex`, and explicitly sets `swissHelper.setSweDate(new SweDate(cal.get(Calendar.YEAR), rowIndex + 1, 1, calcTimeHours - place.timeZone()))` before calling `swissHelper.getAscendantEphData(place.longitude(), place.latitude())` so the D1 chart always has a valid Ascendant even though the Monthly table omits the `As` column.
+- **Monthly mode:** `Ephemeris.getPlanetChartData(int)` supports Monthly mode by using `ephemeris.get(rowIndex)` for the 9 planets on the 1st of month `rowIndex` and computing `Ascendant` via `swissHelper.getAscendantEphData(...)` (note: `EphemerisView` hides the D1 Chart card in Monthly mode).
 - **Mapping `EphData` → `PlanetChartData`:**
-  - `positions`: `ephData.getHouse().ordinal() + 1` (`1..12` Rasi index) for each `Planet` in `Planet.planetsAsc()`.
+  - `positions`: `ephData.getHouse().ordinal() + 1` (`1..12` Rasi index) for each `Planet` in `Planet.allPlanets()` (handling `Planet.Ascendant` separately).
   - `longitudes`: `ephData.getHouse().ordinal() * 30.0 + ephData.getPosition()` (`0..360°`) for chart tooltips.
   - `stars`: `Nakshathra.ofDeg(longitude)` for chart tooltips.
   - `directions`: `ephData.isReverse()` (`true` = **retrograde**, `false` = **direct**, matching `SwissHelper.getPlanetDirection()`, `Panchang.getPlanetChartData()`, and `PlanetCellRenderer`).
+  - `planetCombustion`: populated via `pcd.setPlanetCombustion(...)`.
   - Returns `new PlanetChartData(Varga.Rasi, positions, directions, stars, longitudes)`.
 
 ---
@@ -69,19 +70,19 @@ Preserve the existing **Basic** Ephemeris screen unchanged as the default experi
 ## 4. Expandable Layout, Dual Tables & Chart Theme Inheritance
 
 ### 4.1 Window Expandability (`AstroSoft.java` + `EphemerisView.java`)
-- Add `view == View.EPHEMERIS_VIEW` to `AstroSoft.isModernScreen(View)` so `AstroSoft` (`home` has `null` layout) resizes `EphemerisView` to `(0, 0, home.getWidth(), home.getHeight())` on mount and window resize.
+- `AstroSoft.isModernScreen(Component)` handles `EphemerisView` so `AstroSoft` (`home` has `null` layout) resizes `EphemerisView` to `(0, 0, home.getWidth(), home.getHeight())` on mount and window resize.
 - `EphemerisView` retains `super(new Dimension(860, 500), loc)` (preserving `LegacyScreensRegressionTest` offscreen dimensions) and expands seamlessly when `AstroSoft` resizes it to `home`'s bounds.
 - `EphemerisView` uses `BorderLayout`:
   - `NORTH`: Slim `Basic | Advanced` mode switcher strip.
   - `CENTER`: `CardLayout` (`bodyCardPanel`) holding:
-    1. `"Basic"` card: Wraps the legacy `TitledTable` in a top-left-anchored panel (`FlowLayout(FlowLayout.LEFT, 0, 0)`) so Basic mode stays at its exact legacy `860×500` footprint and is never stretched.
-    2. `"Advanced"` card: Expandable `JPanel(new BorderLayout(0, 10))` with `UIConsts.CANVAS_BACKGROUND` and `EmptyBorder(8, 10, 10, 10)`:
+    1. `"Basic"` card: Wraps the legacy `TitledTable` in a top-left-anchored panel (`FlowLayout(FlowLayout.LEFT, 12, 8)`) so Basic mode stays at its exact legacy `860×500` footprint and is never stretched.
+    2. `"Advanced"` card: Expandable `JPanel(new BorderLayout(0, 12))` with `UIConsts.CANVAS_BACKGROUND` and `EmptyBorder(12, 16, 14, 16)`:
        - `NORTH`: Themed rounded toolbar card (`DatePickerDialog` button, `Time & Location` pill, `Hr` & `Min` steppers, `Daily`/`Monthly` toggle).
        - `CENTER`: `JSplitPane(JSplitPane.HORIZONTAL_SPLIT)` with `resizeWeight = 1.0`, `setContinuousLayout(true)`, `setBorder(null)`, `setDividerSize(8)`:
          - **Left (`CENTER`):** Themed Ephemeris table card (`advTable` inside a themed `JScrollPane` with `ModernScrollBarUI`), expanding both horizontally and vertically with the window.
-         - **Right:** Themed **D1 Chart Card** (`preferredSize ~ 340×380`, `minimumSize ~ 320×340`) containing:
+         - **Right (Daily mode only; hidden in Monthly mode):** Themed **D1 Chart Card** (`preferredSize = 356×396`, `minimumSize = 336×356`) containing:
            - Card header (`"D1 Rasi Chart"` + selected date/time subtitle, e.g., `"Dec 5, 2026 • 03:00 AM"`).
-           - Live `Chart(planetChartData, new Dimension(300, 300))` centered in the card (supports South Indian & North Indian `ChartStyle` and `rebuildChartsInComponent`).
+           - Live `Chart(planetChartData, D1_CHART_SIZE)` (`316×316`) centered in the card (supports South Indian & North Indian `ChartStyle` and `rebuildChartsInComponent`).
 
 ### 4.2 Separate Tables (`basicTable` vs `advTable`)
 - Keep two `AstrosoftTable` instances sharing `tableModel` (`AstrosoftTableModel`):
@@ -97,7 +98,7 @@ In **Advanced mode**, all surfaces use existing `UIConsts.ChartTheme` APIs:
   - `advTable.setBackground(theme.getBackground())`, `advTable.setForeground(theme.getPlanetForeground())`, `advTable.setGridColor(theme.getBorderColor())`, `advTable.setSelectionBackground(theme.getPrimaryAccentColor())`, `advTable.setSelectionForeground(Color.WHITE)`.
   - `advTable.getTableHeader()`: `setBackground(theme.getBackground())`, `setForeground(theme.getLabelColor())`, bottom matte border `theme.getBorderColor()`.
 - **`EphemerisCellRenderer` (Advanced instance):**
-  - Parameterized (e.g., `new EphemerisCellRenderer(true)`) so in Advanced mode Rasi symbols use `theme.getScoreColor()` (or `theme.getPrimaryAccentColor()`) and retrograde `[R]` uses a high-contrast red/accent, switching to `getForeground()` when `rowSelected == true`. Basic mode keeps `new EphemerisCellRenderer()` unchanged.
+  - Parameterized (`new EphemerisCellRenderer(true)`) so in Advanced mode Rasi symbols use `UIConsts.getChartTheme().getPrimaryAccentColor()` and retrograde `[R]` uses `UIConsts.getChartTheme().getAscendantColor()`, switching to `getForeground()` when `rowSelected == true`. Basic mode keeps `new EphemerisCellRenderer()` unchanged.
 
 ---
 
@@ -114,14 +115,14 @@ In **Advanced mode**, all surfaces use existing `UIConsts.ChartTheme` APIs:
 - **`ChartTheme`, `Language`, `Ayanamsa`, `RahuNode` changes (`refreshActiveView` / `optionThemeChanged`):**
   - Capture `(uiMode, activeDateTime, sessionPlace, ephMode, selectedMonthRow)` before rebuilding `EphemerisView`, and restore all 5 fields via `restoreSessionState(...)`.
 - **`ChartStyle` change (`optionStyleChanged`):**
-  - `refreshAllChartsAndCachedViews()` -> `rebuildChartsInComponent(EphemerisView)` automatically rebuilds the embedded `Chart` (South ↔ North Indian) while preserving `baseChartSize` (`300×300`) and all session state.
+  - `refreshAllChartsAndCachedViews()` -> `rebuildChartsInComponent(EphemerisView)` automatically rebuilds the embedded `Chart` (South ↔ North Indian) while preserving `D1_CHART_SIZE` (`316×316`) and all session state.
 
 ---
 
 ## 6. Verification & Test Plan
 
 1. **Core (`EphemerisAdvancedTest`):**
-   - `Ephemeris.getPlanetChartData(rowIndex)` returns non-null `PlanetChartData` with `Varga.Rasi`, valid `Ascendant` (in both Daily and Monthly modes), all 9 planets, `longitudes` (`0..360`), and `isReverse()` retrograde flags (`true` = retrograde).
+   - `Ephemeris.getPlanetChartData(rowIndex)` returns non-null `PlanetChartData` with `Varga.Rasi`, valid `Ascendant` (in Daily and Monthly core calculation), all 9 planets, `longitudes` (`0..360`), `planetCombustion`, and `isReverse()` retrograde flags (`true` = retrograde).
 2. **UI, Expandability & Theme (`EphemerisAdvancedTest`):**
    - `Basic` mode remains default and passes `LegacyScreensRegressionTest` unchanged.
    - `Advanced` mode builds expandable `JSplitPane`, applies `UIConsts.getChartTheme()` colors to `advTable`, renders a `Chart` component reflecting the selected row, and updates `Chart` on `stepActiveMinutes(...)` and row selection.

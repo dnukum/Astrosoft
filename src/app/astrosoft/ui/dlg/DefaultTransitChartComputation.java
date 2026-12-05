@@ -6,6 +6,7 @@ import app.astrosoft.beans.PlanetaryInfo;
 import app.astrosoft.consts.Planet;
 import app.astrosoft.consts.Rasi;
 import app.astrosoft.core.Horoscope;
+import app.astrosoft.util.AstroUtil;
 import app.astrosoft.util.SwissHelper;
 import app.astrosoft.util.TransitHelper;
 import swisseph.SweDate;
@@ -235,7 +236,7 @@ public class DefaultTransitChartComputation implements TransitChartComputation {
             }
             double targetJd = (low + high) / 2.0;
             Date transDate = SweDate.getDate(targetJd);
-            Date rounded = TransitChartDialog.roundUpToMinute(transDate);
+            Date rounded = AstroUtil.roundUpToMinute(transDate);
             if (rounded.getTime() < instant.getTime()) {
                 return new SignTransition(currentRasi.previous(), currentRasi, transDate);
             }
@@ -289,7 +290,7 @@ public class DefaultTransitChartComputation implements TransitChartComputation {
 
             if (targetJd > 0 && fromRasi != null && toRasi != null) {
                 Date transDate = SweDate.getDate(targetJd);
-                Date rounded = TransitChartDialog.roundUpToMinute(transDate);
+                Date rounded = AstroUtil.roundUpToMinute(transDate);
                 if (rounded.getTime() < instant.getTime()) {
                     return new SignTransition(fromRasi, toRasi, transDate);
                 }

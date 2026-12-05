@@ -132,6 +132,10 @@ public enum Planet {
 		return EnumSet.of(Mars, Sun, Saturn, Ra_Ke);
 	}
 	
+	/**
+	 * Whole-sign Moolatrikona rasi per B.V. Raman (Graha and Bhava Balas, Table II).
+	 * See spec/DOMAIN_BASELINE.md for degree-based notes and BPHS/PyJHora comparisons.
+	 */
 	public Rasi moolaTrikonaRasi(){
 		switch(this){
 			case Sun: return Rasi.Simha;

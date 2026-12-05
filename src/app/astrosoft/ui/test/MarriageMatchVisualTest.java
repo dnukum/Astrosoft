@@ -39,7 +39,10 @@ public class MarriageMatchVisualTest {
 		viewDashboard.paint(g1);
 		g1.dispose();
 
-		File out1 = new File("/Users/mukunds100/.gemini/antigravity/brain/1cda3d64-9487-4165-8fa9-01b571628650/marriage_match_dashboard.png");
+		File out1 = new File("scratch/marriage_match_dashboard.png");
+		if (out1.getParentFile() != null) {
+			out1.getParentFile().mkdirs();
+		}
 		ImageIO.write(imgDashboard, "png", out1);
 		System.out.println("Saved Dashboard image to: " + out1.getAbsolutePath());
 
