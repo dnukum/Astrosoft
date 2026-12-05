@@ -89,7 +89,7 @@ public class MuhurtaDocumentTest extends TestCase {
             BalamFilterMode.JOB_INTERVIEW, view.getDocument().getEventRule());
     }
 
-    public void testNewAndOldModeTogglePreservesEventRuleAndSwapsFlyout() {
+    public void testBalamFlyoutPreservesEventRuleAcrossToggle() {
         Date dt = sampleDate();
         MuhurtaProfile p1 = new MuhurtaProfile("Sample Person", Rasi.Mesha, Nakshathra.Ashwini);
         MyMuhurtaView view = new MyMuhurtaView(new java.awt.Point(0, 0), p1);
@@ -98,24 +98,28 @@ public class MuhurtaDocumentTest extends TestCase {
         doc.setEventRule(BalamFilterMode.BUSINESS_DECISIONS);
         view.loadDocument(doc);
 
+        assertNull("Old mode button must be absent", findButton(view, "Old"));
+        assertNull("New mode button must be absent", findButton(view, "New"));
+
         javax.swing.JButton showBalamBtn = findButton(view, "Show Balam Calendar");
         assertNotNull(showBalamBtn);
         showBalamBtn.doClick();
-        assertNotNull("New mode should use BalamCalendarPanel", view.getBalamPanel());
+        assertNotNull("BalamCalendarPanel must open on Show Balam Calendar", view.getBalamPanel());
+        assertEquals("BalamCalendarPanel must reflect loaded Event Rule",
+            BalamFilterMode.BUSINESS_DECISIONS, view.getBalamPanel().getFilterCombo().getSelectedItem());
 
-        javax.swing.JButton oldBtn = findButton(view, "Old");
-        javax.swing.JButton newBtn = findButton(view, "New");
-        assertNotNull("Old mode button must exist", oldBtn);
-        assertNotNull("New mode button must exist", newBtn);
-
-        oldBtn.doClick();
-        assertNull("Old mode should swap out New BalamCalendarPanel", view.getBalamPanel());
-        assertEquals("Event Rule must remain preserved on document while in Old mode",
+        javax.swing.JButton hideBalamBtn = findButton(view, "Hide Balam Calendar");
+        assertNotNull(hideBalamBtn);
+        hideBalamBtn.doClick();
+        assertNull("BalamCalendarPanel must close on Hide Balam Calendar", view.getBalamPanel());
+        assertEquals("Event Rule must remain preserved on document while flyout is hidden",
             BalamFilterMode.BUSINESS_DECISIONS, view.getDocument().getEventRule());
 
-        newBtn.doClick();
-        assertNotNull("Switching back to New mode must restore BalamCalendarPanel", view.getBalamPanel());
-        assertEquals("Restored New BalamCalendarPanel must keep Event Rule",
+        javax.swing.JButton reopenBalamBtn = findButton(view, "Show Balam Calendar");
+        assertNotNull(reopenBalamBtn);
+        reopenBalamBtn.doClick();
+        assertNotNull("Reopening BalamCalendarPanel must restore flyout", view.getBalamPanel());
+        assertEquals("Reopened BalamCalendarPanel must keep Event Rule",
             BalamFilterMode.BUSINESS_DECISIONS, view.getBalamPanel().getFilterCombo().getSelectedItem());
     }
 

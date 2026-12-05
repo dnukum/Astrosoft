@@ -48,9 +48,10 @@
 		<echo file="${dist_resources_dir}/version.properties">build.version=${build.version}
 build.date=${tstamp.default}
 </echo>
-		<echo file="${resources_dir}/version.properties">build.version=${build.version}
-build.date=${tstamp.default}
-</echo>
+	</target>
+
+	<target name="sync-version-source" description="Syncs generated version.properties to tracked resources for deploy" depends="generate-version">
+		<copy file="${dist_resources_dir}/version.properties" tofile="${resources_dir}/version.properties" overwrite="true" />
 	</target>
 
 	<target name="build" description="Builds Astrosoft Application" depends="compile,copy-resources,generate-version" />
@@ -85,7 +86,7 @@ build.date=${tstamp.default}
 
 	<target name="build-run" description="Builds and Runs Astrosoft Application" depends="build" />
 
-	<target name="deploy" description="Creates and deploys AstroSoft.jar" depends="build">
+	<target name="deploy" description="Creates and deploys AstroSoft.jar" depends="build,sync-version-source">
 
 		<manifestclasspath property="lib.list" jarfile="${bin_dir}/AstroSoft.jar">
 			<classpath refid="libraries" />

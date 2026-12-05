@@ -1109,7 +1109,7 @@ public class BalamCalendarPanel extends JPanel {
         return text;
     }
 
-    /** Presentation only: retained for BalamWindowDetailsTest, MuhurtaWindowsCalculatorTest & LegacyBalamCalendarPanel. */
+    /** Presentation only: retained for BalamWindowDetailsTest & MuhurtaWindowsCalculatorTest. */
     static String buildDetailsHtml(BalamWindowDetails details,
             Nakshathra nak, Rasi rasi) {
         StringBuilder sb = new StringBuilder("<html><body style='font-family:" + UIUtil.getHtmlFontFamily() + "; padding:8px;'><table width='100%' cellpadding='8'><tr><td width='57%' valign='top'>");

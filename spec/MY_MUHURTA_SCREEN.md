@@ -27,18 +27,18 @@ The My Muhurta screen (`MyMuhurtaView.java`) presents an integrated dashboard pa
 +------------------------------------+---------------------------------------------------------------+
 ```
 
-### 1.1 Left Column: Panchanga Table & Action Buttons
-- **Layout & Positioning**: Anchored in `BorderLayout.WEST`. To avoid awkward vertical stretching on large monitors, the content is wrapped in a top-aligned `BorderLayout.NORTH` container.
-- **Fixed Column Widths**:
-  - Key column (`AstrosoftTableColumn.Key`): 140px.
-  - Value column (`AstrosoftTableColumn.Value`): 260px (total table width: 400px).
+### 1.1 Left Column: Panchanga Summary Card (`summaryInspectorPanel`) & Action Buttons
+- **Layout & Positioning**: Anchored in `BorderLayout.WEST` via `leftColumn` (`KeyColWidth + ValueColWidth + 16` = 416px base width, scaled via `UIUtil.scalePx`). To avoid awkward vertical stretching on large monitors, `contentStack` is wrapped in a top-aligned `BorderLayout.NORTH` container.
+- **Summary Inspector (`summaryInspectorPanel`)**:
+  - Vertical `BoxLayout.Y_AXIS` panel inside a 1px bordered `enclosingBox` (`Color.WHITE` background), replacing the legacy `AstrosoftTable` / `CardLayout` switcher.
+  - Key column (`KeyColWidth`: 140px) and Value column (`ValueColWidth`: 260px, total width 400px) rendered as aligned label/text rows.
 - **Row Hierarchy & Panchanga Elements**:
   - Displays event metadata (`Date`, `Time`, `Location`) followed by solar events (`Sunrise`, `Sunset`).
   - Separates civil day from astrological day: **`Day`** displays the civil weekday (midnight-to-midnight), immediately followed by **`Vara (Solar Day)`** displaying the Vedic sunrise-to-sunrise solar day transition formatted as `prevDay -> (sunrise time) currentDay` (e.g. `Wednesday -> (06:42 AM) Thursday`).
   - Followed by `Nakshathra`, `Thithi`, `Paksha`, `Yoga`, `Amirthathi Yoga`, `Karana`, auspicious timings (`Auspicious Time`, `Abhijit Muhurta`, `Brahma Muhurta`), and inauspicious periods (`Rahu Kalam`, `Yama Kandam`).
   - Displays personal scores (`Tara Balam`, `Chandra Balam`) when a profile is selected.
-- **Multi-Line Wrapping**:
-  - Value column utilizes a custom `TableCellRenderer` (`multiLineRenderer`) that dynamically calculates line breaks and sets row heights based on font metrics.
+- **Multi-Line Wrapping (`formatMultiLineValue`)**:
+  - Value text is formatted via `formatMultiLineValue(...)` to wrap cleanly within the value column width.
   - Breaks naturally on comma delimiters (e.g. `Time`, `Location`), en-dash separators (e.g. `Abhijit Muhurta`), or transition arrows (`→` / `->`).
 - **Action Buttons (`createBottomPanel`)**:
   - **"Summarize"**: Opens `MuhurtaSummaryDialog` displaying a formatted plain-text summary suitable for copying or exporting.
