@@ -71,7 +71,12 @@ public class SingleDasaTimelinePanel extends JPanel {
 
 		this.engine = new SingleDasaTimelineEngine(horoscope);
 		this.tableModel = new SingleDasaTimelineTableModel();
-		this.table = new JTable(tableModel);
+		this.table = new JTable(tableModel) {
+			@Override
+			public boolean getScrollableTracksViewportWidth() {
+				return getParent() != null && getPreferredSize().width < getParent().getWidth();
+			}
+		};
 
 		initTable();
 		this.scrollPane = new JScrollPane(table,
@@ -105,18 +110,9 @@ public class SingleDasaTimelinePanel extends JPanel {
 		table.getTableHeader().setForeground(UIConsts.getChartLabelColor());
 		table.getTableHeader().setOpaque(true);
 
-		int[] widths = { 185, 90, 90, 58, 68, 185 };
-		int totalPrefW = 0;
-		for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
-			TableColumn col = table.getColumnModel().getColumn(i);
-			int scaledW = UIUtil.scalePx(widths[i]);
-			col.setPreferredWidth(scaledW);
-			totalPrefW += scaledW;
-		}
+		applyColumnWidths();
 		UIUtil.scaleTableRowHeight(table, 23, 24);
-		if (UIUtil.getUiScalePercent() > 100) {
-			table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-		}
+		table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 
 		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
 			public void valueChanged(ListSelectionEvent e) {
@@ -364,7 +360,18 @@ public class SingleDasaTimelinePanel extends JPanel {
 	public void refreshData() {
 		List<SingleDasaTimelineRow> roots = engine.getTimelineTree(currentWindow);
 		tableModel.setRoots(roots);
+		applyColumnWidths();
 		jumpToCurrentPeriod();
+	}
+
+	private void applyColumnWidths() {
+		int[] widths = { 195, 105, 105, 68, 76, 185 };
+		for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
+			TableColumn col = table.getColumnModel().getColumn(i);
+			int scaledW = UIUtil.scalePx(widths[i]);
+			col.setPreferredWidth(scaledW);
+			col.setMinWidth(scaledW);
+		}
 	}
 
 	public void jumpToCurrentPeriod() {

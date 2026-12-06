@@ -197,7 +197,8 @@ public class HousePACView extends JPanel {
 		pacCardPane.setBorder(new EmptyBorder(4, 6, 4, 6));
 		if (pacCardPane.getEditorKit() instanceof javax.swing.text.html.HTMLEditorKit) {
 			((javax.swing.text.html.HTMLEditorKit) pacCardPane.getEditorKit()).getStyleSheet()
-					.addRule("body, p, div, span, table, td, th, font { font-family: " + UIUtil.getHtmlFontFamily() + "; }");
+					.addRule("body, p, div, span, li, ul, table, td, th, font { font-family: "
+							+ UIUtil.getHtmlFontFamily() + "; font-size: " + UIUtil.scaleFontSize(11) + "px; }");
 		}
 
 		// Attach Right-Click Context Menu for Copy
@@ -225,7 +226,7 @@ public class HousePACView extends JPanel {
 
 		JScrollPane scrollPane = new JScrollPane(pacCardPane,
 				JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-				JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+				JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 		scrollPane.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 224), 1));
 		scrollPane.setOpaque(false);
 		scrollPane.getViewport().setOpaque(true);

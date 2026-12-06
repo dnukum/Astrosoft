@@ -177,6 +177,42 @@ public class AstrosoftTable extends JTable {
     	}
     	setHeaderProperties();
     }
+
+    /**
+     * Disables column squeezing and fits each column to its header and cell
+     * content so wide tables scroll horizontally instead of truncating with "...".
+     */
+    public void enableHorizontalScrollFit(int minColWidth) {
+    	setHeaderProperties();
+    	setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+    	JTableHeader header = getTableHeader();
+    	TableCellRenderer headerRenderer = (header != null) ? header.getDefaultRenderer() : null;
+    	java.awt.FontMetrics hfm = getFontMetrics(headerFont);
+    	int padHeader = UIUtil.scalePx(36);
+    	int padCell = UIUtil.scalePx(20);
+    	int minW = UIUtil.scalePx(minColWidth);
+    	for (int c = 0; c < getColumnCount(); c++) {
+    		TableColumn tc = getColumnModel().getColumn(c);
+    		int w = Math.max(tc.getPreferredWidth(), minW);
+    		Object hv = tc.getHeaderValue();
+    		if (hv != null) {
+    			w = Math.max(w, hfm.stringWidth(hv.toString()) + padHeader);
+    		}
+    		if (headerRenderer != null) {
+    			Component hc = headerRenderer.getTableCellRendererComponent(
+    					this, hv, false, false, -1, c);
+    			w = Math.max(w, hc.getPreferredSize().width + padHeader);
+    		}
+    		for (int r = 0; r < getRowCount(); r++) {
+    			Component cc = prepareRenderer(getCellRenderer(r, c), r, c);
+    			w = Math.max(w, cc.getPreferredSize().width + padCell);
+    		}
+    		tc.setPreferredWidth(w);
+    		tc.setMinWidth(w);
+    	}
+    	UIUtil.scaleTableRowHeight(this, rowHeight + 2, rowHeight + 4);
+    	setHeaderProperties();
+    }
     
     
     public void addCellMouseListener(final Cell cell, final TableCellPopupListener listener){

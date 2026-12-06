@@ -452,7 +452,9 @@ public class Chart extends JPanel{
 
 				JPanel topRow = new JPanel(new BorderLayout());
 				topRow.setOpaque(false);
-				topRow.setBorder(BorderFactory.createEmptyBorder(isCompact ? 1 : 5, isCompact ? 2 : 7, 0, isCompact ? 2 : 7));
+				int topInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(5, UIUtil.scalePx(4));
+				int sideInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(7, UIUtil.scalePx(5));
+				topRow.setBorder(BorderFactory.createEmptyBorder(topInset, sideInset, 0, sideInset));
 
 				int markerPt = isCompact
 						? (isAsc && isMoon ? 8 : 9)
@@ -568,11 +570,6 @@ public class Chart extends JPanel{
                 };
 				panel.add(houseTable, getConstrains(houseNo));
 
-				houseTable.setFont(getClampedFont(Font.BOLD, uniformFontSize, effScale, minHousePt));
-				if (houseSize.height < 68) {
-					houseTable.setRowMargin(1);
-				}
-
 				int pCount = 0;
 				if (chartData instanceof PlanetChartData) {
 					PlanetChartData pcd = (PlanetChartData) chartData;
@@ -582,6 +579,29 @@ public class Chart extends JPanel{
 							pCount = pList.size();
 						}
 					}
+				}
+
+				Font hFont = getClampedFont(Font.BOLD, uniformFontSize, effScale, minHousePt);
+				if (clampFontToChartBounds || UIUtil.getUiScalePercent() > 100) {
+					int colCount = (pCount <= 1) ? 1 : (pCount == 2 ? 2 : 3);
+					int colW = Math.max(16, tableSize.width / colCount);
+					int floorPt = Math.min(minHousePt, 7);
+					int pt = hFont.getSize();
+					while (pt > floorPt) {
+						Font candidate = hFont.deriveFont((float) pt);
+						if (houseTable.getFontMetrics(candidate).stringWidth("Asc") + 14 <= colW) {
+							hFont = candidate;
+							break;
+						}
+						pt--;
+					}
+					if (pt == floorPt) {
+						hFont = hFont.deriveFont((float) floorPt);
+					}
+				}
+				houseTable.setFont(hFont);
+				if (houseSize.height < 68) {
+					houseTable.setRowMargin(1);
 				}
 
 				if (pCount == 1) {
@@ -921,7 +941,12 @@ public class Chart extends JPanel{
 		chartsRow.add(rasi);
 		chartsRow.add(navamsa);
 
-		final int cardW = scaledMode ? UIUtil.scalePx(858) : 858;
+		int rasiW = rasi.getPreferredSize().width;
+		int navW = navamsa.getPreferredSize().width;
+		int gapW = scaledMode ? UIUtil.scalePx(22) : 22;
+		final int cardW = (scaledMode && rasiW > 0 && navW > 0)
+				? Math.min(UIUtil.scalePx(858), rasiW + navW + gapW + UIUtil.scalePx(24))
+				: (scaledMode ? UIUtil.scalePx(858) : 858);
 		final int cardH = scaledMode ? UIUtil.scalePx(402) : 402;
 
 		final JPanel card = new JPanel(null) {

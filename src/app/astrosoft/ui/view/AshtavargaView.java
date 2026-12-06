@@ -741,8 +741,8 @@ public class AshtavargaView extends AstrosoftView {
 				if (w <= 0 || h <= 0) {
 					return;
 				}
-				int contributorColW = 126;
-				int totalColW = 52;
+				int contributorColW = UIUtil.scalePx(126);
+				int totalColW = UIUtil.scalePx(52);
 				int rasiColW = (w - contributorColW - totalColW) / 12;
 				int rowH = h / 10;
 
@@ -803,8 +803,8 @@ public class AshtavargaView extends AstrosoftView {
 					return;
 				}
 
-				int contributorColW = 126;
-				int totalColW = 52;
+				int contributorColW = UIUtil.scalePx(126);
+				int totalColW = UIUtil.scalePx(52);
 				int rasiColW = (w - contributorColW - totalColW) / 12;
 				int gridW = contributorColW + 12 * rasiColW + totalColW;
 				int rowH = h / 10;
@@ -843,21 +843,22 @@ public class AshtavargaView extends AstrosoftView {
 
 					g2.setFont(headerFont);
 					g2.setColor(isTargetNatal ? UIConsts.getChartNatalHighlightColor() : UIConsts.TEXT_DARK_NAVY);
-					drawCenteredString(g2, r.sym(), cx, 2, rasiColW, rowH - 2);
+					drawCenteredString(g2, r.sym(), cx, UIUtil.scalePx(6), rasiColW, rowH - UIUtil.scalePx(6));
 
 					// Asc and Moon micro-markers in top corners of sign column header
 					boolean isAsc = (ascendant == r);
 					boolean isMoon = (moonRasi == r);
+					g2.setFont(markerFont);
+					FontMetrics mfm = g2.getFontMetrics();
+					int markerY = mfm.getAscent() + UIUtil.scalePx(2);
+					int markerPadX = UIUtil.scalePx(3);
 					if (isAsc) {
-						g2.setFont(markerFont);
 						g2.setColor(UIConsts.getChartAscendantColor());
-						g2.drawString("Asc", cx + 3, 9);
+						g2.drawString("Asc", cx + markerPadX, markerY);
 					}
 					if (isMoon) {
-						g2.setFont(markerFont);
 						g2.setColor(UIConsts.getChartMoonColor());
-						FontMetrics mfm = g2.getFontMetrics();
-						g2.drawString("Mo", cx + rasiColW - mfm.stringWidth("Mo") - 3, 9);
+						g2.drawString("Mo", cx + rasiColW - mfm.stringWidth("Mo") - markerPadX, markerY);
 					}
 				}
 

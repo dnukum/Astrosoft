@@ -73,9 +73,9 @@ public class UiScaleMenuTest extends TestCase {
             }
         }
         assertNotNull("UI Scale submenu must exist under Options", uiScaleMenu);
-        assertEquals("UI Scale submenu must have 7 presets", 7, uiScaleMenu.getItemCount());
+        assertEquals("UI Scale submenu must have 2 presets", 2, uiScaleMenu.getItemCount());
 
-        JRadioButtonMenuItem item125 = (JRadioButtonMenuItem) uiScaleMenu.getItem(2);
+        JRadioButtonMenuItem item125 = (JRadioButtonMenuItem) uiScaleMenu.getItem(1);
         assertTrue(item125.getText().startsWith("125%"));
         item125.doClick();
         assertEquals(125, AstroSoft.getPreferences().getUIScale());

@@ -92,6 +92,7 @@ public class ShadBalaView extends AstrosoftView {
 		
 		kalaBalaTable.setColumnWidth(100, AstrosoftTableColumn.NatonnataBala);
 		kalaBalaTable.setColumnColor(AstrosoftTableColumn.KalaBala, Color.RED);
+		kalaBalaTable.enableHorizontalScrollFit(64);
 		
 		return kalaBalaTable;
 	}
@@ -105,6 +106,7 @@ public class ShadBalaView extends AstrosoftView {
 		sthanaBalaTable.setColumnWidth(120, AstrosoftTableColumn.OjaYugmarasyamsaBala);
 		sthanaBalaTable.setColumnWidth(100, AstrosoftTableColumn.SaptavargajaBala);
 		sthanaBalaTable.setColumnColor(AstrosoftTableColumn.SthanaBala, Color.RED);
+		sthanaBalaTable.enableHorizontalScrollFit(64);
 		
 		return sthanaBalaTable;
 	}
@@ -120,6 +122,7 @@ public class ShadBalaView extends AstrosoftView {
 		bhavaBalaTable.setColumnColor(AstrosoftTableColumn.BhavaBala, Color.RED);
 		bhavaBalaTable.setColumnColor(AstrosoftTableColumn.Rupa, Color.RED);
 		bhavaBalaTable.setColumnNumberFormat(AstrosoftTableColumn.Rupa, new DecimalFormat("0.0"));
+		bhavaBalaTable.enableHorizontalScrollFit(64);
 		
 		return bhavaBalaTable;
 	}
@@ -138,6 +141,7 @@ public class ShadBalaView extends AstrosoftView {
 		planetBalaTable.setColumnColor(AstrosoftTableColumn.IshtaBala, UIConsts.DARK_GREEN);
 		planetBalaTable.setColumnNumberFormat(AstrosoftTableColumn.Rupa, new DecimalFormat("0.0"));
 		planetBalaTable.setColumnNumberFormat(AstrosoftTableColumn.ResidentialStrength, new DecimalFormat("00.0"));
+		planetBalaTable.enableHorizontalScrollFit(64);
 		
 		return planetBalaTable;
 	}

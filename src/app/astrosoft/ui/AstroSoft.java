@@ -867,8 +867,16 @@ public class AstroSoft extends javax.swing.JFrame implements
 		JPanel infoView = new InfoView(h.getHoroscopeInfo(), new Point(20,20));
 		
 		Dimension chartDim = UIUtil.scaleDim(418, 365);
-		final Chart rasi = new Chart(new PlanetChartData(Varga.Rasi, h.getPlanetaryInfo()), chartDim);
-		final Chart navamsa = new Chart(new PlanetChartData(Varga.Navamsa, h.getPlanetaryInfo()), chartDim);
+		Dimension effectiveChartDim = chartDim;
+		if (UIUtil.getUiScalePercent() > 100) {
+			int maxW = Math.min(UIUtil.scalePx(chartDim.width), 520);
+			int maxH = Math.min(UIUtil.scalePx(chartDim.height), 520);
+			int side = Math.min(maxW, maxH);
+			int unscaledSide = Math.max(260, (int) Math.round(side * 100.0 / UIUtil.getUiScalePercent()));
+			effectiveChartDim = new Dimension(unscaledSide, unscaledSide);
+		}
+		final Chart rasi = new Chart(new PlanetChartData(Varga.Rasi, h.getPlanetaryInfo()), effectiveChartDim);
+		final Chart navamsa = new Chart(new PlanetChartData(Varga.Navamsa, h.getPlanetaryInfo()), effectiveChartDim);
 		if (UIUtil.getUiScalePercent() > 100) {
 			rasi.setClampFontToChartBounds(true);
 			navamsa.setClampFontToChartBounds(true);

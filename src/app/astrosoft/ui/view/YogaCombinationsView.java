@@ -90,6 +90,12 @@ public class YogaCombinationsView extends AstrosoftView{
 		});
 		
 		add(splitPane,BorderLayout.CENTER);
+		if (UIUtil.getUiScalePercent() > 100) {
+			Dimension pref = getPreferredSize();
+			setPreferredSize(new Dimension(Math.min(pref.width, 1220), pref.height));
+			yogaPanel.setPreferredSize(new Dimension(Math.min(UIUtil.scalePx(yogaSize.width), 260), yogaPanel.getPreferredSize().height));
+			splitPane.setDividerLocation(Math.min(UIUtil.scalePx(yogaSize.width), 260));
+		}
 	}
 	
 	private void yogaChanged(YogaResults.Result selectedYoga) {
@@ -110,7 +116,14 @@ public class YogaCombinationsView extends AstrosoftView{
 		
 		//chartPanel.add(new Chart(new PlanetChartData(Varga.Rasi, planetaryInfo), chartSize), BorderLayout.CENTER);
 		
-		chartPanel.add(new VargaChartPanel(planetaryInfo, chartSize), BorderLayout.CENTER);
+		Dimension effectiveChartSize = chartSize;
+		if (UIUtil.getUiScalePercent() > 100) {
+			int cappedW = Math.min(UIUtil.scalePx(chartSize.width), 540);
+			int cappedH = Math.min(UIUtil.scalePx(chartSize.height), 360);
+			double scale = UIUtil.getUiScalePercent() / 100.0;
+			effectiveChartSize = new Dimension((int) Math.round(cappedW / scale), (int) Math.round(cappedH / scale));
+		}
+		chartPanel.add(new VargaChartPanel(planetaryInfo, effectiveChartSize), BorderLayout.CENTER);
 		
 		final JSplitPane yogaResultPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, chartPanel, createYogaDetailPane());
 		
@@ -126,12 +139,20 @@ public class YogaCombinationsView extends AstrosoftView{
 		
 		editorPane = UIUtil.createHtmlPane("", UIUtil.getFont(Font.PLAIN, 12));
 		editorPane.setOpaque(true);
+		if (editorPane.getEditorKit() instanceof javax.swing.text.html.HTMLEditorKit) {
+			((javax.swing.text.html.HTMLEditorKit) editorPane.getEditorKit()).getStyleSheet()
+					.addRule("body, p, div, span, li, ul, table, td, th, font { font-family: "
+							+ UIUtil.getHtmlFontFamily() + "; font-size: " + UIUtil.scaleFontSize(12) + "px; }");
+		}
 				
 		yogaChanged((YogaResults.Result)yogaList.getSelectedValue()); 
 		
 		editorPane.setBorder(BorderFactory.createEtchedBorder());
-		
-		return editorPane;
+		javax.swing.JScrollPane detailScroll = new javax.swing.JScrollPane(editorPane,
+				javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+				javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		detailScroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+		return detailScroll;
 		
 		
 	}

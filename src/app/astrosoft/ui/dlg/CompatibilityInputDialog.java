@@ -103,6 +103,8 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		tabbedPane.setFont(UIUtil.getFont(Font.BOLD, 11));
 		horOkButton.setFont(UIUtil.getFont(Font.BOLD, 11));
 		starOkButton.setFont(UIUtil.getFont(Font.BOLD, 11));
+		horOkButton.setPreferredSize(UIUtil.scaleDim(88, 30));
+		starOkButton.setPreferredSize(UIUtil.scaleDim(88, 30));
 		boyName.setFont(UIUtil.getFont(Font.PLAIN, 11));
 		girlName.setFont(UIUtil.getFont(Font.PLAIN, 11));
 
@@ -179,7 +181,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 			p.add(formsPanel, BorderLayout.CENTER);
 		}
 
-		JPanel okButtonPanel = new JPanel();
+		JPanel okButtonPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, UIUtil.scalePx(8), UIUtil.scalePx(6)));
 		okButtonPanel.add(horOkButton);
 		p.add(okButtonPanel, BorderLayout.PAGE_END);
 

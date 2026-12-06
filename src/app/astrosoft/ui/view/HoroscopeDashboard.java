@@ -56,7 +56,10 @@ public class HoroscopeDashboard extends JPanel {
 		@Override
 		public Dimension getPreferredSize() {
 			int h = Math.max(UIUtil.scalePx(MIN_LEFT_HEIGHT), leftPanel.getPreferredSize().height);
-			return new Dimension(UIUtil.scalePx(LEFT_WIDTH), h);
+			int w = (UIUtil.getUiScalePercent() > 100)
+					? Math.min(UIUtil.scalePx(LEFT_WIDTH), 680)
+					: LEFT_WIDTH;
+			return new Dimension(w, h);
 		}
 	};
 	private final JPanel rightContainer = new JPanel();
@@ -484,8 +487,12 @@ public class HoroscopeDashboard extends JPanel {
 	public void updateLayout() {
 		Dimension right = rightContainer.getPreferredSize();
 		int rightW = Math.max(UIUtil.scalePx(CHART_WIDTH), right.width);
-		int leftW = UIUtil.scalePx(LEFT_WIDTH);
-		int gap = UIUtil.scalePx(COLUMN_GAP);
+		int leftW = (UIUtil.getUiScalePercent() > 100)
+				? Math.min(UIUtil.scalePx(LEFT_WIDTH), 680)
+				: LEFT_WIDTH;
+		int gap = (UIUtil.getUiScalePercent() > 100)
+				? Math.min(UIUtil.scalePx(COLUMN_GAP), 16)
+				: COLUMN_GAP;
 		int totalW = collapsed ? rightW : leftW + gap + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		setPreferredSize(new Dimension(totalW, totalH));
@@ -499,8 +506,12 @@ public class HoroscopeDashboard extends JPanel {
 	public Dimension getPreferredSize() {
 		Dimension right = rightContainer.getPreferredSize();
 		int rightW = Math.max(UIUtil.scalePx(CHART_WIDTH), right.width);
-		int leftW = UIUtil.scalePx(LEFT_WIDTH);
-		int gap = UIUtil.scalePx(COLUMN_GAP);
+		int leftW = (UIUtil.getUiScalePercent() > 100)
+				? Math.min(UIUtil.scalePx(LEFT_WIDTH), 680)
+				: LEFT_WIDTH;
+		int gap = (UIUtil.getUiScalePercent() > 100)
+				? Math.min(UIUtil.scalePx(COLUMN_GAP), 16)
+				: COLUMN_GAP;
 		int totalW = collapsed ? rightW : leftW + gap + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		return new Dimension(totalW, totalH);

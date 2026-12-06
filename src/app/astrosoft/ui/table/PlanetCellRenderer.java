@@ -74,8 +74,8 @@ public class PlanetCellRenderer implements TableCellRenderer {
 			Planet p = (Planet)value;
 			
 			Font tblFont = (table != null) ? table.getFont() : null;
-			int targetSize = (tblFont != null) ? tblFont.getSize() : c.getFont().getSize();
-			Font baseFont = UIUtil.getFont(Font.BOLD, targetSize);
+			Font baseFont = (tblFont != null) ? tblFont.deriveFont(Font.BOLD) : c.getFont().deriveFont(Font.BOLD);
+			int targetSize = baseFont.getSize();
 			l.setFont(baseFont);
 
 			int colW = (table != null && column >= 0 && column < table.getColumnCount())
@@ -134,7 +134,7 @@ public class PlanetCellRenderer implements TableCellRenderer {
 				int fitSize = targetSize;
 				while (textW > availW && fitSize > 7) {
 					fitSize--;
-					Font fitFont = UIUtil.getFont(Font.BOLD, fitSize);
+					Font fitFont = baseFont.deriveFont((float) fitSize);
 					textW = l.getFontMetrics(fitFont).stringWidth(labelText);
 					l.setFont(fitFont);
 				}

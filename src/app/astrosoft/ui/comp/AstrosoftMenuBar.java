@@ -211,9 +211,9 @@ public class AstrosoftMenuBar extends JMenuBar
         // Option UI Scale Sub Menu
         JMenu uiScaleSubMenu = new JMenu( "UI Scale " );
         ButtonGroup uiScaleBtnGrp = new ButtonGroup();
-        final int[] uiScalePresets = { 100, 115, 125, 140, 150, 175, 200 };
+        final int[] uiScalePresets = { 100, 125 };
         final String[] uiScaleLabels = {
-            "100% (Default)", "115%", "125% (Large Monitor)", "140%", "150%", "175%", "200%"
+            "100% (Default)", "125% (Large Monitor)"
         };
         int savedUiScale = AstroSoft.getPreferences().getUIScale();
         for (int idx = 0; idx < uiScalePresets.length; idx++) {

@@ -75,6 +75,9 @@ public class VargaChartPanel extends JPanel {
 			chart.updateChartData(new PlanetChartData(varga, planetaryInfo));
 		}else{
 			chart = new Chart(new PlanetChartData(varga, planetaryInfo), panelSize);
+			if (UIUtil.getUiScalePercent() > 100) {
+				chart.setClampFontToChartBounds(true);
+			}
 			add(chart,BorderLayout.CENTER);
 		}
 	}

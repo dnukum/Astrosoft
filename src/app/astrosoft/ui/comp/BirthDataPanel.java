@@ -117,10 +117,16 @@ public class BirthDataPanel extends JPanel {
 		JPanel birthPanel = new JPanel(new SpringLayout());
 		
 		JPanel namePanel = new JPanel(new SpringLayout());
+		Dimension fieldDim = UIUtil.scaleDim(170, 26);
+		name.setPreferredSize(fieldDim);
+		name.setMinimumSize(UIUtil.scaleDim(120, 24));
+		name.setMaximumSize(new Dimension(Integer.MAX_VALUE, fieldDim.height));
 		namePanel.add(name);
 		namePanel.add(openButton);
 		openButton.setPreferredSize(UIUtil.scaleDim(UIConsts.BUTTON_ICON_SIZE));
-		SpringUtilities.makeCompactGrid(namePanel, 1, 2, 0, 0, 1, 1);
+		openButton.setMaximumSize(UIUtil.scaleDim(UIConsts.BUTTON_ICON_SIZE));
+		SpringUtilities.makeCompactGrid(namePanel, 1, 2, 0, 0, UIUtil.scalePx(2), 0);
+		namePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, fieldDim.height + UIUtil.scalePx(2)));
 
 		Font labelFont = UIUtil.getFont();
 		if (labelFont == null) labelFont = app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 12);
@@ -137,7 +143,8 @@ public class BirthDataPanel extends JPanel {
 		dateButton.setOpaque(true);
 		dateButton.setBorder(fieldBorder);
 		dateButton.setHorizontalAlignment(SwingConstants.LEFT);
-		dateButton.setPreferredSize(new Dimension(170, 24));
+		dateButton.setPreferredSize(UIUtil.scaleDim(170, 26));
+		dateButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, UIUtil.scalePx(28)));
 		dateButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		dateButton.setFocusPainted(false);
 		dateButton.addActionListener(e -> {
@@ -158,7 +165,8 @@ public class BirthDataPanel extends JPanel {
 		timeButton.setOpaque(true);
 		timeButton.setBorder(fieldBorder);
 		timeButton.setHorizontalAlignment(SwingConstants.LEFT);
-		timeButton.setPreferredSize(new Dimension(170, 24));
+		timeButton.setPreferredSize(UIUtil.scaleDim(170, 26));
+		timeButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, UIUtil.scalePx(28)));
 		timeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		timeButton.setFocusPainted(false);
 		timeButton.addActionListener(e -> {
