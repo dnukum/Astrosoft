@@ -62,7 +62,7 @@ public class YogaCombinationsView extends AstrosoftView{
 		this.planetaryInfo = planetaryInfo;
 		this.yogaResults = yogaResults;
 		
-		JPanel yogaPanel = new JPanel();
+		JPanel yogaPanel = (UIUtil.getUiScalePercent() > 100) ? new JPanel(new BorderLayout()) : new JPanel();
 		
 		yogaList = new JList(yogaResults.getYogas().toArray());
 		yogaList.setFont(UIUtil.getFont("Tahoma", Font.PLAIN, 11));
@@ -70,7 +70,15 @@ public class YogaCombinationsView extends AstrosoftView{
 		yogaList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		yogaList.setSelectedIndex(0);
 		
-		yogaPanel.add(yogaList);
+		if (UIUtil.getUiScalePercent() > 100) {
+			javax.swing.JScrollPane listScroll = new javax.swing.JScrollPane(yogaList,
+					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+			listScroll.setBorder(BorderFactory.createEmptyBorder());
+			yogaPanel.add(listScroll, BorderLayout.CENTER);
+		} else {
+			yogaPanel.add(yogaList);
+		}
 		
 		yogaPanel.setPreferredSize(yogaSize);	
 		
