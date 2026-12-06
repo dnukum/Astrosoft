@@ -28,9 +28,9 @@ The My Muhurta screen (`MyMuhurtaView.java`) presents an integrated dashboard pa
 ```
 
 ### 1.1 Left Column: Panchanga Summary Card (`summaryInspectorPanel`) & Action Buttons
-- **Layout & Positioning**: Anchored in `BorderLayout.WEST` via `leftColumn` (`KeyColWidth + ValueColWidth + 16` = 416px base width, scaled via `UIUtil.scalePx`). To avoid awkward vertical stretching on large monitors, `contentStack` is wrapped in a top-aligned `BorderLayout.NORTH` container.
+- **Layout & Positioning**: Anchored in `BorderLayout.WEST` via `leftColumn` (`KeyColWidth + ValueColWidth + 16` = 416px base width, scaled via `UIUtil.scalePx`). To avoid awkward vertical stretching on large monitors, `enclosingBox` must hug its content (with ~15px scaled bottom padding below the last row, e.g., `Yama Kanda`, and rounded corners), `actionRow` (`Summarize`, `Edit Date/Time`) must sit ~10px directly below `enclosingBox` inside `contentStack`, and `contentStack` must stay top-aligned (`BorderLayout.NORTH`) inside `leftColumn`'s vertical `JScrollPane` wrapper so it never stretches to the bottom of the window with empty whitespace.
 - **Summary Inspector (`summaryInspectorPanel`)**:
-  - Vertical `BoxLayout.Y_AXIS` panel inside a 1px bordered `enclosingBox` (`Color.WHITE` background), replacing the legacy `AstrosoftTable` / `CardLayout` switcher.
+  - Vertical `BoxLayout.Y_AXIS` panel inside a 1px rounded-corner `enclosingBox` whose background and border colors follow `Options -> Chart Themes` (`UIConsts.getChartTheme()`), replacing the legacy `AstrosoftTable` / `CardLayout` switcher.
   - Key column (`KeyColWidth`: 140px) and Value column (`ValueColWidth`: 260px, total width 400px) rendered as aligned label/text rows.
 - **Row Hierarchy & Panchanga Elements**:
   - Displays event metadata (`Date`, `Time`, `Location`) followed by solar events (`Sunrise`, `Sunset`).
@@ -49,7 +49,7 @@ The My Muhurta screen (`MyMuhurtaView.java`) presents an integrated dashboard pa
   - **Muhurta Chart**: Transit planetary positions and Ascendant computed for the exact event instant and location.
   - **Person 1 Rasi Chart**: Natal horoscope of the primary person (loaded via Profile dialog or file).
   - **Person 2 Rasi Chart**: Natal horoscope of partner/secondary person.
-- **People Toolbars**: Mounted above the chart area. Contains load/edit/clear buttons for Person 1 and Person 2.
+- **People Toolbars**: Mounted above the chart area in `BorderLayout.WEST` of `toolbarHost` using a wrapping `FlowLayout` with natural button sizing for Person 1 and Person 2, so the `"Personal horoscopes"` box tightly encloses the two buttons rather than stretching across the full width while still wrapping onto two rows when narrow.
 - **Calendar Toggle Button**:
   - Rounded button labeled "Show Balam Calendar" / "Hide Balam Calendar" (`168x28` px).
   - Centered inside a control strip aligned directly with the first (Muhurta) chart column (`chartSize.width`).

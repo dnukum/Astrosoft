@@ -122,6 +122,10 @@ Whenever any preference changes:
 2. **Prong 2: Floating Palettes**: Must rebuild all active modeless dialogs while preserving their exact user-adjusted screen bounds:
    - `refreshChartFloatingDialogs()`
 
+> [!NOTE]
+> **Restart-Required Exception (`Options -> UI Scale`):**  
+> Unlike Language, Ayanamsa, Rahu Node, Theme, and Style, `Options -> UI Scale` (`100%`–`200%`) is latched once `AstroSoft.getPreferences() != null` via `UIUtil`'s startup scale snapshot (`STARTUP_UI_SCALE` in `UIUtil.getUiScalePercent()`) and prompts for restart rather than hot-reloading open Swing hierarchies mid-session. Headless tests isolate scale overrides via `UIUtil.withUiScaleOverrideForTest(int)`.
+
 ```java
 // Central dispatcher in AstroSoft.java
 public void optionChanged(Preference preference, Object value) {
@@ -197,6 +201,7 @@ Swing's `BasicHTML` / `HTMLEditorKit` defaults to `Dialog` / `SansSerif` and ign
 1. **No HTML for Plain Multi-Line Text**: Never use `<html>...<br>...</html>` or `<html><table>...` solely for line wrapping, centering, or line breaks on `JLabel` or `JTable` cell renderers. Use `UIUtil.createWrappingTextArea(font, fg)` (`JTextArea` with `setLineWrap(true)` / `setWrapStyleWord(true)`), `TitleLabel` (supports `\n`), or stacked `JLabel`s so text renders directly via `UIUtil.getFont(...)`.
 2. **HTML Reserved for Rich Formatting**: Only use `<html>` when rich styling is genuinely required (mixed colors, bold/italic spans, structured cards, or rich notes).
 3. **Mandatory Font Binding on Rich HTML**: Prefer `UIUtil.createHtmlLabel(html, font)` and `UIUtil.createHtmlPane(html, font)`, which automatically enable `UIUtil.enableHtmlDisplayProperties(comp)`. Any manual `<html>` component (`JLabel`, `JEditorPane`, `JTextPane`, tooltips) must call `UIUtil.enableHtmlDisplayProperties(comp)` and inject `UIUtil.getHtmlFontFamily()` into its CSS/style (never hardcode `sans-serif` or `Verdana`). `UIUtil.syncHtmlDefaultStyleSheet()` keeps `HTMLEditorKit`'s shared default stylesheet aligned with the active language.
+4. **Scale-Aware Layout Primitives & Opt-In Chart Font Clamping**: Reusable scaling helpers live in `UIUtil`: `scaleDim(...)`, `getFontAtScale(style, baseSize, scaleFactor)`, `isTightLogicalWidth(viewportWidthPx, thresholdLogicalPx)`, `createViewportTrackingPanel(...)`, `createViewportTrackingBoxPanel(...)` (`Scrollable` width-tracking containers for `JScrollPane`), `createWrapFlowLayout(...)`, and `withUiScaleOverrideForTest(pct)`. `Chart.setClampFontToChartBounds(boolean)` (default `false` so all 13 legacy screens remain pixel-identical) enables bounds-aware font clamping in South Indian, North Indian (`NorthIndianChartCanvas`), and center title/subtitle labels down to an `8pt` floor (`7pt` when `maxPlanets >= 5` in `< 60px` house cells).
 
 ---
 

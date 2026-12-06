@@ -103,6 +103,10 @@ public class NorthIndianChartCanvas extends JComponent {
 	private NorthIndianGeometry lastGeometry;
 	private final List<HouseLayout> lastHouseLayouts = new ArrayList<>(NorthIndianGeometry.HOUSE_COUNT);
 	private final List<HitTarget> hitTargets = new ArrayList<>();
+	private boolean clampFontToBounds = false;
+	private double clampedFontScale = 1.0;
+	private boolean laidOutClampFont = false;
+	private double laidOutClampedScale = 1.0;
 	private int laidOutWidth = -1;
 	private int laidOutHeight = -1;
 	private int laidOutFontOffset = Integer.MIN_VALUE;
@@ -406,9 +410,26 @@ public class NorthIndianChartCanvas extends JComponent {
 		}
 	}
 
-	private static Font createSignFont(double side) {
+	private Font createSignFont(double side) {
 		int signFontSize = Math.max(8, Math.min(11, (int) Math.round(side * 0.032)));
-		return app.astrosoft.ui.util.UIUtil.getFont(Font.SANS_SERIF, Font.PLAIN, signFontSize);
+		return getCanvasFont(Font.PLAIN, signFontSize);
+	}
+
+	private Font getCanvasFont(int style, int baseSize) {
+		if (clampFontToBounds) {
+			return app.astrosoft.ui.util.UIUtil.getFontAtScale(style, baseSize, clampedFontScale);
+		}
+		return app.astrosoft.ui.util.UIUtil.getFont(Font.SANS_SERIF, style, baseSize);
+	}
+
+	public void setFontClampScale(boolean clamp, double scaleFactor) {
+		if (this.clampFontToBounds != clamp || Double.compare(this.clampedFontScale, scaleFactor) != 0) {
+			this.clampFontToBounds = clamp;
+			this.clampedFontScale = scaleFactor;
+			this.lastGeometry = null;
+			revalidate();
+			repaint();
+		}
 	}
 
 	private void paintPlanetHouse(Graphics2D g2, HouseLayout hl) {
@@ -709,12 +730,17 @@ public class NorthIndianChartCanvas extends JComponent {
 
 	private void ensureLayout(int w, int h) {
 		int offset = Chart.getFontOffset();
-		if (w == laidOutWidth && h == laidOutHeight && offset == laidOutFontOffset && lastGeometry != null) {
+		if (w == laidOutWidth && h == laidOutHeight && offset == laidOutFontOffset
+				&& clampFontToBounds == laidOutClampFont
+				&& Double.compare(clampedFontScale, laidOutClampedScale) == 0
+				&& lastGeometry != null) {
 			return;
 		}
 		laidOutWidth = w;
 		laidOutHeight = h;
 		laidOutFontOffset = offset;
+		laidOutClampFont = clampFontToBounds;
+		laidOutClampedScale = clampedFontScale;
 
 		double availW = Math.max(40.0, w - 2.0 * CANVAS_PAD);
 		double availH = Math.max(40.0, h - 2.0 * CANVAS_PAD);
@@ -784,7 +810,7 @@ public class NorthIndianChartCanvas extends JComponent {
 	private HouseLayout fitPlanetHouse(int house, Rasi rasi, List<PlanetItem> planets,
 			Rectangle2D.Double signBounds, double signBaselineX, double signBaselineY, int baseFontSize) {
 		if (planets == null || planets.isEmpty()) {
-			Font f = app.astrosoft.ui.util.UIUtil.getFont(Font.SANS_SERIF, Font.BOLD, baseFontSize);
+			Font f = getCanvasFont(Font.BOLD, baseFontSize);
 			return new HouseLayout(house, rasi, signBounds, signBaselineX, signBaselineY,
 					f, Collections.<PlacedItem>emptyList(), true);
 		}
@@ -825,7 +851,7 @@ public class NorthIndianChartCanvas extends JComponent {
 	private HouseLayout tryPlacePlanets(int house, Rasi rasi, List<PlanetItem> planets,
 			int cols, int fontSize,
 			Rectangle2D.Double signBounds, double signBaselineX, double signBaselineY) {
-		Font planetFont = app.astrosoft.ui.util.UIUtil.getFont(Font.SANS_SERIF, Font.BOLD, fontSize);
+		Font planetFont = getCanvasFont(Font.BOLD, fontSize);
 		FontMetrics pfm = getFontMetrics(planetFont);
 
 		int n = planets.size();
@@ -911,7 +937,7 @@ public class NorthIndianChartCanvas extends JComponent {
 	 */
 	private HouseLayout tryTriangleTapered(int house, Rasi rasi, List<PlanetItem> planets,
 			int fontSize, Rectangle2D.Double signBounds, double signBaselineX, double signBaselineY) {
-		Font planetFont = app.astrosoft.ui.util.UIUtil.getFont(Font.SANS_SERIF, Font.BOLD, fontSize);
+		Font planetFont = getCanvasFont(Font.BOLD, fontSize);
 		FontMetrics pfm = getFontMetrics(planetFont);
 		Shape houseShape = lastGeometry.getHouseShape(house);
 		Rectangle2D sb = houseShape.getBounds2D();

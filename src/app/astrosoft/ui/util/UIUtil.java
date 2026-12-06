@@ -13,7 +13,9 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.LayoutManager;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.MouseEvent;
@@ -86,14 +88,45 @@ public class UIUtil {
 	private static String resolvedTamilFontName = null;
 	private static Language lastSyncedLanguage = null;
 	private static int lastSyncedUiScale = -1;
+	private static volatile Integer startupUiScale = null;
+	private static volatile Integer uiScaleOverrideForTest = null;
 
 	public static int getUiScalePercent() {
+		Integer override = uiScaleOverrideForTest;
+		if (override != null) {
+			return override.intValue();
+		}
+		if (startupUiScale != null) {
+			return startupUiScale.intValue();
+		}
 		try {
 			app.astrosoft.pref.AstrosoftPref prefs = AstroSoft.getPreferences();
-			return prefs != null ? prefs.getUIScale() : 100;
+			if (prefs != null) {
+				int scale = prefs.getUIScale();
+				startupUiScale = Integer.valueOf(scale);
+				return scale;
+			}
+			return 100;
 		} catch (Throwable ignored) {
 			return 100;
 		}
+	}
+
+	/**
+	 * Temporarily overrides the UI scale percentage for headless multi-scale tests,
+	 * re-syncing Swing UIManager fonts on entry and restoring the prior state on close.
+	 */
+	public static AutoCloseable withUiScaleOverrideForTest(int pct) {
+		final Integer prev = uiScaleOverrideForTest;
+		uiScaleOverrideForTest = Integer.valueOf(pct);
+		syncLookAndFeelFonts();
+		return new AutoCloseable() {
+			@Override
+			public void close() {
+				uiScaleOverrideForTest = prev;
+				syncLookAndFeelFonts();
+			}
+		};
 	}
 
 	public static double getUiScaleFactor() {
@@ -114,6 +147,21 @@ public class UIUtil {
 			return px;
 		}
 		return Math.max(1, (int) Math.round(px * (pct / 100.0)));
+	}
+
+	public static Dimension scaleDim(int w, int h) {
+		return new Dimension(scalePx(w), scalePx(h));
+	}
+
+	public static Dimension scaleDim(Dimension d) {
+		if (d == null) {
+			return null;
+		}
+		return new Dimension(scalePx(d.width), scalePx(d.height));
+	}
+
+	public static boolean isTightLogicalWidth(int viewportWidthPx, int thresholdLogicalPx) {
+		return viewportWidthPx > 0 && (viewportWidthPx / getUiScaleFactor()) < thresholdLogicalPx;
 	}
 
 	public static synchronized void registerCustomFonts() {
@@ -287,6 +335,22 @@ public class UIUtil {
 			return new Font(getTamilFontName(), style, scaled);
 		}
 		return new Font(lang.font(), style, scaled);
+	}
+
+	/**
+	 * Derives the active UI font scaled directly by {@code scaleFactor} (bypassing
+	 * global UI scale) so compact components like charts can clamp fonts to bounds.
+	 */
+	public static Font getFontAtScale(int style, int baseSize, double scaleFactor) {
+		Language language = (AstroSoft.getPreferences() != null)
+				? AstroSoft.getPreferences().getLanguage()
+				: Language.ENGLISH;
+		ensureLookAndFeelSynced(language);
+		int scaled = Math.max(7, (int) Math.round(baseSize * scaleFactor));
+		if (language == Language.TAMIL) {
+			return new Font(getTamilFontName(), style, scaled);
+		}
+		return new Font(language.font(), style, scaled);
 	}
 
 	/**
@@ -480,6 +544,139 @@ public class UIUtil {
 			area.setForeground(fg);
 		}
 		return area;
+	}
+
+	/**
+	 * Creates a {@link JPanel} implementing {@link javax.swing.Scrollable} that tracks
+	 * its parent scroll viewport's width (enabling true word wrapping on resize) while
+	 * allowing vertical scrolling, with scaled empty border insets.
+	 */
+	public static JPanel createViewportTrackingPanel(LayoutManager layout, int padTop, int padLeft, int padBottom, int padRight) {
+		JPanel panel = new ViewportTrackingPanel(layout);
+		panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(
+				padTop > 0 ? scalePx(padTop) : 0,
+				padLeft > 0 ? scalePx(padLeft) : 0,
+				padBottom > 0 ? scalePx(padBottom) : 0,
+				padRight > 0 ? scalePx(padRight) : 0));
+		return panel;
+	}
+
+	/**
+	 * Creates a {@link javax.swing.Scrollable} viewport-tracking panel configured with
+	 * a {@link javax.swing.BoxLayout} along {@code axis} and scaled empty border insets.
+	 */
+	public static JPanel createViewportTrackingBoxPanel(int axis, int padTop, int padLeft, int padBottom, int padRight) {
+		JPanel panel = createViewportTrackingPanel(null, padTop, padLeft, padBottom, padRight);
+		panel.setLayout(new javax.swing.BoxLayout(panel, axis));
+		return panel;
+	}
+
+	private static final class ViewportTrackingPanel extends JPanel implements javax.swing.Scrollable {
+		private ViewportTrackingPanel(LayoutManager layout) {
+			super(layout);
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize() {
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+			return scalePx(16);
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+			int step = scalePx(16);
+			int span = (orientation == javax.swing.SwingConstants.VERTICAL)
+					? visibleRect.height
+					: visibleRect.width;
+			return Math.max(step, span - step);
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth() {
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight() {
+			return false;
+		}
+	}
+
+	/**
+	 * Creates a {@link java.awt.FlowLayout} that wraps components onto additional rows
+	 * and reports the wrapped height in {@code preferredLayoutSize} when constrained by parent width.
+	 */
+	public static java.awt.FlowLayout createWrapFlowLayout(int align, int hgap, int vgap) {
+		return new java.awt.FlowLayout(align, hgap, vgap) {
+			@Override
+			public Dimension preferredLayoutSize(Container target) {
+				return layoutSize(target, true);
+			}
+
+			@Override
+			public Dimension minimumLayoutSize(Container target) {
+				Dimension min = layoutSize(target, false);
+				min.width -= (getHgap() + 1);
+				return min;
+			}
+
+			private Dimension layoutSize(Container target, boolean preferred) {
+				synchronized (target.getTreeLock()) {
+					int targetWidth = (target.getParent() != null && target.getParent().getWidth() > 0)
+							? target.getParent().getWidth()
+							: target.getWidth();
+					Container container = target;
+					while (targetWidth <= 0 && container.getParent() != null) {
+						container = container.getParent();
+						targetWidth = container.getWidth();
+					}
+					if (targetWidth <= 0) {
+						targetWidth = Integer.MAX_VALUE;
+					}
+					int hgapVal = getHgap();
+					int vgapVal = getVgap();
+					java.awt.Insets insets = target.getInsets();
+					int maxWidth = targetWidth - (insets.left + insets.right + hgapVal * 2);
+
+					Dimension dim = new Dimension(0, 0);
+					int rowWidth = 0;
+					int rowHeight = 0;
+					int nmembers = target.getComponentCount();
+					for (int i = 0; i < nmembers; i++) {
+						Component m = target.getComponent(i);
+						if (m.isVisible()) {
+							Dimension d = preferred ? m.getPreferredSize() : m.getMinimumSize();
+							if (rowWidth + d.width > maxWidth && rowWidth > 0) {
+								dim.width = Math.max(dim.width, rowWidth);
+								if (dim.height > 0) {
+									dim.height += vgapVal;
+								}
+								dim.height += rowHeight;
+								rowWidth = 0;
+								rowHeight = 0;
+							}
+							if (rowWidth > 0) {
+								rowWidth += hgapVal;
+							}
+							rowWidth += d.width;
+							rowHeight = Math.max(rowHeight, d.height);
+						}
+					}
+					dim.width = Math.max(dim.width, rowWidth);
+					if (dim.height > 0) {
+						dim.height += vgapVal;
+					}
+					dim.height += rowHeight;
+					dim.width += insets.left + insets.right + hgapVal * 2;
+					dim.height += insets.top + insets.bottom + vgapVal * 2;
+					return dim;
+				}
+			}
+		};
 	}
 
 	public static void setPanelBackground(JComponent panel, Color color) {

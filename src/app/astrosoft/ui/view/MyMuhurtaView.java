@@ -84,6 +84,9 @@ public class MyMuhurtaView extends AstrosoftView {
     private Dimension currentChartDim = chartSize;
     
     private JPanel summaryInspectorPanel;
+    private JPanel mainPanel;
+    private JPanel leftColumn;
+    private JPanel toolbarHost;
     private JPanel chartsPanel;
     private JPanel chartControlStrip;
     private JPanel chartControls;
@@ -92,6 +95,8 @@ public class MyMuhurtaView extends AstrosoftView {
     private javax.swing.JSplitPane centerSplitPane;
     private int savedSplitLocation = -1;
     private boolean updatingSplitLayout = false;
+    private boolean lastVerticalStack = false;
+    private int currentLeftColWidth = UIUtil.scalePx(KeyColWidth + ValueColWidth + 16);
     private app.astrosoft.core.MyMuhurta lastMuhurta;
     private app.astrosoft.ui.comp.BalamCalendarPanel balamFlyout;
     private javax.swing.JButton balamBtn;
@@ -128,13 +133,24 @@ public class MyMuhurtaView extends AstrosoftView {
         });
         balamBtn.setText("Hide Balam Calendar");
 
-        int targetLoc = savedSplitLocation > 0 ? savedSplitLocation : getPreferredTopSplitHeight(compactChartSize.height);
+        int targetLoc = savedSplitLocation > 0 ? savedSplitLocation : getPreferredTopSplitHeight(UIUtil.scalePx(compactChartSize.height));
         updatingSplitLayout = true;
         try {
             flyoutHost.removeAll();
             refreshCharts(getOrCreateMuhurta());
             centerSplitPane = createCenterSplitPane(chartContainer, balamFlyout);
             flyoutHost.add(centerSplitPane, BorderLayout.CENTER);
+            int hostH = flyoutHost.getHeight();
+            if (hostH > 0) {
+                int minTop = chartContainer.getMinimumSize().height;
+                int minBot = balamFlyout.getMinimumSize().height;
+                int divSize = centerSplitPane.getDividerSize();
+                if (hostH > minTop + minBot + divSize) {
+                    targetLoc = Math.max(minTop, Math.min(targetLoc, hostH - minBot - divSize));
+                } else if (hostH > divSize) {
+                    targetLoc = (hostH - divSize) / 2;
+                }
+            }
             centerSplitPane.setDividerLocation(targetLoc);
         } finally {
             updatingSplitLayout = false;
@@ -159,15 +175,23 @@ public class MyMuhurtaView extends AstrosoftView {
         }
     }
 
+    private int getTopSplitOverheadHeight() {
+        int toolbarH = (toolbarHost != null && toolbarHost.getPreferredSize().height > 0)
+                ? toolbarHost.getPreferredSize().height
+                : UIUtil.scalePx(46);
+        int controlH = (chartControlStrip != null && chartControlStrip.isVisible())
+                ? Math.max(UIUtil.scalePx(32), chartControlStrip.getPreferredSize().height)
+                : UIUtil.scalePx(4);
+        return toolbarH + UIUtil.scalePx(18) + controlH;
+    }
+
     private int getPreferredTopSplitHeight(int targetChartH) {
-        int toolbarH = 46;
-        int controlH = chartControlStrip != null && chartControlStrip.isVisible() ? 32 : 4;
-        return toolbarH + targetChartH + 18 + controlH;
+        return targetChartH + getTopSplitOverheadHeight();
     }
 
     private javax.swing.JSplitPane createCenterSplitPane(JPanel topComp, JPanel bottomComp) {
-        topComp.setMinimumSize(new Dimension(MIN_CHART_W + 20, getPreferredTopSplitHeight(MIN_CHART_H)));
-        bottomComp.setMinimumSize(new Dimension(320, 180));
+        topComp.setMinimumSize(new Dimension(UIUtil.scalePx(MIN_CHART_W + 20), getPreferredTopSplitHeight(MIN_CHART_H)));
+        bottomComp.setMinimumSize(UIUtil.scaleDim(320, 180));
 
         javax.swing.JSplitPane sp = new javax.swing.JSplitPane(javax.swing.JSplitPane.VERTICAL_SPLIT, true, topComp, bottomComp);
         sp.setUI(new javax.swing.plaf.basic.BasicSplitPaneUI() {
@@ -241,14 +265,16 @@ public class MyMuhurtaView extends AstrosoftView {
         // Person selection is always explicit, independent of the main-screen chart.
         this.setBackground(SCREEN_BG);
 
-        final JPanel mainPanel = new JPanel(new BorderLayout(14, 10));
+        mainPanel = new JPanel(new BorderLayout(UIUtil.scalePx(14), UIUtil.scalePx(10)));
         mainPanel.setBackground(SCREEN_BG);
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(10), UIUtil.scalePx(12), UIUtil.scalePx(12), UIUtil.scalePx(12)));
         
-        chartsPanel = new JPanel(new java.awt.GridLayout(1, 0, 10, 8));
+        chartsPanel = new JPanel(new java.awt.GridLayout(1, 0, UIUtil.scalePx(10), UIUtil.scalePx(8)));
         chartsPanel.setBackground(java.awt.Color.WHITE);
         
-        mainPanel.add(createTablePanel(), BorderLayout.WEST);
+        leftColumn = createTablePanel();
+        mainPanel.add(leftColumn, BorderLayout.WEST);
         chartsPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8));
         chartScrollPane = new javax.swing.JScrollPane(chartsPanel);
         chartScrollPane.setBackground(java.awt.Color.WHITE);
@@ -260,7 +286,7 @@ public class MyMuhurtaView extends AstrosoftView {
         scrollWrapper.add(chartScrollPane);
         JPanel chartArea = new JPanel(new BorderLayout(0, 3));
         chartArea.setOpaque(false);
-        JPanel toolbarHost = new JPanel(new BorderLayout());
+        toolbarHost = new JPanel(new BorderLayout());
         toolbarHost.setOpaque(false);
         toolbarHost.add(createPeopleToolbar(), BorderLayout.WEST);
         chartArea.add(toolbarHost, BorderLayout.NORTH);
@@ -271,8 +297,8 @@ public class MyMuhurtaView extends AstrosoftView {
         chartControlStrip.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
         chartControls = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 1));
         chartControls.setOpaque(false);
-        chartControls.setPreferredSize(new Dimension(chartSize.width, 30));
         chartControls.add(balamBtn);
+        updateChartControlsSize();
         chartArea.add(chartControlStrip, BorderLayout.SOUTH);
         chartControlStrip.add(chartControls);
 
@@ -287,6 +313,7 @@ public class MyMuhurtaView extends AstrosoftView {
         java.awt.event.ComponentAdapter resizeHandler = new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
+                updateResponsiveLayout();
                 Dimension desired = computeEffectiveChartSize(centerSplitPane != null ? centerSplitPane.getDividerLocation() : -1);
                 if (!desired.equals(currentChartDim)) {
                     refreshCharts(getOrCreateMuhurta());
@@ -489,9 +516,8 @@ public class MyMuhurtaView extends AstrosoftView {
         eventCard.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         eventCard.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel nameLbl = new JLabel(DisplayStrings.NAME_STR.toString() + ": " + (evName != null && !evName.isEmpty() ? evName : "Muhurta"));
-        nameLbl.setFont(UIUtil.getFont(Font.BOLD, 13));
-        nameLbl.setForeground(titleFg);
+        javax.swing.JTextArea nameLbl = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 13), titleFg, Math.max(120, currentLeftColWidth - UIUtil.scalePx(48)));
+        nameLbl.setText(DisplayStrings.NAME_STR.toString() + ": " + (evName != null && !evName.isEmpty() ? evName : "Muhurta"));
         nameLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         eventCard.add(nameLbl);
 
@@ -524,7 +550,7 @@ public class MyMuhurtaView extends AstrosoftView {
         eventCard.add(metaGrid);
 
         if ((sunrise != null && !sunrise.isEmpty()) || (sunset != null && !sunset.isEmpty())) {
-            JPanel sunRow = new JPanel(new BorderLayout(8, 0));
+            JPanel sunRow = new JPanel(new java.awt.GridLayout(0, 1, 0, UIUtil.scalePx(2)));
             sunRow.setOpaque(false);
             sunRow.setAlignmentX(Component.LEFT_ALIGNMENT);
             sunRow.setBorder(BorderFactory.createCompoundBorder(
@@ -534,17 +560,15 @@ public class MyMuhurtaView extends AstrosoftView {
                     BorderFactory.createEmptyBorder(5, 0, 0, 0)
                 )
             ));
-            JLabel riseLbl = new JLabel((riseKey + ": ") + (sunrise != null ? sunrise : "-"));
-            riseLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
-            riseLbl.setForeground(titleFg);
-            JLabel setLbl = new JLabel((setKey + ": ") + (sunset != null ? sunset : "-"));
-            setLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
-            setLbl.setForeground(titleFg);
-            sunRow.add(riseLbl, BorderLayout.WEST);
-            sunRow.add(setLbl, BorderLayout.EAST);
+            int sunWrapW = Math.max(120, currentLeftColWidth - UIUtil.scalePx(48));
+            javax.swing.JTextArea riseLbl = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 11), titleFg, sunWrapW);
+            riseLbl.setText((riseKey + ": ") + (sunrise != null ? sunrise : "-"));
+            javax.swing.JTextArea setLbl = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 11), titleFg, sunWrapW);
+            setLbl.setText((setKey + ": ") + (sunset != null ? sunset : "-"));
+            sunRow.add(riseLbl);
+            sunRow.add(setLbl);
             eventCard.add(sunRow);
         }
-        eventCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, eventCard.getPreferredSize().height + 16));
         summaryInspectorPanel.add(eventCard);
 
         // 2. Panchanga Section
@@ -562,7 +586,7 @@ public class MyMuhurtaView extends AstrosoftView {
         summaryInspectorPanel.repaint();
     }
 
-    private static void addEventMetaRow(JPanel grid, int rowIdx, String key, String val, Color keyFg) {
+    private void addEventMetaRow(JPanel grid, int rowIdx, String key, String val, Color keyFg) {
         java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
         c.gridy = rowIdx;
         c.anchor = java.awt.GridBagConstraints.NORTHWEST;
@@ -571,15 +595,14 @@ public class MyMuhurtaView extends AstrosoftView {
         JLabel kLbl = new JLabel(key);
         kLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
         kLbl.setForeground(keyFg);
-        kLbl.setPreferredSize(new Dimension(UIUtil.scalePx(76), UIUtil.scalePx(16)));
         c.gridx = 0;
         c.weightx = 0.0;
         c.fill = java.awt.GridBagConstraints.NONE;
         grid.add(kLbl, c);
 
-        JLabel vLbl = new JLabel(val);
-        vLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
-        vLbl.setForeground(VAL_TEXT_CLR);
+        int wrapW = Math.max(100, currentLeftColWidth - UIUtil.scalePx(120));
+        javax.swing.JTextArea vLbl = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 11), VAL_TEXT_CLR, wrapW);
+        vLbl.setText(val != null ? val : "");
         c.gridx = 1;
         c.weightx = 1.0;
         c.fill = java.awt.GridBagConstraints.HORIZONTAL;
@@ -627,34 +650,24 @@ public class MyMuhurtaView extends AstrosoftView {
                 rowPanel.setToolTipText(help);
             }
 
+            int leftColW = getEffectiveLeftColumnWidth();
+            int kColW = Math.min(UIUtil.scalePx(128), (int) (leftColW * 0.38));
+
             JLabel kLbl = new JLabel(key);
             kLbl.setFont(keyFont);
             kLbl.setForeground(keyFg);
             kLbl.setVerticalAlignment(javax.swing.SwingConstants.TOP);
-            kLbl.setPreferredSize(new Dimension(UIUtil.scalePx(128), kLbl.getPreferredSize().height));
+            kLbl.setPreferredSize(new Dimension(kColW, kLbl.getPreferredSize().height));
             rowPanel.add(kLbl, BorderLayout.WEST);
 
-            if (formatted.indexOf('\n') >= 0) {
-                javax.swing.JTextArea vArea = new javax.swing.JTextArea(formatted);
-                vArea.setEditable(false);
-                vArea.setFocusable(false);
-                vArea.setOpaque(false);
-                vArea.setLineWrap(false);
-                vArea.setFont(valFont);
-                vArea.setForeground(valFg);
-                vArea.setBorder(BorderFactory.createEmptyBorder());
-                if (help != null) {
-                    vArea.setToolTipText(help);
-                }
-                rowPanel.add(vArea, BorderLayout.CENTER);
-            } else {
-                JLabel vLbl = new JLabel(formatted, javax.swing.SwingConstants.LEFT);
-                vLbl.setFont(valFont);
-                vLbl.setForeground(valFg);
-                rowPanel.add(vLbl, BorderLayout.CENTER);
+            int valWrapW = Math.max(100, leftColW - kColW - UIUtil.scalePx(42));
+            javax.swing.JTextArea vArea = UIUtil.createWrappingTextArea(valFont, valFg, valWrapW);
+            vArea.setText(formatted);
+            if (help != null) {
+                vArea.setToolTipText(help);
             }
+            rowPanel.add(vArea, BorderLayout.CENTER);
 
-            rowPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, rowPanel.getPreferredSize().height + 2));
             parent.add(rowPanel);
         }
     }
@@ -705,38 +718,120 @@ public class MyMuhurtaView extends AstrosoftView {
         return s;
     }
 
+    private int getContainerWidthPx() {
+        if (mainPanel != null && mainPanel.getWidth() > 0) {
+            return mainPanel.getWidth();
+        }
+        if (getWidth() > 0) {
+            return getWidth();
+        }
+        return getPreferredSize() != null && getPreferredSize().width > 0
+                ? getPreferredSize().width
+                : viewSize.width;
+    }
+
+    private int getContainerHeightPx() {
+        if (mainPanel != null && mainPanel.getHeight() > 0) {
+            return mainPanel.getHeight();
+        }
+        if (getHeight() > 0) {
+            return getHeight();
+        }
+        return getPreferredSize() != null && getPreferredSize().height > 0
+                ? getPreferredSize().height
+                : viewSize.height;
+    }
+
+    private int getEffectiveLeftColumnWidth() {
+        int containerW = getContainerWidthPx();
+        if (UIUtil.isTightLogicalWidth(containerW, 920)) {
+            return Math.max(200, containerW - UIUtil.scalePx(24));
+        }
+        int availW = Math.max(300, containerW - UIUtil.scalePx(24));
+        return Math.min(UIUtil.scalePx(KeyColWidth + ValueColWidth + 16), (int) (availW * 0.36));
+    }
+
+    private void updateResponsiveLayout() {
+        if (mainPanel == null || leftColumn == null) {
+            return;
+        }
+        int containerW = getContainerWidthPx();
+        int containerH = getContainerHeightPx();
+        boolean verticalStack = UIUtil.isTightLogicalWidth(containerW, 920);
+        int leftW = getEffectiveLeftColumnWidth();
+        currentLeftColWidth = leftW;
+
+        if (verticalStack) {
+            int availH = Math.max(200, containerH - UIUtil.scalePx(22));
+            int boundedH = Math.max(UIUtil.scalePx(140), Math.min(UIUtil.scalePx(480), (int) (availH * 0.34)));
+            leftColumn.setPreferredSize(new Dimension(leftW, boundedH));
+        } else {
+            leftColumn.setPreferredSize(new Dimension(leftW, UIUtil.scalePx(480)));
+        }
+
+        if (verticalStack != lastVerticalStack) {
+            mainPanel.remove(leftColumn);
+            mainPanel.add(leftColumn, verticalStack ? BorderLayout.NORTH : BorderLayout.WEST);
+            lastVerticalStack = verticalStack;
+            mainPanel.revalidate();
+            mainPanel.repaint();
+        }
+    }
+
+    private void updateChartControlsSize() {
+        if (chartControls == null || balamBtn == null) {
+            return;
+        }
+        Dimension btnPref = balamBtn.getPreferredSize();
+        int w = Math.max(currentChartDim != null ? currentChartDim.width : UIUtil.scalePx(chartSize.width), btnPref.width);
+        int h = btnPref.height + UIUtil.scalePx(6);
+        chartControls.setPreferredSize(new Dimension(w, h));
+    }
+
     private Dimension computeEffectiveChartSize(int splitDividerLoc) {
         int chartCount = 1 + (person1Profile != null && person1Profile.getHoroscope() != null ? 1 : 0)
                            + (person2Profile != null && person2Profile.getHoroscope() != null ? 1 : 0);
+        int containerW = getContainerWidthPx();
+        boolean verticalStack = UIUtil.isTightLogicalWidth(containerW, 920);
+        int leftReserve = verticalStack ? 0 : getEffectiveLeftColumnWidth();
         int availW = flyoutHost != null && flyoutHost.getWidth() > 0
             ? flyoutHost.getWidth()
-            : Math.max(360, getWidth() - KeyColWidth - ValueColWidth - 45);
+            : Math.max(360, containerW - leftReserve - UIUtil.scalePx(45));
 
-        int targetW = isBalamOpen() ? compactChartSize.width : chartSize.width;
-        int targetH = isBalamOpen() ? compactChartSize.height : chartSize.height;
+        int maxChartW = UIUtil.scalePx(chartSize.width);
+        int maxChartH = UIUtil.scalePx(chartSize.height);
+        int targetW = isBalamOpen() ? UIUtil.scalePx(compactChartSize.width) : maxChartW;
+        int targetH = isBalamOpen() ? UIUtil.scalePx(compactChartSize.height) : maxChartH;
 
         if (isBalamOpen() && splitDividerLoc > 0) {
-            int overheadH = 46 + 18 + (chartControlStrip != null && chartControlStrip.isVisible() ? 32 : 4);
-            int maxFromSplitH = Math.max(MIN_CHART_H, Math.min(chartSize.height, splitDividerLoc - overheadH));
+            int overheadH = getTopSplitOverheadHeight();
+            int maxFromSplitH = Math.max(MIN_CHART_H, Math.min(maxChartH, splitDividerLoc - overheadH));
             targetH = maxFromSplitH;
-            targetW = Math.max(MIN_CHART_W, Math.min(chartSize.width, (int) Math.round(targetH * (double) compactChartSize.width / compactChartSize.height)));
+            targetW = Math.max(MIN_CHART_W, Math.min(maxChartW, (int) Math.round(targetH * (double) compactChartSize.width / compactChartSize.height)));
         }
 
         if (chartCount >= 2 && availW > 0) {
-            int maxPerChartW = (availW - 18 - (chartCount - 1) * 10) / chartCount;
+            int gap = UIUtil.scalePx(10);
+            int pad = UIUtil.scalePx(18);
+            int maxPerChartW = (availW - pad - (chartCount - 1) * gap) / chartCount;
             if (maxPerChartW >= MIN_CHART_W && maxPerChartW < targetW) {
                 targetW = maxPerChartW;
+                if (!isBalamOpen()) {
+                    targetH = Math.max(MIN_CHART_H, Math.min(maxChartH,
+                            (int) Math.round(targetW * (double) chartSize.height / chartSize.width)));
+                }
             }
         }
 
         // Snap to multiples of 4 so all 4x4 house cells align cleanly without rounding gaps or clipping.
-        int snappedW = (Math.max(MIN_CHART_W, Math.min(chartSize.width, targetW)) / 4) * 4;
-        int snappedH = (Math.max(MIN_CHART_H, Math.min(chartSize.height, targetH)) / 4) * 4;
+        int snappedW = (Math.max(MIN_CHART_W, Math.min(maxChartW, targetW)) / 4) * 4;
+        int snappedH = (Math.max(MIN_CHART_H, Math.min(maxChartH, targetH)) / 4) * 4;
         return new Dimension(snappedW, snappedH);
     }
 
     private void refreshCharts(app.astrosoft.core.MyMuhurta muhurta) {
         chartsPanel.removeAll();
+        updateResponsiveLayout();
         currentChartDim = computeEffectiveChartSize(centerSplitPane != null ? centerSplitPane.getDividerLocation() : -1);
 
         Chart muhurtaRasiChart = new Chart(new app.astrosoft.beans.PlanetChartData(
@@ -747,14 +842,13 @@ public class MyMuhurtaView extends AstrosoftView {
                 return isTamil ? "முகூர்த்த\nராசி" : "Muhurta\nRasi";
             }
         }, currentChartDim);
+        muhurtaRasiChart.setClampFontToChartBounds(true);
         chartsPanel.add(muhurtaRasiChart);
 
         boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
         addPersonChart(isTamil ? "நபர் 1" : "Person 1", person1Profile != null ? person1Profile.getHoroscope() : null);
         addPersonChart(isTamil ? "நபர் 2" : "Person 2", person2Profile != null ? person2Profile.getHoroscope() : null);
-        if (chartControls != null) {
-            chartControls.setPreferredSize(new Dimension(currentChartDim.width, 30));
-        }
+        updateChartControlsSize();
         resizeChartViewport();
         chartsPanel.revalidate();
         chartsPanel.repaint();
@@ -763,23 +857,27 @@ public class MyMuhurtaView extends AstrosoftView {
     /** Fit the chart strip to the actual padded right column, including its border. */
     private void resizeChartViewport() {
         if (chartScrollPane == null || flyoutHost == null) return;
+        int containerW = getContainerWidthPx();
+        int leftReserve = UIUtil.isTightLogicalWidth(containerW, 920) ? 0 : getEffectiveLeftColumnWidth();
         int available = flyoutHost.getWidth();
-        if (available <= 0) available = Math.max(100, getWidth() - KeyColWidth - ValueColWidth - 50);
+        if (available <= 0) available = Math.max(100, containerW - leftReserve - UIUtil.scalePx(50));
         int count = Math.max(1, chartsPanel.getComponentCount());
         int w = currentChartDim.width;
+        int gap = UIUtil.scalePx(10);
+        int pad = UIUtil.scalePx(18);
         int fit = 1;
         for (int k = count; k >= 1; k--) {
-            int requiredW = k * w + (k - 1) * 10 + 18;
+            int requiredW = k * w + (k - 1) * gap + pad;
             if (requiredW <= available) {
                 fit = k;
                 break;
             }
         }
-        int gridW = fit * w + (fit - 1) * 10 + 18;
+        int gridW = fit * w + (fit - 1) * gap + pad;
         int width = Math.min(available, gridW);
         int scrollHeight = count > fit || width < gridW
             ? chartScrollPane.getHorizontalScrollBar().getPreferredSize().height : 0;
-        chartScrollPane.setPreferredSize(new Dimension(width, currentChartDim.height + 12 + scrollHeight));
+        chartScrollPane.setPreferredSize(new Dimension(width, currentChartDim.height + UIUtil.scalePx(12) + scrollHeight));
         chartScrollPane.revalidate();
     }
 
@@ -789,15 +887,17 @@ public class MyMuhurtaView extends AstrosoftView {
 
     private void addPersonChart(final String role, final Horoscope person) {
         if (person == null) return;
-        chartsPanel.add(new Chart(new PlanetChartData(Varga.Rasi, person.getPlanetaryInfo()) {
+        Chart personChart = new Chart(new PlanetChartData(Varga.Rasi, person.getPlanetaryInfo()) {
             public String getChartName() {
                 return role + "\nRasi";
             }
-        }, currentChartDim));
+        }, currentChartDim);
+        personChart.setClampFontToChartBounds(true);
+        chartsPanel.add(personChart);
     }
 
     private JPanel createPeopleToolbar() {
-        JPanel bar = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 3));
+        JPanel bar = new JPanel(UIUtil.createWrapFlowLayout(java.awt.FlowLayout.LEFT, UIUtil.scalePx(8), UIUtil.scalePx(3)));
         bar.setBackground(java.awt.Color.WHITE);
         boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
         javax.swing.border.TitledBorder tb = BorderFactory.createTitledBorder(
@@ -809,8 +909,8 @@ public class MyMuhurtaView extends AstrosoftView {
         bar.setBorder(tb);
         String p1Label = isTamil ? "நபர் 1: தேர்வு செய்..." : "Person 1: Select... ▾";
         String p2Label = isTamil ? "நபர் 2: தேர்வு செய்..." : "Person 2: Select... ▾";
-        person1Btn = createRoundedButton(p1Label, java.awt.Font.BOLD, new Dimension(205, 26));
-        person2Btn = createRoundedButton(p2Label, java.awt.Font.PLAIN, new Dimension(205, 26));
+        person1Btn = createRoundedButton(p1Label, java.awt.Font.BOLD);
+        person2Btn = createRoundedButton(p2Label, java.awt.Font.PLAIN);
         person1Btn.addActionListener(e -> showPersonMenu(person1Btn, true));
         person2Btn.addActionListener(e -> showPersonMenu(person2Btn, false));
         bar.add(person1Btn);
@@ -969,38 +1069,63 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private JPanel createTablePanel() {
-        UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+        summaryInspectorPanel = UIUtil.createViewportTrackingBoxPanel(BoxLayout.Y_AXIS, 8, 12, 15, 12);
+        summaryInspectorPanel.setOpaque(false);
 
-        summaryInspectorPanel = new JPanel();
-        summaryInspectorPanel.setLayout(new BoxLayout(summaryInspectorPanel, BoxLayout.Y_AXIS));
-        summaryInspectorPanel.setBackground(Color.WHITE);
-        summaryInspectorPanel.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-
-        JPanel enclosingBox = new JPanel(new BorderLayout(0, 0));
-        enclosingBox.setBackground(Color.WHITE);
-        enclosingBox.setBorder(BorderFactory.createLineBorder(theme.getBorderColor(), 1));
+        final int arc = UIUtil.scalePx(10);
+        JPanel enclosingBox = new JPanel(new BorderLayout(0, 0)) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(theme.getBackground());
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+                g2.setColor(theme.getBorderColor());
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        enclosingBox.setOpaque(false);
+        enclosingBox.setBorder(BorderFactory.createEmptyBorder(1, 1, 1, 1));
         enclosingBox.add(summaryInspectorPanel, BorderLayout.CENTER);
 
-        JPanel contentStack = new JPanel(new BorderLayout(0, 12));
+        JPanel contentStack = new JPanel(new BorderLayout(0, UIUtil.scalePx(10)));
         contentStack.setOpaque(false);
         contentStack.add(enclosingBox, BorderLayout.NORTH);
         contentStack.add(createBottomPanel(), BorderLayout.SOUTH);
 
-        JPanel leftColumn = new JPanel(new BorderLayout(0, 0));
-        leftColumn.setBackground(SCREEN_BG);
-        leftColumn.setPreferredSize(new Dimension(UIUtil.scalePx(KeyColWidth + ValueColWidth + 16), UIUtil.scalePx(480)));
-        leftColumn.add(contentStack, BorderLayout.NORTH);
+        JPanel scrollWrapper = UIUtil.createViewportTrackingPanel(new BorderLayout(0, 0), 0, 0, 0, 0);
+        scrollWrapper.setOpaque(false);
+        scrollWrapper.add(contentStack, BorderLayout.NORTH);
 
-        return leftColumn;
+        javax.swing.JScrollPane inspectorScroll = new javax.swing.JScrollPane(
+                scrollWrapper,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        inspectorScroll.setBorder(BorderFactory.createEmptyBorder());
+        inspectorScroll.setOpaque(false);
+        inspectorScroll.getViewport().setOpaque(false);
+        inspectorScroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+
+        JPanel leftCol = new JPanel(new BorderLayout(0, 0));
+        leftCol.setBackground(SCREEN_BG);
+        int initW = getEffectiveLeftColumnWidth();
+        currentLeftColWidth = initW;
+        leftCol.setPreferredSize(new Dimension(initW, UIUtil.scalePx(480)));
+        leftCol.add(inspectorScroll, BorderLayout.CENTER);
+
+        return leftCol;
     }
     
     private JPanel createBottomPanel() {
         UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 
-        JPanel actionRow = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        JPanel actionRow = new JPanel(UIUtil.createWrapFlowLayout(java.awt.FlowLayout.RIGHT, UIUtil.scalePx(8), UIUtil.scalePx(2)));
         actionRow.setOpaque(false);
 
-        balamBtn = createRoundedButton("Show Balam Calendar", java.awt.Font.BOLD, new java.awt.Dimension(168, 28));
+        balamBtn = createRoundedButton("Show Balam Calendar", java.awt.Font.BOLD);
         balamBtn.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 toggleBalamFlyout();
@@ -1010,14 +1135,18 @@ public class MyMuhurtaView extends AstrosoftView {
         ModernButton summarizeBtn = ModernButton.createSecondary("Summarize");
         summarizeBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
         summarizeBtn.setForeground(theme.getLabelColor());
-        summarizeBtn.setPreferredSize(new Dimension(96, 26));
+        summarizeBtn.setPreferredSize(null);
+        summarizeBtn.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
         summarizeBtn.setToolTipText("Open plain-text summary of Muhurta and planetary positions");
         summarizeBtn.addActionListener(e -> showSummaryDialog());
 
         ModernButton editBtn = ModernButton.createSecondary("Edit Date/Time");
         editBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
         editBtn.setForeground(theme.getLabelColor());
-        editBtn.setPreferredSize(new Dimension(114, 26));
+        editBtn.setPreferredSize(null);
+        editBtn.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
         editBtn.addActionListener(e -> openEditDateTimeDialog());
 
         actionRow.add(summarizeBtn);
@@ -1037,7 +1166,7 @@ public class MyMuhurtaView extends AstrosoftView {
         dlg.setVisible(true);
     }
 
-    private javax.swing.JButton createRoundedButton(String text, int fontStyle, java.awt.Dimension preferredSize) {
+    private javax.swing.JButton createRoundedButton(String text, int fontStyle) {
         javax.swing.JButton button = new javax.swing.JButton(text) {
             @Override
             protected void paintComponent(java.awt.Graphics g) {
@@ -1060,11 +1189,11 @@ public class MyMuhurtaView extends AstrosoftView {
         button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        button.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
         button.setMargin(new java.awt.Insets(2, 6, 2, 6));
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         button.setFont(UIUtil.getFont(fontStyle, 11));
-        button.setPreferredSize(preferredSize);
         return button;
     }
 

@@ -63,8 +63,8 @@ public class BalamCalendarPanel extends JPanel {
     private JList<SubhaHoraSlice> sliceList;
     private VerdictBanner verdictBanner;
     private JPanel inspectorGridPanel;
-    private JLabel abhijitLabel;
-    private JLabel brahmaLabel;
+    private javax.swing.JTextArea abhijitLabel;
+    private javax.swing.JTextArea brahmaLabel;
     private RoundedPanel chartCheckBox;
     private JLabel chartCheckTitleLabel;
     private JTextArea chartCheckTextArea;
@@ -158,8 +158,8 @@ public class BalamCalendarPanel extends JPanel {
         setPeople(person1, person2);
         setContext(muhurta);
 
-        setPreferredSize(new Dimension(800, 390));
-        setMinimumSize(new Dimension(400, 220));
+        setPreferredSize(UIUtil.scaleDim(800, 390));
+        setMinimumSize(UIUtil.scaleDim(400, 220));
     }
 
     /** Refresh the context month without discarding the selected partner. */
@@ -265,11 +265,24 @@ public class BalamCalendarPanel extends JPanel {
         return blend(theme().getPrimaryAccentColor(), Color.WHITE, 0.74f);
     }
 
+    @Override
+    public Dimension getMinimumSize() {
+        Container parent = getParent();
+        if (parent != null && parent.getWidth() > 0 && parent.getHeight() > 0) {
+            int w = Math.min(UIUtil.scalePx(400), parent.getWidth() / 2);
+            int h = Math.min(UIUtil.scalePx(220), (int) (parent.getHeight() * 0.45));
+            return new Dimension(Math.max(100, w), Math.max(100, h));
+        }
+        return UIUtil.scaleDim(400, 220);
+    }
+
     private static ModernButton createNavButton(String text) {
         ModernButton btn = ModernButton.createSecondary(text);
         btn.setFont(UIUtil.getFont(Font.BOLD, 11));
         btn.setForeground(themeTitleFg());
-        btn.setPreferredSize(new Dimension(98, 25));
+        btn.setPreferredSize(null);
+        btn.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
         return btn;
     }
 
@@ -278,13 +291,13 @@ public class BalamCalendarPanel extends JPanel {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createLineBorder(theme().getBorderColor(), 1));
 
-        JPanel topPanel = new JPanel(new BorderLayout(12, 0));
+        JPanel topPanel = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(12), UIUtil.scalePx(2)));
         topPanel.setBackground(themeHeaderBg());
         topPanel.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
-            BorderFactory.createEmptyBorder(2, 8, 2, 8)
+            BorderFactory.createEmptyBorder(2, UIUtil.scalePx(8), 2, UIUtil.scalePx(8))
         ));
-        JPanel navigationPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+        JPanel navigationPanel = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(6), UIUtil.scalePx(4)));
         navigationPanel.setOpaque(false);
         JButton prevBtn = createNavButton("< Prev Month");
         JButton nextBtn = createNavButton("Next Month >");
@@ -321,7 +334,7 @@ public class BalamCalendarPanel extends JPanel {
         navigationPanel.add(monthChoice);
         navigationPanel.add(yearChoice);
         navigationPanel.add(nextBtn);
-        topPanel.add(navigationPanel, BorderLayout.CENTER);
+        topPanel.add(navigationPanel);
 
         hideZeroRowsCheck = new JCheckBox("Hide 0-match rows");
         hideZeroRowsCheck.setOpaque(false);
@@ -350,12 +363,12 @@ public class BalamCalendarPanel extends JPanel {
             updateTable();
         });
 
-        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        JPanel filterPanel = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.RIGHT, UIUtil.scalePx(8), UIUtil.scalePx(4)));
         filterPanel.setOpaque(false);
         filterPanel.add(hideZeroRowsCheck);
         filterPanel.add(ruleLabel);
         filterPanel.add(filterCombo);
-        topPanel.add(filterPanel, BorderLayout.EAST);
+        topPanel.add(filterPanel);
         add(topPanel, BorderLayout.NORTH);
 
         scrollPane = new JScrollPane();
@@ -368,7 +381,7 @@ public class BalamCalendarPanel extends JPanel {
         JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, true, scrollPane, workbenchPanel);
         styleSplitPane(splitPane, true);
         splitPane.setResizeWeight(0.40);
-        splitPane.setDividerLocation(132);
+        splitPane.setDividerLocation(UIUtil.scalePx(132));
         splitPane.setDividerSize(6);
         splitPane.setContinuousLayout(true);
         splitPane.setBorder(BorderFactory.createEmptyBorder());
@@ -389,7 +402,7 @@ public class BalamCalendarPanel extends JPanel {
             BorderFactory.createEmptyBorder(6, 10, 4, 10)
         ));
 
-        JPanel ribbonHeader = new JPanel(new BorderLayout(8, 0));
+        JPanel ribbonHeader = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(8), UIUtil.scalePx(2)));
         ribbonHeader.setOpaque(false);
         JPanel ribbonTitleGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         ribbonTitleGroup.setOpaque(false);
@@ -402,14 +415,14 @@ public class BalamCalendarPanel extends JPanel {
         ribbonTitleGroup.add(ribbonTitleLabel);
         ribbonTitleGroup.add(Box.createHorizontalStrut(8));
         ribbonTitleGroup.add(ribbonSpanLabel);
-        ribbonHeader.add(ribbonTitleGroup, BorderLayout.WEST);
+        ribbonHeader.add(ribbonTitleGroup);
 
-        JPanel legendPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel legendPanel = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(10), 0));
         legendPanel.setOpaque(false);
         legendPanel.add(createLegendItem("Suitable", PASS_GREEN, false));
         legendPanel.add(createLegendItem("Tithi / Yoga Issue", FAIL_AMBER, true));
         legendPanel.add(createLegendItem("Excluded (Vara / Star)", FAIL_ROSE, false));
-        ribbonHeader.add(legendPanel, BorderLayout.EAST);
+        ribbonHeader.add(legendPanel);
 
         ribbonContainer.add(ribbonHeader, BorderLayout.NORTH);
         timeRibbon = new TimeRibbonBar();
@@ -419,11 +432,11 @@ public class BalamCalendarPanel extends JPanel {
         // Left: Subha Hora Timings card list
         JPanel leftPanel = new JPanel(new BorderLayout(0, 0));
         leftPanel.setBackground(Color.WHITE);
-        JPanel leftHeader = new JPanel(new BorderLayout(6, 0));
+        JPanel leftHeader = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(6), UIUtil.scalePx(2)));
         leftHeader.setBackground(themeHeaderBg());
         leftHeader.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
-            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+            BorderFactory.createEmptyBorder(5, UIUtil.scalePx(10), 5, UIUtil.scalePx(10))
         ));
         JPanel leftTitleGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         leftTitleGroup.setOpaque(false);
@@ -438,14 +451,16 @@ public class BalamCalendarPanel extends JPanel {
 
         sliceSummaryLabel = new PillBadge();
         sliceSummaryLabel.setVisible(false);
-        leftHeader.add(leftTitleGroup, BorderLayout.WEST);
-        leftHeader.add(sliceSummaryLabel, BorderLayout.EAST);
+        leftHeader.add(leftTitleGroup);
+        leftHeader.add(sliceSummaryLabel);
 
         sliceListModel = new DefaultListModel<>();
         sliceList = new JList<>(sliceListModel);
         sliceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         sliceList.setCellRenderer(new SliceListRenderer());
-        sliceList.setFixedCellHeight(UIUtil.scalePx(38));
+        FontMetrics tfm = sliceList.getFontMetrics(UIUtil.getFont(Font.BOLD, 11));
+        FontMetrics pfm = sliceList.getFontMetrics(UIUtil.getFont(Font.BOLD, 10));
+        sliceList.setFixedCellHeight(tfm.getHeight() + pfm.getHeight() + UIUtil.scalePx(20));
         sliceList.setBackground(Color.WHITE);
         sliceList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -456,7 +471,7 @@ public class BalamCalendarPanel extends JPanel {
         JScrollPane leftScroll = new JScrollPane(sliceList);
         leftScroll.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
         leftScroll.getViewport().setBackground(Color.WHITE);
-        leftScroll.setMinimumSize(new Dimension(220, 60));
+        leftScroll.setMinimumSize(UIUtil.scaleDim(220, 60));
         leftPanel.add(leftHeader, BorderLayout.NORTH);
         leftPanel.add(leftScroll, BorderLayout.CENTER);
 
@@ -468,7 +483,7 @@ public class BalamCalendarPanel extends JPanel {
         rightHeader.setBackground(themeHeaderBg());
         rightHeader.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, themeSubtleBorder()),
-            BorderFactory.createEmptyBorder(4, 10, 4, 10)
+            BorderFactory.createEmptyBorder(4, UIUtil.scalePx(10), 4, UIUtil.scalePx(10))
         ));
         JLabel detailsHeader = new JLabel("Panchanga Details");
         detailsHeader.setFont(UIUtil.getFont(Font.BOLD, 11));
@@ -476,7 +491,9 @@ public class BalamCalendarPanel extends JPanel {
 
         updateButton = ModernButton.createPrimary("Update", themeAccent());
         updateButton.setFont(UIUtil.getFont(Font.BOLD, 11));
-        updateButton.setPreferredSize(new Dimension(78, 24));
+        updateButton.setPreferredSize(null);
+        updateButton.setBorder(BorderFactory.createEmptyBorder(
+                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
         updateButton.setEnabled(false);
         updateButton.setFocusable(false);
         updateButton.setToolTipText("Apply the selected Subha Hora Timing start date/time to Muhurta");
@@ -485,10 +502,8 @@ public class BalamCalendarPanel extends JPanel {
         rightHeader.add(detailsHeader, BorderLayout.WEST);
         rightHeader.add(updateButton, BorderLayout.EAST);
 
-        JPanel inspectorContent = new JPanel();
-        inspectorContent.setLayout(new BoxLayout(inspectorContent, BoxLayout.Y_AXIS));
+        JPanel inspectorContent = UIUtil.createViewportTrackingBoxPanel(BoxLayout.Y_AXIS, 8, 12, 8, 12);
         inspectorContent.setBackground(Color.WHITE);
-        inspectorContent.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
         verdictBanner = new VerdictBanner();
         verdictBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -499,21 +514,16 @@ public class BalamCalendarPanel extends JPanel {
         inspectorGridPanel.setBackground(Color.WHITE);
         inspectorGridPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        abhijitLabel = new JLabel("");
-        abhijitLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
-        abhijitLabel.setForeground(MUTED_TEXT);
+        abhijitLabel = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.PLAIN, 11), MUTED_TEXT);
         abhijitLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        brahmaLabel = new JLabel("");
-        brahmaLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
-        brahmaLabel.setForeground(MUTED_TEXT);
+        brahmaLabel = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.PLAIN, 11), MUTED_TEXT);
         brahmaLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         chartCheckBox = new RoundedPanel(8, themeCalloutBg(), themeCalloutBorder());
         chartCheckBox.setLayout(new BorderLayout(0, 3));
         chartCheckBox.setBorder(BorderFactory.createEmptyBorder(7, 9, 7, 9));
         chartCheckBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        chartCheckBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
         chartCheckTitleLabel = new JLabel("Muhurta Chart Check:");
         chartCheckTitleLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
         chartCheckTitleLabel.setForeground(themeAccent());
@@ -531,12 +541,19 @@ public class BalamCalendarPanel extends JPanel {
         inspectorContent.add(brahmaLabel);
         inspectorContent.add(Box.createVerticalStrut(8));
         inspectorContent.add(chartCheckBox);
+        inspectorContent.add(Box.createVerticalGlue());
 
         JScrollPane rightScroll = new JScrollPane(inspectorContent);
         rightScroll.setBorder(BorderFactory.createEmptyBorder());
         rightScroll.getViewport().setBackground(Color.WHITE);
         rightScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        rightScroll.setMinimumSize(new Dimension(200, 60));
+        rightScroll.setMinimumSize(UIUtil.scaleDim(200, 60));
+        rightScroll.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                inspectorContent.revalidate();
+            }
+        });
 
         rightPanel.add(rightHeader, BorderLayout.NORTH);
         rightPanel.add(rightScroll, BorderLayout.CENTER);
@@ -547,6 +564,7 @@ public class BalamCalendarPanel extends JPanel {
         bottomSplit.setDividerSize(5);
         bottomSplit.setContinuousLayout(true);
         bottomSplit.setBorder(BorderFactory.createEmptyBorder());
+        bottomSplit.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> inspectorContent.revalidate());
         SwingUtilities.invokeLater(() -> bottomSplit.setDividerLocation(0.55));
 
         workbench.add(bottomSplit, BorderLayout.CENTER);
@@ -558,7 +576,7 @@ public class BalamCalendarPanel extends JPanel {
         p.setOpaque(false);
         JComponent swatch = new JComponent() {
             @Override
-            public Dimension getPreferredSize() { return new Dimension(9, 9); }
+            public Dimension getPreferredSize() { return UIUtil.scaleDim(9, 9); }
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -1078,25 +1096,24 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     private void addGridRow(String key, String value) {
-        JPanel row = new JPanel(new BorderLayout(10, 0));
+        JPanel row = new JPanel(new BorderLayout(UIUtil.scalePx(10), 0));
         row.setOpaque(false);
         row.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, themeRowDivider()),
             BorderFactory.createEmptyBorder(4, 2, 4, 2)
         ));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel kLbl = new JLabel(key);
         kLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
         kLbl.setForeground(MUTED_TEXT);
+        kLbl.setVerticalAlignment(SwingConstants.TOP);
 
-        JLabel vLbl = new JLabel(value, SwingConstants.RIGHT);
-        vLbl.setFont(UIUtil.getFont(Font.BOLD, 11));
-        vLbl.setForeground(BODY_TEXT);
+        javax.swing.JTextArea vArea = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 11), BODY_TEXT);
+        vArea.setText(value != null ? value : "");
 
         row.add(kLbl, BorderLayout.WEST);
-        row.add(vLbl, BorderLayout.CENTER);
+        row.add(vArea, BorderLayout.CENTER);
         inspectorGridPanel.add(row);
     }
 
@@ -1220,13 +1237,16 @@ public class BalamCalendarPanel extends JPanel {
     /** Horizontal visual strip of Subha Hora Timings across [rowStart, rowEnd) with tick labels. */
     private class TimeRibbonBar extends JComponent {
         private static final int BAR_TOP = 2;
-        private static final int BAR_H = 18;
+        private final int barH;
         private long rowStart, rowEnd;
         private List<SubhaHoraSlice> slices = Collections.emptyList();
 
         TimeRibbonBar() {
-            setPreferredSize(new Dimension(200, 36));
-            setMinimumSize(new Dimension(100, 36));
+            this.barH = UIUtil.scalePx(18);
+            FontMetrics fm = getFontMetrics(UIUtil.getFont(Font.PLAIN, 10));
+            int prefH = BAR_TOP + barH + UIUtil.scalePx(3) + fm.getHeight() + UIUtil.scalePx(2);
+            setPreferredSize(new Dimension(UIUtil.scalePx(200), prefH));
+            setMinimumSize(new Dimension(UIUtil.scalePx(100), prefH));
             setToolTipText("");
             addMouseListener(new MouseAdapter() {
                 @Override
@@ -1277,26 +1297,26 @@ public class BalamCalendarPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth();
             g2.setColor(themeTrackBg());
-            g2.fillRoundRect(0, BAR_TOP, w - 1, BAR_H, 6, 6);
+            g2.fillRoundRect(0, BAR_TOP, w - 1, barH, 6, 6);
             g2.setColor(themeSubtleBorder());
-            g2.drawRoundRect(0, BAR_TOP, w - 1, BAR_H, 6, 6);
+            g2.drawRoundRect(0, BAR_TOP, w - 1, barH, 6, 6);
 
             if (rowEnd > rowStart && w > 10) {
                 long span = rowEnd - rowStart;
                 int selIdx = sliceList != null ? sliceList.getSelectedIndex() : -1;
                 Shape oldClip = g2.getClip();
-                g2.clipRect(1, BAR_TOP + 1, Math.max(0, w - 2), BAR_H - 2);
+                g2.clipRect(1, BAR_TOP + 1, Math.max(0, w - 2), barH - 2);
                 for (int i = 0; i < slices.size(); i++) {
                     SubhaHoraSlice s = slices.get(i);
                     int x1 = Math.max(1, (int) ((s.getStart() - rowStart) * (w - 2) / span));
                     int x2 = Math.min(w - 1, Math.max(x1 + 4, (int) ((s.getEnd() - rowStart) * (w - 2) / span)));
                     Color col = sliceColor(s);
                     g2.setColor(col);
-                    g2.fillRect(x1, BAR_TOP + 1, x2 - x1, BAR_H - 2);
+                    g2.fillRect(x1, BAR_TOP + 1, x2 - x1, barH - 2);
                     if (col == FAIL_AMBER) {
                         g2.setColor(new Color(255, 255, 255, 95));
-                        for (int hx = x1 - BAR_H; hx < x2 + BAR_H; hx += 6) {
-                            g2.drawLine(hx, BAR_TOP + BAR_H, hx + BAR_H, BAR_TOP);
+                        for (int hx = x1 - barH; hx < x2 + barH; hx += 6) {
+                            g2.drawLine(hx, BAR_TOP + barH, hx + barH, BAR_TOP);
                         }
                     }
                 }
@@ -1308,7 +1328,7 @@ public class BalamCalendarPanel extends JPanel {
                     int sx2 = Math.min(w - 1, Math.max(sx1 + 4, (int) ((sel.getEnd() - rowStart) * (w - 2) / span)));
                     g2.setColor(themeAccent());
                     g2.setStroke(new BasicStroke(2f));
-                    g2.drawRoundRect(sx1, BAR_TOP, Math.max(4, sx2 - sx1), BAR_H, 4, 4);
+                    g2.drawRoundRect(sx1, BAR_TOP, Math.max(4, sx2 - sx1), barH, 4, 4);
                 }
 
                 if (currentDetails != null) {
@@ -1317,7 +1337,7 @@ public class BalamCalendarPanel extends JPanel {
                     g2.setFont(UIUtil.getFont(Font.PLAIN, 10));
                     g2.setColor(MUTED_TEXT);
                     FontMetrics fm = g2.getFontMetrics();
-                    int tickY = BAR_TOP + BAR_H + fm.getAscent() + 3;
+                    int tickY = BAR_TOP + barH + fm.getAscent() + UIUtil.scalePx(3);
                     for (int t = 0; t <= 4; t++) {
                         long tickMs = rowStart + (span * t) / 4;
                         String lbl = tf.format(new Date(tickMs));
@@ -1393,20 +1413,24 @@ public class BalamCalendarPanel extends JPanel {
         private Color accentBarColor = PASS_GREEN;
 
         SliceListRenderer() {
-            setLayout(new BorderLayout(8, 0));
+            setLayout(new BorderLayout(0, UIUtil.scalePx(2)));
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(5, 14, 5, 10));
+            setBorder(BorderFactory.createEmptyBorder(4, UIUtil.scalePx(10), 4, UIUtil.scalePx(10)));
 
             timeLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
             metaLabel.setFont(UIUtil.getFont(Font.PLAIN, 10));
 
-            JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-            rightGroup.setOpaque(false);
-            rightGroup.add(metaLabel);
-            rightGroup.add(statusPill);
+            JPanel topRow = new JPanel(new BorderLayout(UIUtil.scalePx(8), 0));
+            topRow.setOpaque(false);
+            topRow.add(timeLabel, BorderLayout.WEST);
+            topRow.add(metaLabel, BorderLayout.EAST);
 
-            add(timeLabel, BorderLayout.WEST);
-            add(rightGroup, BorderLayout.EAST);
+            JPanel bottomRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            bottomRow.setOpaque(false);
+            bottomRow.add(statusPill);
+
+            add(topRow, BorderLayout.NORTH);
+            add(bottomRow, BorderLayout.SOUTH);
         }
 
         @Override
@@ -1541,7 +1565,7 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     private static class VerdictBanner extends JPanel {
-        private final JLabel textLabel = new JLabel();
+        private final javax.swing.JTextArea textLabel = UIUtil.createWrappingTextArea(UIUtil.getFont(Font.BOLD, 11), PASS_FG);
         private Boolean state;
         private Color bg = PASS_BG;
         private Color border = PASS_BORDER;
@@ -1549,9 +1573,8 @@ public class BalamCalendarPanel extends JPanel {
         VerdictBanner() {
             setLayout(new BorderLayout());
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(6, 26, 6, 10));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-            textLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+            setBorder(BorderFactory.createEmptyBorder(
+                    UIUtil.scalePx(6), UIUtil.scalePx(26), UIUtil.scalePx(6), UIUtil.scalePx(12)));
             add(textLabel, BorderLayout.CENTER);
         }
 
@@ -1574,7 +1597,9 @@ public class BalamCalendarPanel extends JPanel {
             g2.setColor(border);
             g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
             if (state != null) {
-                drawCheckOrCross(g2, 13, getHeight() / 2, state);
+                FontMetrics fm = g2.getFontMetrics(textLabel.getFont());
+                int iconY = UIUtil.scalePx(6) + fm.getHeight() / 2;
+                drawCheckOrCross(g2, UIUtil.scalePx(13), iconY, state);
             }
             g2.dispose();
             super.paintComponent(g);
@@ -1653,15 +1678,17 @@ public class BalamCalendarPanel extends JPanel {
             String suffix = ")";
             int textY = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
 
-            int x = 6;
+            int outerR = UIUtil.scalePx(5);
+            int innerR = Math.max(1, UIUtil.scalePx(2));
+            int x = UIUtil.scalePx(6);
             g2.setColor(getForeground());
             g2.drawString(prefix, x, textY);
             x += fm.stringWidth(prefix);
 
             int starY = getHeight() / 2;
             for (int i = 0; i < starCount; i++) {
-                drawStar(g2, x + 5, starY, 5, 2, starColor);
-                x += 12;
+                drawStar(g2, x + outerR, starY, outerR, innerR, starColor);
+                x += UIUtil.scalePx(12);
             }
 
             g2.setColor(getForeground());

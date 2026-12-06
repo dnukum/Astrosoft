@@ -18,6 +18,7 @@ Top-level Swing application shell, action/command routing, window placement pers
 - **Unattended Test Safety:** `showDiagnostics` guards `setVisible(true)` against `GraphicsEnvironment.isHeadless()` and `astrosoft.test.unattended` (`[AstroSoft.java:showDiagnostics]`).
 - **Floating Dialog Smart Suppression:** `restoreChartFloatingDialogs` hides `AshtavargaDialog` on `View.ASHTAVARGA_VIEW` (`[AstroSoft.java:restoreChartFloatingDialogs]`).
 - **Safe Window Bounds:** `WindowPlacement` restores saved bounds only when `displaySignature()` matches and `usable(target).contains(saved)` (`[WindowPlacement.java:restore]`).
+- **UI Scale Snapshot & Opt-In Chart Clamping:** `UIUtil.getUiScalePercent()` latches `STARTUP_UI_SCALE` once `AstroSoft.getPreferences() != null` (with `UIUtil.withUiScaleOverrideForTest(int)` for headless multi-scale testing), and exposes `scaleDim`, `getFontAtScale`, `isTightLogicalWidth`, `createViewportTrackingPanel` / `createViewportTrackingBoxPanel`, and `createWrapFlowLayout`. `Chart.setClampFontToChartBounds(boolean)` is opt-in (default `false`) to preserve all 13 legacy screens unchanged.
 
 ## Side Effects
 - **JVM & Swing Setup:** `AstroSoft` sets AA/headless system properties, registers custom fonts (`UIUtil.registerCustomFonts()`), configures Look & Feel, and registers `Desktop.setQuitHandler`.

@@ -101,6 +101,7 @@ public class Chart extends JPanel{
 	private Color badgeTextColor;
 	private float gridLineThickness = 0f;
 	private boolean smartPlanetLayout = false;
+	private boolean clampFontToChartBounds = false;
 
 	private final Dimension baseChartSize;
 	private Dimension lastSouthLayoutSize;
@@ -132,6 +133,32 @@ public class Chart extends JPanel{
 	public static void setChartZoomPercent(int percent) {
 		chartZoomPercent = Math.max(70, Math.min(160, percent));
 		fontOffset = Math.max(-4, Math.min(8, Math.round((chartZoomPercent - 100) / 10.0f)));
+	}
+
+	public void setClampFontToChartBounds(boolean clampFontToChartBounds) {
+		if (this.clampFontToChartBounds != clampFontToChartBounds) {
+			this.clampFontToChartBounds = clampFontToChartBounds;
+			rebuild();
+		}
+	}
+
+	public boolean isClampFontToChartBounds() {
+		return clampFontToChartBounds;
+	}
+
+	private double computeEffectiveFontScale(double houseHeight) {
+		return Math.min(UIUtil.getUiScaleFactor(), Math.max(0.55, houseHeight / 74.0));
+	}
+
+	private Font getClampedFont(int style, int baseSize, double effectiveScale, int minPt) {
+		if (!clampFontToChartBounds) {
+			return UIUtil.getFont(style, baseSize);
+		}
+		Font f = UIUtil.getFontAtScale(style, baseSize, effectiveScale);
+		if (f.getSize() < minPt) {
+			return f.deriveFont((float) minPt);
+		}
+		return f;
 	}
 
 	public void rebuild() {
@@ -236,6 +263,13 @@ public class Chart extends JPanel{
 				? ASHTAVARGA_NEUTRAL_BG
 				: UIConsts.getChartBackground());
 
+		double effScale = clampFontToChartBounds
+				? computeEffectiveFontScale(houseSize != null && houseSize.height > 0 ? houseSize.height : baseChartSize.height / 4.0)
+				: UIUtil.getUiScaleFactor();
+		if (clampFontToChartBounds) {
+			title.setFont(getClampedFont(Font.BOLD, 12, effScale, 8));
+		}
+
 		JPanel header = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 6, 2));
 		header.setOpaque(false);
 		header.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
@@ -243,7 +277,7 @@ public class Chart extends JPanel{
 		String rawTitle = title.getText();
 		if (showTitleBadge && badgeBgColor != null) {
 			northHeaderTitleLabel = null;
-			header.add(createTitleBadgePanel());
+			header.add(createTitleBadgePanel(effScale));
 		} else if (rawTitle != null && rawTitle.toLowerCase(java.util.Locale.ROOT).contains("<html")) {
 			northHeaderTitleLabel = new JLabel(stripHtmlTitle(rawTitle), javax.swing.SwingConstants.CENTER);
 			northHeaderTitleLabel.setFont(title.getFont());
@@ -255,13 +289,16 @@ public class Chart extends JPanel{
 			header.add(title);
 		}
 		if (subtitle != null && !subtitle.trim().isEmpty()) {
-			header.add(createSubtitleLabel());
+			header.add(createSubtitleLabel(effScale));
 		}
 		header.setToolTipText(buildCenterTitleToolTip());
 		ToolTipManager.sharedInstance().registerComponent(header);
 		add(header, BorderLayout.NORTH);
 
 		northIndianCanvas = new NorthIndianChartCanvas(HouseContentModel.from(chartData), showHouseNumber);
+		if (clampFontToChartBounds) {
+			northIndianCanvas.setFontClampScale(true, effScale);
+		}
 		if (gridLineThickness > 0f) {
 			northIndianCanvas.setGridLineThickness(gridLineThickness);
 		}
@@ -269,9 +306,9 @@ public class Chart extends JPanel{
 		add(northIndianCanvas, BorderLayout.CENTER);
 	}
 
-	private JLabel createSubtitleLabel() {
+	private JLabel createSubtitleLabel(double effectiveScale) {
 		JLabel subTitleLabel = new JLabel(subtitle, javax.swing.SwingConstants.CENTER);
-		subTitleLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+		subTitleLabel.setFont(getClampedFont(Font.BOLD, 11, effectiveScale, 8));
 		subTitleLabel.setForeground(UIConsts.getChartScoreColor());
 		return subTitleLabel;
 	}
@@ -301,7 +338,7 @@ public class Chart extends JPanel{
 		return name;
 	}
 
-	private JPanel createTitleBadgePanel() {
+	private JPanel createTitleBadgePanel(double effectiveScale) {
 		JPanel badge = new JPanel(new GridBagLayout()) {
 			@Override
 			protected void paintComponent(Graphics g) {
@@ -321,7 +358,7 @@ public class Chart extends JPanel{
 		};
 		badge.setOpaque(false);
 		badge.setBorder(BorderFactory.createEmptyBorder(4, 14, 4, 14));
-		title.setFont(UIUtil.getFont(Font.BOLD, 12));
+		title.setFont(getClampedFont(Font.BOLD, 12, effectiveScale, 8));
 		title.setForeground(badgeTextColor != null ? badgeTextColor : Color.WHITE);
 		badge.add(title);
 		return badge;
@@ -373,6 +410,14 @@ public class Chart extends JPanel{
 		} else {
 			int baseLarge = (maxPlanets <= 2) ? 15 : ((maxPlanets <= 4) ? 14 : 12);
 			uniformFontSize = Math.max(9, baseLarge + fontOffset);
+		}
+
+		int minHousePt = (maxPlanets >= 5 && houseSize.height < 60) ? 7 : 8;
+		double effScale = clampFontToChartBounds
+				? computeEffectiveFontScale(houseSize.height)
+				: UIUtil.getUiScaleFactor();
+		if (clampFontToChartBounds) {
+			title.setFont(getClampedFont(Font.BOLD, 12, effScale, 8));
 		}
 
 		int effW = (chartData instanceof app.astrosoft.beans.AshtaVargaChartData && getWidth() > 0)
@@ -523,7 +568,7 @@ public class Chart extends JPanel{
                 };
 				panel.add(houseTable, getConstrains(houseNo));
 
-				houseTable.setFont(UIUtil.getFont(Font.BOLD, uniformFontSize));
+				houseTable.setFont(getClampedFont(Font.BOLD, uniformFontSize, effScale, minHousePt));
 				if (houseSize.height < 68) {
 					houseTable.setRowMargin(1);
 				}
@@ -624,7 +669,7 @@ public class Chart extends JPanel{
 		cGbc.anchor = GridBagConstraints.CENTER;
 
 		if (showTitleBadge && badgeBgColor != null) {
-			panel.add(createTitleBadgePanel(), cGbc);
+			panel.add(createTitleBadgePanel(effScale), cGbc);
 		} else {
 			title.setForeground(UIConsts.ROSE);
 			panel.add(title, cGbc);
@@ -633,7 +678,7 @@ public class Chart extends JPanel{
 		if (subtitle != null && !subtitle.trim().isEmpty()) {
 			cGbc.gridy = 1;
 			cGbc.insets = new java.awt.Insets(2, 0, 0, 0);
-			panel.add(createSubtitleLabel(), cGbc);
+			panel.add(createSubtitleLabel(effScale), cGbc);
 		}
 		
 		panel.setToolTipText(buildCenterTitleToolTip());
