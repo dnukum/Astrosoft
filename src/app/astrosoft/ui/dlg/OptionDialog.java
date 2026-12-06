@@ -90,10 +90,7 @@ public class OptionDialog  {
 		return JOptionPane.CLOSED_OPTION;
 	}
 
-	private static void showPaneDialog(JOptionPane pane, Component parent, String title) {
-		if (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended")) {
-			return;
-		}
+	private static JDialog buildPaneDialog(JOptionPane pane, Component parent, String title) {
 		Component parentComp = (parent != null) ? parent : AstroSoft.getInstance();
 		JDialog dialog = pane.createDialog(parentComp, title);
 		dialog.setAlwaysOnTop(true);
@@ -106,7 +103,24 @@ public class OptionDialog  {
 		});
 
 		UIUtil.applyOptionPaneBackground(pane, UIConsts.OPTIONPANE_BACKGROUND);
+		if (UIUtil.getUiScalePercent() > 100) {
+			dialog.pack();
+			UIUtil.clampDialogBounds(dialog, dialog.getSize(), null);
+		}
+		return dialog;
+	}
 
+	public static JDialog createPaneDialogForTest(Component parent, Object message, String title,
+			int optionType, int messageType, Icon icon, Object[] options, Object initialValue) {
+		JOptionPane pane = new JOptionPane(message, messageType, optionType, icon, options, initialValue);
+		return buildPaneDialog(pane, parent, title);
+	}
+
+	private static void showPaneDialog(JOptionPane pane, Component parent, String title) {
+		if (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended")) {
+			return;
+		}
+		JDialog dialog = buildPaneDialog(pane, parent, title);
 		SwingUtilities.invokeLater(() -> {
 			dialog.toFront();
 			dialog.requestFocus();

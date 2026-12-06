@@ -228,14 +228,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		this.addComponentListener(new java.awt.event.ComponentAdapter() {
 			public void componentResized(java.awt.event.ComponentEvent e) {
 				getContentPane().validate();
-				if (home.getComponentCount() > 0) {
-				    java.awt.Component view = home.getComponent(0);
-				    if (isModernScreen(view)) {
-					    view.setBounds(0, 0, home.getWidth(), home.getHeight());
-				    }
-				    // Do absolutely nothing for other views! Let them keep their original internal bounds & offsets.
-					view.revalidate();
-				}
+				layoutHomeChild();
 			}
 		});
 
@@ -294,13 +287,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		home.addComponentListener(new java.awt.event.ComponentAdapter() {
 			@Override
 			public void componentResized(java.awt.event.ComponentEvent e) {
-				if (home.getComponentCount() > 0) {
-					java.awt.Component view = home.getComponent(0);
-					if (isModernScreen(view)) {
-						view.setBounds(0, 0, home.getWidth(), home.getHeight());
-					}
-					view.revalidate();
-				}
+				layoutHomeChild();
 			}
 		});
 	}
@@ -337,13 +324,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		mainSplitPane.setDividerLocation(1.0);
 		mainSplitPane.revalidate();
 		mainSplitPane.repaint();
-		if (home.getComponentCount() > 0) {
-			java.awt.Component view = home.getComponent(0);
-			if (isModernScreen(view)) {
-				view.setBounds(0, 0, home.getWidth(), home.getHeight());
-				view.revalidate();
-			}
-		}
+		layoutHomeChild();
 	}
 
 	public void unfoldNotes() {
@@ -379,13 +360,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 			mainSplitPane.setDividerLocation(divLoc);
 			mainSplitPane.revalidate();
 			mainSplitPane.repaint();
-			if (home.getComponentCount() > 0) {
-				java.awt.Component view = home.getComponent(0);
-				if (isModernScreen(view)) {
-					view.setBounds(0, 0, home.getWidth(), home.getHeight());
-					view.revalidate();
-				}
-			}
+			layoutHomeChild();
 			chartNotesPanel.getEditor().requestFocusInWindow();
 		});
 	}
@@ -1569,8 +1544,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 					Place savedPlace = null;
 					Mode savedEphMode = null;
 					int savedMonthRow = 0;
-					if (home.getComponentCount() > 0 && home.getComponent(0) instanceof EphemerisView) {
-						EphemerisView ev = (EphemerisView) home.getComponent(0);
+					java.awt.Component currentHomeView = unwrapHomeView();
+					if (currentHomeView instanceof EphemerisView) {
+						EphemerisView ev = (EphemerisView) currentHomeView;
 						savedUiMode = ev.getUiMode();
 						savedDateTime = ev.getActiveDateTime();
 						savedPlace = ev.getSessionPlace();
@@ -1578,8 +1554,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 						savedMonthRow = ev.getSelectedMonthRow();
 					}
 					viewManager.showView(currentView);
-					if (savedUiMode != null && home.getComponentCount() > 0 && home.getComponent(0) instanceof EphemerisView) {
-						((EphemerisView) home.getComponent(0)).restoreSessionState(
+					currentHomeView = unwrapHomeView();
+					if (savedUiMode != null && currentHomeView instanceof EphemerisView) {
+						((EphemerisView) currentHomeView).restoreSessionState(
 								savedUiMode, savedDateTime, savedPlace, savedEphMode, savedMonthRow);
 					}
 				}
@@ -1587,15 +1564,17 @@ public class AstroSoft extends javax.swing.JFrame implements
 				if (pan != null) {
 					Panchang activePan = pan;
 					BirthData activeChart = null;
-					if (home.getComponentCount() > 0 && home.getComponent(0) instanceof PanchangView) {
-						PanchangView pv = (PanchangView) home.getComponent(0);
+					java.awt.Component currentHomeView = unwrapHomeView();
+					if (currentHomeView instanceof PanchangView) {
+						PanchangView pv = (PanchangView) currentHomeView;
 						activePan = pv.getPanchang();
 						activeChart = pv.getLoadedBirthData();
 					}
 					pan = activePan;
 					viewManager.showView(currentView);
-					if (activeChart != null && home.getComponentCount() > 0 && home.getComponent(0) instanceof PanchangView) {
-						((PanchangView) home.getComponent(0)).restoreLoadedBirthData(activeChart);
+					currentHomeView = unwrapHomeView();
+					if (activeChart != null && currentHomeView instanceof PanchangView) {
+						((PanchangView) currentHomeView).restoreLoadedBirthData(activeChart);
 					}
 				}
 			} else if (currentView == View.FIND_NAME_VIEW) {
@@ -1622,8 +1601,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 	}
 
 	private void recalculateActivePanchang() {
-		if (home != null && home.getComponentCount() > 0 && home.getComponent(0) instanceof PanchangView) {
-			pan = ((PanchangView) home.getComponent(0)).getPanchang();
+		java.awt.Component currentHomeView = unwrapHomeView();
+		if (currentHomeView instanceof PanchangView) {
+			pan = ((PanchangView) currentHomeView).getPanchang();
 		}
 		if (pan != null) {
 			pan.recalculate();
@@ -1631,9 +1611,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 	}
 
 	public void onDefaultPlaceOrPanTimeChanged() {
-		if (currentView == View.PANCHANG_VIEW && home != null && home.getComponentCount() > 0
-				&& home.getComponent(0) instanceof PanchangView) {
-			PanchangView pv = (PanchangView) home.getComponent(0);
+		java.awt.Component currentHomeView = unwrapHomeView();
+		if (currentView == View.PANCHANG_VIEW && currentHomeView instanceof PanchangView) {
+			PanchangView pv = (PanchangView) currentHomeView;
 			pv.reloadDefaultPlace();
 			pan = pv.getPanchang();
 		}
@@ -2061,7 +2041,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	public void refreshAllChartsAndCachedViews() {
 		refreshActiveModernScreenCharts();
-		if (myMuhurtaView != null && (home.getComponentCount() == 0 || home.getComponent(0) != myMuhurtaView)) {
+		if (myMuhurtaView != null && unwrapHomeView() != myMuhurtaView) {
 			rebuildChartsInComponent(myMuhurtaView);
 		}
 	}
@@ -2133,6 +2113,76 @@ public class AstroSoft extends javax.swing.JFrame implements
 				|| name.contains("EphemerisView");
 	}
 
+	private java.awt.Component unwrapHomeView() {
+		if (home == null || home.getComponentCount() == 0) {
+			return null;
+		}
+		java.awt.Component c = home.getComponent(0);
+		if (c instanceof javax.swing.JScrollPane) {
+			java.awt.Component view = ((javax.swing.JScrollPane) c).getViewport().getView();
+			if (view != null) {
+				return view;
+			}
+		}
+		return c;
+	}
+
+	private int[] resolveHomeViewportSize() {
+		int viewW = home.getWidth();
+		int viewH = home.getHeight();
+		if (viewW <= 0 || viewH <= 0) {
+			java.awt.Dimension size = getContentPane().getSize();
+			if (size.width == 0) size = getScreenBounds().getSize();
+			int tbHeight = (toolbar != null && toolbar.isVisible()) ? toolbar.getHeight() : 0;
+			viewW = size.width;
+			viewH = Math.max(0, size.height - tbHeight);
+		}
+		return new int[] { viewW, viewH };
+	}
+
+	private void layoutHomeChild() {
+		if (home == null || home.getComponentCount() == 0) {
+			return;
+		}
+		java.awt.Component child = home.getComponent(0);
+		int[] dims = resolveHomeViewportSize();
+		int viewW = dims[0];
+		int viewH = dims[1];
+
+		if (child instanceof javax.swing.JScrollPane) {
+			child.setBounds(0, 0, viewW, viewH);
+			child.revalidate();
+			child.validate();
+			return;
+		}
+
+		if (isModernScreen(child)) {
+			child.setBounds(0, 0, viewW, viewH);
+			child.revalidate();
+			child.validate();
+			return;
+		}
+
+		if (UIUtil.getUiScalePercent() > 100) {
+			java.awt.Dimension pref = child.getPreferredSize();
+			if (pref != null && (child.getX() + pref.width > viewW || child.getY() + pref.height > viewH)) {
+				child.setLocation(0, 0);
+				home.removeAll();
+				javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(
+						child,
+						javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+						javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+				scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+				scroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+				scroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+				scroll.setBounds(0, 0, viewW, viewH);
+				home.add(scroll);
+				scroll.revalidate();
+				scroll.validate();
+			}
+		}
+	}
+
 	private class AstrosoftViewContainer implements ViewContainer{
 		public void addView(JPanel view){
 			home.removeAll();
@@ -2141,20 +2191,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 			refreshUI();
 			getContentPane().validate();
 			
-			if (isModernScreen(view)) {
-			    int viewW = home.getWidth();
-			    int viewH = home.getHeight();
-			    if (viewW <= 0 || viewH <= 0) {
-			        java.awt.Dimension size = getContentPane().getSize();
-			        if (size.width == 0) size = getScreenBounds().getSize(); // fallback if not yet laid out
-			        int tbHeight = (toolbar != null && toolbar.isVisible()) ? toolbar.getHeight() : 0;
-			        viewW = size.width;
-			        viewH = Math.max(0, size.height - tbHeight);
-			    }
-			    view.setBounds(0, 0, viewW, viewH);
-			    view.revalidate();
-			    view.validate();
-			}
+			layoutHomeChild();
 			home.repaint();
 		}
 

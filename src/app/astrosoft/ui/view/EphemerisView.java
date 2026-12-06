@@ -172,7 +172,7 @@ public class EphemerisView extends AstrosoftView {
 		setEphemerisColumnWidths(advTable, true);
 		advTable.getSelectionModel().addListSelectionListener(e -> onTableRowSelected(advTable, e.getValueIsAdjusting()));
 
-		bodyCardPanel.add(createAdvancedBodyCard(theme), UiMode.Advanced.name());
+		bodyCardPanel.add(wrapAdvancedForScale(createAdvancedBodyCard(theme)), UiMode.Advanced.name());
 	}
 
 	private JPanel createBasicBodyCard() {
@@ -192,6 +192,17 @@ public class EphemerisView extends AstrosoftView {
 
 		JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
 		wrapper.add(tablePanel);
+		if (UIUtil.getUiScalePercent() > 100) {
+			JScrollPane basicScroll = new JScrollPane(wrapper,
+					JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+					JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+			basicScroll.setBorder(BorderFactory.createEmptyBorder());
+			basicScroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			basicScroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			JPanel host = new JPanel(new BorderLayout());
+			host.add(basicScroll, BorderLayout.CENTER);
+			return host;
+		}
 		return wrapper;
 	}
 
@@ -218,8 +229,8 @@ public class EphemerisView extends AstrosoftView {
 		chartCard = createRoundedCard(theme);
 		chartCard.setLayout(new BorderLayout(0, 6));
 		chartCard.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-		chartCard.setPreferredSize(new Dimension(356, 396));
-		chartCard.setMinimumSize(new Dimension(336, 356));
+		chartCard.setPreferredSize(UIUtil.scaleDim(356, 396));
+		chartCard.setMinimumSize(UIUtil.scaleDim(336, 356));
 
 		JPanel chartHeader = new JPanel(new BorderLayout());
 		chartHeader.setOpaque(false);
@@ -286,7 +297,11 @@ public class EphemerisView extends AstrosoftView {
 		if (th != null) {
 			th.setBackground(theme.getBackground());
 			th.setForeground(theme.getLabelColor());
-			th.setPreferredSize(new Dimension(th.getPreferredSize().width, 30));
+			if (UIUtil.getUiScalePercent() <= 100) {
+				th.setPreferredSize(new Dimension(th.getPreferredSize().width, 30));
+			} else {
+				UIUtil.scaleTableHeaderHeight(advTable, 30);
+			}
 			th.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()));
 		}
 	}
@@ -361,12 +376,20 @@ public class EphemerisView extends AstrosoftView {
 		Color accent = theme.getPrimaryAccentColor();
 		uiBasicBtn = new ModernButton("Basic", ModernButton.Style.PRIMARY, accent);
 		uiBasicBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		uiBasicBtn.setPreferredSize(new Dimension(74, 22));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			uiBasicBtn.setPreferredSize(new Dimension(74, 22));
+		} else {
+			uiBasicBtn.setPreferredSize(null);
+		}
 		uiBasicBtn.addActionListener(e -> setUiMode(UiMode.Basic));
 
 		uiAdvancedBtn = new ModernButton("Advanced", ModernButton.Style.SECONDARY, accent);
 		uiAdvancedBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		uiAdvancedBtn.setPreferredSize(new Dimension(88, 22));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			uiAdvancedBtn.setPreferredSize(new Dimension(88, 22));
+		} else {
+			uiAdvancedBtn.setPreferredSize(null);
+		}
 		uiAdvancedBtn.addActionListener(e -> setUiMode(UiMode.Advanced));
 
 		toggleGroup.add(uiBasicBtn);
@@ -437,12 +460,20 @@ public class EphemerisView extends AstrosoftView {
 
 		advDateBtn = new ModernButton("", ModernButton.Style.SECONDARY, accent);
 		advDateBtn.setFont(UIUtil.getFont(Font.BOLD, 12));
-		advDateBtn.setPreferredSize(new Dimension(98, 28));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			advDateBtn.setPreferredSize(new Dimension(98, 28));
+		} else {
+			advDateBtn.setPreferredSize(null);
+		}
 		advDateBtn.addActionListener(e -> openAdvancedDatePicker());
 
 		advLocTimeBtn = new ModernButton("", ModernButton.Style.SECONDARY, accent);
 		advLocTimeBtn.setFont(UIUtil.getFont(Font.PLAIN, 12));
-		advLocTimeBtn.setPreferredSize(new Dimension(210, 28));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			advLocTimeBtn.setPreferredSize(new Dimension(210, 28));
+		} else {
+			advLocTimeBtn.setPreferredSize(null);
+		}
 		advLocTimeBtn.addActionListener(e -> openTimeAndLocationDialog());
 
 		leftPanel.add(advDateBtn);
@@ -481,12 +512,20 @@ public class EphemerisView extends AstrosoftView {
 
 		advDailyBtn = new ModernButton(Internalization.getString(Mode.Daily.name()), ModernButton.Style.PRIMARY, accent);
 		advDailyBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		advDailyBtn.setPreferredSize(new Dimension(68, 28));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			advDailyBtn.setPreferredSize(new Dimension(68, 28));
+		} else {
+			advDailyBtn.setPreferredSize(null);
+		}
 		advDailyBtn.addActionListener(e -> switchEphMode(Mode.Daily));
 
 		advMonthlyBtn = new ModernButton(Internalization.getString(Mode.Monthly.name()), ModernButton.Style.SECONDARY, accent);
 		advMonthlyBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		advMonthlyBtn.setPreferredSize(new Dimension(76, 28));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			advMonthlyBtn.setPreferredSize(new Dimension(76, 28));
+		} else {
+			advMonthlyBtn.setPreferredSize(null);
+		}
 		advMonthlyBtn.addActionListener(e -> switchEphMode(Mode.Monthly));
 
 		modePanel.add(advDailyBtn);
@@ -500,10 +539,29 @@ public class EphemerisView extends AstrosoftView {
 		return bar;
 	}
 
+	private JPanel wrapAdvancedForScale(JPanel advRoot) {
+		if (UIUtil.getUiScalePercent() <= 100) {
+			return advRoot;
+		}
+		JScrollPane advScroll = new JScrollPane(advRoot,
+				JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+				JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		advScroll.setBorder(BorderFactory.createEmptyBorder());
+		advScroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+		advScroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+		JPanel host = new JPanel(new BorderLayout());
+		host.add(advScroll, BorderLayout.CENTER);
+		return host;
+	}
+
 	private ModernButton createStepButton(String text, Color accent, ActionListener listener) {
 		ModernButton btn = new ModernButton(text, ModernButton.Style.SECONDARY, accent);
 		btn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		btn.setPreferredSize(new Dimension(34, 28));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			btn.setPreferredSize(new Dimension(34, 28));
+		} else {
+			btn.setPreferredSize(null);
+		}
 		btn.addActionListener(listener);
 		return btn;
 	}
@@ -512,7 +570,7 @@ public class EphemerisView extends AstrosoftView {
 		JComboBox<Integer> combo = new JComboBox<>(values);
 		combo.setSelectedItem(defaultVal);
 		combo.setFont(UIUtil.getFont(Font.PLAIN, 11));
-		combo.setPreferredSize(new Dimension(54, 28));
+		combo.setPreferredSize(UIUtil.scaleDim(54, 28));
 		return combo;
 	}
 
@@ -709,7 +767,7 @@ public class EphemerisView extends AstrosoftView {
 	}
 
 	private void setEphemerisColumnWidths(AstrosoftTable targetTable, boolean advancedMode) {
-		targetTable.setRowHeight(26);
+		UIUtil.scaleTableRowHeight(targetTable, 26, 26);
 		boolean showAsc = advancedMode && ephMode.isDaily();
 
 		if (ephMode != null && ephMode.isMonthly()) {
@@ -788,7 +846,10 @@ public class EphemerisView extends AstrosoftView {
 		chartSubtitleLabel.setText(dateStr + " \u2022 " + AstroUtil.timeFormat(toCalcHours(displayCal)));
 
 		UIConsts.ChartTheme theme = UIConsts.getChartTheme();
-		Chart d1Chart = new Chart(chartData, D1_CHART_SIZE);
+		Chart d1Chart = new Chart(chartData, UIUtil.scaleDim(D1_CHART_SIZE));
+		if (UIUtil.getUiScalePercent() > 100) {
+			d1Chart.setClampFontToChartBounds(true);
+		}
 		d1Chart.setSmartPlanetLayout(true);
 		d1Chart.setGridLineThickness(2.0f);
 		d1Chart.setTitleBadge(theme.getPrimaryAccentColor(), theme.getBorderColor(), Color.WHITE);

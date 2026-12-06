@@ -86,13 +86,17 @@ public class MuhurtaProfileDialog extends JDialog {
                 requestFocus();
             }
         });
-        int width = Math.max(430, getWidth());
-        int height = Math.max(285, getHeight());
-        setSize(width, height);
-        setMinimumSize(new Dimension(420, 275));
+        int width = Math.max(app.astrosoft.ui.util.UIUtil.scalePx(430), getWidth());
+        int height = Math.max(app.astrosoft.ui.util.UIUtil.scalePx(285), getHeight());
+        setMinimumSize(app.astrosoft.ui.util.UIUtil.scaleDim(420, 275));
         setResizable(false);
-        if (owner != null) {
-            setLocationRelativeTo(owner);
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+            app.astrosoft.ui.util.UIUtil.clampDialogBounds(this, new Dimension(width, height), null);
+        } else {
+            setSize(width, height);
+            if (owner != null) {
+                setLocationRelativeTo(owner);
+            }
         }
     }
 

@@ -26,7 +26,7 @@ public class AstrosoftTabbedPane extends JTabbedPane {
 
 	public AstrosoftTabbedPane(Dimension paneSize){
 		super();
-		setPreferredSize(paneSize);
+		setPreferredSize(UIUtil.scaleDim(paneSize));
 		setFont(UIUtil.getFont(Font.BOLD, 12));
 	}
 	

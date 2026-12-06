@@ -11,6 +11,7 @@ import java.awt.FlowLayout;
 import java.awt.event.ComponentListener;
 
 import javax.swing.JButton;
+import javax.swing.JPanel;
 
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.ui.AstroSoft;
@@ -33,16 +34,24 @@ public class ComputeNumberDialog extends AstrosoftDialog {
 
 	private void addComponents() {
 		
-		dlgPanel.setLayout(new FlowLayout());
-		dlgPanel.add(new ComputeNumberPanel(panelSize));
-		
 		JButton close = new JButton("Close");
 		close.setFont(app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.BOLD, 11));
 		close.addActionListener(closeListener);
 		
-		dlgPanel.add(close);
-		
-		add(dlgPanel);
+		if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+			JPanel body = new JPanel(new FlowLayout());
+			body.add(new ComputeNumberPanel(panelSize));
+			JPanel footer = new JPanel(new FlowLayout());
+			footer.add(close);
+			app.astrosoft.ui.util.UIUtil.setPanelBackground(body, UIConsts.THEME_CLR);
+			app.astrosoft.ui.util.UIUtil.setPanelBackground(footer, UIConsts.THEME_CLR);
+			setScrollableBodyAndFooter(body, footer);
+		} else {
+			dlgPanel.setLayout(new FlowLayout());
+			dlgPanel.add(new ComputeNumberPanel(panelSize));
+			dlgPanel.add(close);
+			add(dlgPanel);
+		}
 		setBackground(UIConsts.THEME_CLR);
 		
 	}

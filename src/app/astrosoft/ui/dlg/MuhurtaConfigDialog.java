@@ -119,7 +119,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         JLabel dateLabel = new JLabel("Date: ");
         dateLabel.setFont(boldFont);
         dateLabel.setForeground(textColor);
-        dateLabel.setPreferredSize(new Dimension(50, 26));
+        dateLabel.setPreferredSize(UIUtil.scaleDim(50, 26));
         datePanel.add(dateLabel);
 
         dateButton = new JButton();
@@ -129,7 +129,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         dateButton.setOpaque(true);
         dateButton.setBorder(fieldBorder);
         dateButton.setHorizontalAlignment(SwingConstants.LEFT);
-        dateButton.setPreferredSize(new Dimension(220, 28));
+        dateButton.setPreferredSize(UIUtil.scaleDim(220, 28));
         dateButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         dateButton.setFocusPainted(false);
         dateButton.addActionListener(e -> {
@@ -148,7 +148,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         JLabel timeLabel = new JLabel("Time: ");
         timeLabel.setFont(boldFont);
         timeLabel.setForeground(textColor);
-        timeLabel.setPreferredSize(new Dimension(50, 26));
+        timeLabel.setPreferredSize(UIUtil.scaleDim(50, 26));
         timePanel.add(timeLabel);
 
         timeButton = new JButton();
@@ -158,7 +158,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         timeButton.setOpaque(true);
         timeButton.setBorder(fieldBorder);
         timeButton.setHorizontalAlignment(SwingConstants.LEFT);
-        timeButton.setPreferredSize(new Dimension(220, 28));
+        timeButton.setPreferredSize(UIUtil.scaleDim(220, 28));
         timeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         timeButton.setFocusPainted(false);
         timeButton.addActionListener(e -> {
@@ -180,18 +180,25 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         buttonPanel.setBackground(UIConsts.THEME_CLR);
 
         okButton = ModernButton.createPrimary("OK", UIConsts.getPrimaryAccentColor());
-        okButton.setPreferredSize(new Dimension(85, 30));
+        if (UIUtil.getUiScalePercent() <= 100) {
+            okButton.setPreferredSize(new Dimension(85, 30));
+        }
 
         cancelButton = ModernButton.createSecondary("Cancel");
-        cancelButton.setPreferredSize(new Dimension(85, 30));
+        if (UIUtil.getUiScalePercent() <= 100) {
+            cancelButton.setPreferredSize(new Dimension(85, 30));
+        }
 
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        dlgPanel.add(inputPanel, BorderLayout.CENTER);
-        dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
-
-        add(dlgPanel);
+        if (UIUtil.getUiScalePercent() > 100) {
+            setScrollableBodyAndFooter(inputPanel, buttonPanel);
+        } else {
+            dlgPanel.add(inputPanel, BorderLayout.CENTER);
+            dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
+            add(dlgPanel);
+        }
         setBackground(UIConsts.THEME_CLR);
 
         okButton.addActionListener(new ActionListener() {

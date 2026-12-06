@@ -167,15 +167,23 @@ public class PrintDialog extends AstrosoftDialog {
 		return outputFileChooser != null ? outputFileChooser.getFilePath() : null;
 	}
 
+	@Override
+	public void resetSize(Dimension size) {
+		super.resetSize(size);
+		getContentPane().revalidate();
+	}
+
 	private void addComponents() {
-		//dlgPanel.setLayout(new SpringLayout());
-		
 		dlgPanel.setLayout(new FlowLayout());
 	
 		printPanel = createPrintPanel();
 		dlgPanel.add(printPanel);
 		
-		add(dlgPanel);
+		if (UIUtil.getUiScalePercent() > 100) {
+			setScrollableBodyAndFooter(dlgPanel, null);
+		} else {
+			add(dlgPanel);
+		}
 			
 	    setBackground(UIConsts.THEME_CLR);
 
@@ -191,7 +199,9 @@ public class PrintDialog extends AstrosoftDialog {
 	private JPanel createPrintPanel() {
 		
 		JPanel printPanel = new JPanel(new SpringLayout());
-		printPanel.setPreferredSize(printPanelSize);
+		if (UIUtil.getUiScalePercent() <= 100) {
+			printPanel.setPreferredSize(printPanelSize);
+		}
 		
 		printPanel.add(createPrintTypePanel());
 		

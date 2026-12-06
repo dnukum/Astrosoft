@@ -21,7 +21,15 @@ public class ComputeNumberPanel extends NumeroNamePanel{
 	public ComputeNumberPanel(Dimension size){
 		super(null);
 		addComponents();
-		setPreferredSize(size);
+		if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+			Dimension scaled = app.astrosoft.ui.util.UIUtil.scaleDim(size);
+			Dimension nat = getPreferredSize();
+			setPreferredSize(new Dimension(
+					Math.max(scaled.width, nat.width),
+					Math.max(scaled.height, nat.height)));
+		} else {
+			setPreferredSize(size);
+		}
 		name.addKeyListener(keyListener);
 	}
 
@@ -51,10 +59,11 @@ public class ComputeNumberPanel extends NumeroNamePanel{
 	
 	protected void setSizes(){
 		
-		l_name.setPreferredSize(labelSize);
+		Dimension scaledLabel = app.astrosoft.ui.util.UIUtil.scaleDim(labelSize);
+		l_name.setPreferredSize(scaledLabel);
 		
-		l_numeroVal.setPreferredSize(labelSize);
-		l_numeroNum.setPreferredSize(labelSize);
+		l_numeroVal.setPreferredSize(scaledLabel);
+		l_numeroNum.setPreferredSize(scaledLabel);
 		
 		//name.setPreferredSize(textSize);
 		//numeroVal.setPreferredSize(numSize);

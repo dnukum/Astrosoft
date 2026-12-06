@@ -51,7 +51,7 @@ public class ModernButton extends JButton {
             setForeground(new Color(51, 65, 85));
         }
 
-        setPreferredSize(new Dimension(86, 30));
+        setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(86, 30));
 
         addMouseListener(new MouseAdapter() {
             @Override
@@ -109,6 +109,34 @@ public class ModernButton extends JButton {
     public void setCornerRadius(int radius) {
         this.cornerRadius = radius;
         repaint();
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        return applyScaleFloor(super.getPreferredSize());
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+        return applyScaleFloor(super.getMinimumSize());
+    }
+
+    private Dimension applyScaleFloor(Dimension base) {
+        Dimension d = (base != null) ? new Dimension(base) : new Dimension(0, 0);
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() <= 100) {
+            return d;
+        }
+        Font font = getFont();
+        if (font != null) {
+            FontMetrics fm = getFontMetrics(font);
+            String text = getText();
+            int textW = (text != null) ? fm.stringWidth(text) : 0;
+            int minW = textW + app.astrosoft.ui.util.UIUtil.scalePx(20);
+            int minH = fm.getHeight() + app.astrosoft.ui.util.UIUtil.scalePx(8);
+            d.width = Math.max(d.width, minW);
+            d.height = Math.max(d.height, minH);
+        }
+        return d;
     }
 
     @Override

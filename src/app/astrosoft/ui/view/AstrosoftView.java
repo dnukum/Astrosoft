@@ -28,17 +28,29 @@ public abstract class AstrosoftView extends JPanel {
 	
 	public AstrosoftView(String title, Dimension viewSize, Point loc){
 		this(viewSize, loc);
+		Dimension effectiveSize = app.astrosoft.ui.util.UIUtil.scaleDim(viewSize);
 		JPanel header = new JPanel();
 		JLabel label = new TitleLabel(title);
 		label.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.BOLD, 16));
 		header.add(label);
-		header.setPreferredSize(new Dimension(viewSize.width, headerHeight));
+		int headerW = effectiveSize.width;
+		if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+			int labelW = label.getPreferredSize().width + app.astrosoft.ui.util.UIUtil.scalePx(16);
+			if (labelW > headerW) {
+				headerW = labelW;
+				Dimension panelSize = new Dimension(headerW, effectiveSize.height + app.astrosoft.ui.util.UIUtil.scalePx(40));
+				setSize(panelSize);
+				setPreferredSize(panelSize);
+			}
+		}
+		header.setPreferredSize(new Dimension(headerW, app.astrosoft.ui.util.UIUtil.scalePx(headerHeight)));
 		add(header, BorderLayout.PAGE_START);
 	}
 	
 	public AstrosoftView(Dimension viewSize, Point loc) {
 		this.viewSize = viewSize;
-		Dimension panelSize = new Dimension(viewSize.width, viewSize.height + 40 );
+		Dimension effectiveSize = app.astrosoft.ui.util.UIUtil.scaleDim(viewSize);
+		Dimension panelSize = new Dimension(effectiveSize.width, effectiveSize.height + app.astrosoft.ui.util.UIUtil.scalePx(40));
 		setLayout(new BorderLayout());
 		setLocation(loc);
 		setSize(panelSize);

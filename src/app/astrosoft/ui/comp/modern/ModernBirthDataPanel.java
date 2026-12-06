@@ -157,7 +157,7 @@ public class ModernBirthDataPanel extends JPanel {
         nameField.setEditable(true);
         nameField.setEnabled(true);
         nameField.setFocusable(true);
-        nameField.setPreferredSize(new Dimension(220, FIELD_HEIGHT));
+        nameField.setPreferredSize(UIUtil.scaleDim(220, FIELD_HEIGHT));
         nameField.setBorder(fieldBorder);
         add(nameField, gbc);
         row++;
@@ -203,7 +203,7 @@ public class ModernBirthDataPanel extends JPanel {
         dateButton.setOpaque(true);
         dateButton.setBorder(fieldBorder);
         dateButton.setHorizontalAlignment(SwingConstants.LEFT);
-        dateButton.setPreferredSize(new Dimension(220, FIELD_HEIGHT));
+        dateButton.setPreferredSize(UIUtil.scaleDim(220, FIELD_HEIGHT));
         dateButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         dateButton.setFocusPainted(false);
         dateButton.addActionListener(e -> openDatePicker());
@@ -222,7 +222,7 @@ public class ModernBirthDataPanel extends JPanel {
         timeButton.setOpaque(true);
         timeButton.setBorder(fieldBorder);
         timeButton.setHorizontalAlignment(SwingConstants.LEFT);
-        timeButton.setPreferredSize(new Dimension(220, FIELD_HEIGHT));
+        timeButton.setPreferredSize(UIUtil.scaleDim(220, FIELD_HEIGHT));
         timeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         timeButton.setFocusPainted(false);
         timeButton.addActionListener(e -> openTimePicker());
@@ -240,7 +240,7 @@ public class ModernBirthDataPanel extends JPanel {
         placeCombo = new JComboBox<>();
         placeCombo.setEditable(true);
         placeCombo.setFont(labelFont);
-        placeCombo.setPreferredSize(new Dimension(190, FIELD_HEIGHT));
+        placeCombo.setPreferredSize(UIUtil.scaleDim(190, FIELD_HEIGHT));
         if (selectedPlace != null) {
             placeCombo.addItem(selectedPlace);
         }
@@ -273,7 +273,7 @@ public class ModernBirthDataPanel extends JPanel {
         } catch (Exception ignored) {
             searchButton.setText("🔍");
         }
-        searchButton.setPreferredSize(new Dimension(FIELD_HEIGHT, FIELD_HEIGHT));
+        searchButton.setPreferredSize(UIUtil.scaleDim(FIELD_HEIGHT, FIELD_HEIGHT));
         searchButton.setToolTipText(isTamil ? "ஊரைத் தேடுக" : "Search Place");
         searchButton.setFont(UIUtil.getFont(Font.PLAIN, 12));
         searchButton.setFocusPainted(false);
@@ -320,7 +320,7 @@ public class ModernBirthDataPanel extends JPanel {
         latDirCombo.setFont(labelFont);
         latDirCombo.setBackground(Color.WHITE);
         latDirCombo.setForeground(textColor);
-        latDirCombo.setPreferredSize(new Dimension(88, FIELD_HEIGHT));
+        latDirCombo.setPreferredSize(UIUtil.scaleDim(88, FIELD_HEIGHT));
         latDirCombo.setEnabled(false);
 
         latPanel.add(latDegField);
@@ -345,7 +345,7 @@ public class ModernBirthDataPanel extends JPanel {
         lonDirCombo.setFont(labelFont);
         lonDirCombo.setBackground(Color.WHITE);
         lonDirCombo.setForeground(textColor);
-        lonDirCombo.setPreferredSize(new Dimension(88, FIELD_HEIGHT));
+        lonDirCombo.setPreferredSize(UIUtil.scaleDim(88, FIELD_HEIGHT));
         lonDirCombo.setEnabled(false);
 
         lonPanel.add(lonDegField);
@@ -371,7 +371,7 @@ public class ModernBirthDataPanel extends JPanel {
         timeZoneCombo.setFont(labelFont);
         timeZoneCombo.setBackground(Color.WHITE);
         timeZoneCombo.setForeground(textColor);
-        timeZoneCombo.setPreferredSize(new Dimension(220, FIELD_HEIGHT));
+        timeZoneCombo.setPreferredSize(UIUtil.scaleDim(220, FIELD_HEIGHT));
         timeZoneCombo.setVisible(false);
 
         tzContainer.add(timeZoneField, BorderLayout.NORTH);
@@ -461,7 +461,7 @@ public class ModernBirthDataPanel extends JPanel {
 
         tf.setBackground(bg);
         tf.setForeground(fg);
-        tf.setPreferredSize(new Dimension(tf.getPreferredSize().width, FIELD_HEIGHT));
+        tf.setPreferredSize(new Dimension(tf.getPreferredSize().width, UIUtil.scalePx(FIELD_HEIGHT)));
         tf.setHorizontalAlignment(JTextField.CENTER);
         tf.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(bc, 1),

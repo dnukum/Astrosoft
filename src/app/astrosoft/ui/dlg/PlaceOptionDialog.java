@@ -13,6 +13,7 @@ import java.awt.event.ActionListener;
 
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.ui.AstroSoft;
@@ -51,22 +52,24 @@ public class PlaceOptionDialog extends AstrosoftDialog {
 
 	private void initComponents() {
 		
-		dlgPanel.setLayout(new FlowLayout());
-		//t.printAndReset();
-		//dlgPanel.add(new JLabel(), BorderLayout.CENTER);
-		//dlgPanel.add(new PlaceChooser(), BorderLayout.CENTER);
 		placeChooser = new PlaceChooser(new Dimension(dlgSize.width - 50, dlgSize.height - 80), true);
-		//t.printAndReset();
-		//System.out.println("3" + System.currentTimeMillis());
-		dlgPanel.add(placeChooser);
-		//t.printAndReset();
-		dlgPanel.add(okButton);
-		//t.printAndReset();
-		add(dlgPanel);
-		//t.printAndReset();
+		if (UIUtil.getUiScalePercent() > 100) {
+			dlgPanel.setLayout(new java.awt.BorderLayout());
+			JPanel body = new JPanel(new FlowLayout());
+			body.add(placeChooser);
+			JPanel footer = new JPanel(new FlowLayout());
+			footer.add(okButton);
+			UIUtil.setPanelBackground(body, UIConsts.THEME_CLR);
+			UIUtil.setPanelBackground(footer, UIConsts.THEME_CLR);
+			setScrollableBodyAndFooter(body, footer);
+		} else {
+			dlgPanel.setLayout(new FlowLayout());
+			dlgPanel.add(placeChooser);
+			dlgPanel.add(okButton);
+			add(dlgPanel);
+		}
 		
 		setBackground(UIConsts.THEME_CLR);
-		//t.printAndReset();
 		
 	}
 	

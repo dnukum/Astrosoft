@@ -170,8 +170,8 @@ public class MarriageMatchView extends AstrosoftView {
 			leftColPanel.add(createDoshaCard());
 		}
 		leftColPanel.add(Box.createVerticalGlue());
-		int leftH = Math.max(810, leftColPanel.getPreferredSize().height);
-		setFixedSize(leftColPanel, 500, leftH);
+		int leftH = Math.max(UIUtil.scalePx(810), leftColPanel.getPreferredSize().height);
+		setFixedSize(leftColPanel, UIUtil.scalePx(500), leftH);
 		dashboardContainer.add(leftColPanel, gbc);
 
 		// --- Right Column (660px Default with 4 Charts + Shadbala / Timeline) ---
@@ -182,8 +182,8 @@ public class MarriageMatchView extends AstrosoftView {
 		this.rightColPanel = new JPanel();
 		rightColPanel.setLayout(new BoxLayout(rightColPanel, BoxLayout.Y_AXIS));
 		rightColPanel.setOpaque(false);
-		rightColPanel.setPreferredSize(new Dimension(660, 810));
-		rightColPanel.setMinimumSize(new Dimension(660, 810));
+		rightColPanel.setPreferredSize(UIUtil.scaleDim(660, 810));
+		rightColPanel.setMinimumSize(UIUtil.scaleDim(660, 810));
 		rightColPanel.setMaximumSize(new Dimension(Short.MAX_VALUE, Short.MAX_VALUE));
 
 		if (c.hasHoroscope()) {
@@ -228,7 +228,7 @@ public class MarriageMatchView extends AstrosoftView {
 			JPanel checkPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
 			checkPanel.setOpaque(false);
 			checkPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-			checkPanel.setMaximumSize(new Dimension(660, 24));
+			checkPanel.setMaximumSize(new Dimension(UIUtil.scalePx(660), Math.max(UIUtil.scalePx(24), checkPanel.getPreferredSize().height)));
 			checkPanel.add(shadbalaRadio);
 			checkPanel.add(timelineRadio);
 			rightColPanel.add(checkPanel);
@@ -259,9 +259,10 @@ public class MarriageMatchView extends AstrosoftView {
 		rightColPanel.add(Box.createVerticalGlue());
 		dashboardContainer.add(rightColPanel, gbc);
 
-		int dashH = Math.max(845, leftH + 35);
-		dashboardContainer.setPreferredSize(new Dimension(1211, dashH));
-		dashboardContainer.setMinimumSize(new Dimension(1211, dashH));
+		int dashH = Math.max(UIUtil.scalePx(845), leftH + UIUtil.scalePx(35));
+		int dashW = UIUtil.scalePx(1211);
+		dashboardContainer.setPreferredSize(new Dimension(dashW, dashH));
+		dashboardContainer.setMinimumSize(new Dimension(dashW, dashH));
 		dashboardContainer.setMaximumSize(new Dimension(Short.MAX_VALUE, Short.MAX_VALUE));
 
 		return dashboardContainer;
@@ -277,7 +278,7 @@ public class MarriageMatchView extends AstrosoftView {
 
 		card.add(createProfileContent(true));
 		card.add(createProfileContent(false));
-		setFixedSize(card, 500, Math.max(250, card.getPreferredSize().height));
+		setFixedSize(card, UIUtil.scalePx(500), Math.max(UIUtil.scalePx(250), card.getPreferredSize().height));
 		return card;
 	}
 
@@ -520,13 +521,17 @@ public class MarriageMatchView extends AstrosoftView {
 		// 6px bottom padding matches the top edge to provide balanced margins around charts
 		inner.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
 
-		Dimension chartSize = new Dimension(296, 220);
+		Dimension chartSize = UIUtil.scaleDim(296, 220);
+		boolean clamp = UIUtil.getUiScalePercent() > 100;
 
 		// Top Row: Boy's Rasi and Navamsha with 20px horizontal space between charts
 		JPanel boyRow = new JPanel(new GridLayout(1, 2, 20, 0));
 		boyRow.setOpaque(false);
-		boyRow.add(new Chart(new PlanetChartData(Varga.Rasi, c.getBoyPlanetaryInfo()), chartSize, "(Boy)"));
-		boyRow.add(new Chart(new PlanetChartData(Varga.Navamsa, c.getBoyPlanetaryInfo()), chartSize, "(Boy)"));
+		Chart boyRasi = new Chart(new PlanetChartData(Varga.Rasi, c.getBoyPlanetaryInfo()), chartSize, "(Boy)");
+		Chart boyNav = new Chart(new PlanetChartData(Varga.Navamsa, c.getBoyPlanetaryInfo()), chartSize, "(Boy)");
+		if (clamp) { boyRasi.setClampFontToChartBounds(true); boyNav.setClampFontToChartBounds(true); }
+		boyRow.add(boyRasi);
+		boyRow.add(boyNav);
 
 		// Horizontal Divider Line separating Boy row and Girl row
 		JPanel separator = new JPanel();
@@ -538,8 +543,11 @@ public class MarriageMatchView extends AstrosoftView {
 		// 2nd Row: Girl's Rasi and Navamsha with 20px horizontal space between charts
 		JPanel girlRow = new JPanel(new GridLayout(1, 2, 20, 0));
 		girlRow.setOpaque(false);
-		girlRow.add(new Chart(new PlanetChartData(Varga.Rasi, c.getGirlPlanetaryInfo()), chartSize, "(Girl)"));
-		girlRow.add(new Chart(new PlanetChartData(Varga.Navamsa, c.getGirlPlanetaryInfo()), chartSize, "(Girl)"));
+		Chart girlRasi = new Chart(new PlanetChartData(Varga.Rasi, c.getGirlPlanetaryInfo()), chartSize, "(Girl)");
+		Chart girlNav = new Chart(new PlanetChartData(Varga.Navamsa, c.getGirlPlanetaryInfo()), chartSize, "(Girl)");
+		if (clamp) { girlRasi.setClampFontToChartBounds(true); girlNav.setClampFontToChartBounds(true); }
+		girlRow.add(girlRasi);
+		girlRow.add(girlNav);
 
 		GridBagConstraints gbc = new GridBagConstraints();
 		gbc.gridx = 0;
@@ -562,9 +570,10 @@ public class MarriageMatchView extends AstrosoftView {
 		inner.add(girlRow, gbc);
 
 		card.add(inner, BorderLayout.CENTER);
-		card.setPreferredSize(new Dimension(660, 505));
-		card.setMinimumSize(new Dimension(660, 505));
-		card.setMaximumSize(new Dimension(660, 505));
+		Dimension chartsCardSize = UIUtil.scaleDim(660, 505);
+		card.setPreferredSize(chartsCardSize);
+		card.setMinimumSize(chartsCardSize);
+		card.setMaximumSize(chartsCardSize);
 		return card;
 	}
 
@@ -580,16 +589,17 @@ public class MarriageMatchView extends AstrosoftView {
 		JPanel inner = new JPanel(new GridLayout(1, 2, 16, 0));
 		inner.setOpaque(false);
 
-		Dimension sbSize = new Dimension(305, 218);
+		Dimension sbSize = UIUtil.scaleDim(305, 218);
 		ShadBalaBarView boyBar = new ShadBalaBarView(c.getBoyHoroscope().getShadBala(), "Boy: " + c.getBoyName(), sbSize);
 		ShadBalaBarView girlBar = new ShadBalaBarView(c.getGirlHoroscope().getShadBala(), "Girl: " + c.getGirlName(), sbSize);
 
 		inner.add(boyBar);
 		inner.add(girlBar);
 		card.add(inner, BorderLayout.CENTER);
-		card.setPreferredSize(new Dimension(660, 255));
-		card.setMinimumSize(new Dimension(660, 255));
-		card.setMaximumSize(new Dimension(660, 255));
+		Dimension sbCardSize = UIUtil.scaleDim(660, 255);
+		card.setPreferredSize(sbCardSize);
+		card.setMinimumSize(sbCardSize);
+		card.setMaximumSize(sbCardSize);
 		return card;
 	}
 
@@ -742,11 +752,14 @@ public class MarriageMatchView extends AstrosoftView {
 	 * as the user drags the horizontal or vertical handle bars on the timeline table.
 	 */
 	public void resizeTimelineCard(int newWidth, int newHeight) {
-		int currentW = (dasaTimelinePanel != null) ? dasaTimelinePanel.getPreferredSize().width : 660;
-		int clampedW = Math.max(660, newWidth > 0 ? newWidth : currentW);
+		int minW = UIUtil.scalePx(660);
+		int minH = UIUtil.scalePx(220);
+		int defH = UIUtil.scalePx(360);
+		int currentW = (dasaTimelinePanel != null) ? dasaTimelinePanel.getPreferredSize().width : minW;
+		int clampedW = Math.max(minW, newWidth > 0 ? newWidth : currentW);
 
-		int currentH = (dasaTimelinePanel != null) ? dasaTimelinePanel.getPreferredSize().height : 360;
-		int clampedH = Math.max(220, newHeight > 0 ? newHeight : currentH);
+		int currentH = (dasaTimelinePanel != null) ? dasaTimelinePanel.getPreferredSize().height : defH;
+		int clampedH = Math.max(minH, newHeight > 0 ? newHeight : currentH);
 
 		if (dasaTimelinePanel != null) {
 			dasaTimelinePanel.setPreferredSize(new Dimension(clampedW, clampedH));
@@ -756,15 +769,15 @@ public class MarriageMatchView extends AstrosoftView {
 			dynamicCardWrapper.setPreferredSize(new Dimension(clampedW, clampedH));
 			dynamicCardWrapper.setMinimumSize(new Dimension(clampedW, clampedH));
 		}
+		int chartsHeight = UIUtil.scalePx(425); // 4 charts + radio buttons panel
 		if (rightColPanel != null) {
-			int chartsHeight = 425; // 4 charts + radio buttons panel
-			rightColPanel.setPreferredSize(new Dimension(clampedW, chartsHeight + clampedH + 20));
-			rightColPanel.setMinimumSize(new Dimension(clampedW, chartsHeight + clampedH + 20));
+			rightColPanel.setPreferredSize(new Dimension(clampedW, chartsHeight + clampedH + UIUtil.scalePx(20)));
+			rightColPanel.setMinimumSize(new Dimension(clampedW, chartsHeight + clampedH + UIUtil.scalePx(20)));
 		}
 		if (dashboardContainer != null) {
-			int totalW = 500 + 23 + clampedW + 35;
-			int minLeftH = (leftColPanel != null) ? leftColPanel.getPreferredSize().height + 35 : 845;
-			int totalH = Math.max(Math.max(845, minLeftH), 425 + clampedH + 50);
+			int totalW = UIUtil.scalePx(500) + UIUtil.scalePx(23) + clampedW + UIUtil.scalePx(35);
+			int minLeftH = (leftColPanel != null) ? leftColPanel.getPreferredSize().height + UIUtil.scalePx(35) : UIUtil.scalePx(845);
+			int totalH = Math.max(Math.max(UIUtil.scalePx(845), minLeftH), chartsHeight + clampedH + UIUtil.scalePx(50));
 			dashboardContainer.setPreferredSize(new Dimension(totalW, totalH));
 			dashboardContainer.setMinimumSize(new Dimension(totalW, totalH));
 			dashboardContainer.revalidate();

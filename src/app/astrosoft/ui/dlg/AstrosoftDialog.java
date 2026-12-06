@@ -48,11 +48,7 @@ public abstract class AstrosoftDialog extends javax.swing.JDialog {
         /*java.awt.Dimension screenSize =
             java.awt.Toolkit.getDefaultToolkit(  ).getScreenSize(  );*/
         
-        java.awt.Dimension screenSize = AstroSoft.getScreenSize();
-
-        setBounds( 
-            ( screenSize.width - size.width ) / 2, ( screenSize.height - size.height ) / 2, size.width,
-            size.height );    
+        UIUtil.clampDialogBounds(this, UIUtil.scaleDim(size), null);
         this.setResizable(false);
         this.setAlwaysOnTop(true);
 
@@ -86,8 +82,34 @@ public abstract class AstrosoftDialog extends javax.swing.JDialog {
         dispose();
     }
 
+    protected void setScrollableBodyAndFooter(javax.swing.JComponent body, javax.swing.JComponent footer) {
+        javax.swing.JScrollPane scrollPane = new javax.swing.JScrollPane(
+                body,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+        scrollPane.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+        scrollPane.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+        if (body != null && body.isOpaque()) {
+            scrollPane.getViewport().setBackground(body.getBackground());
+        }
+
+        java.awt.Container content = getContentPane();
+        content.removeAll();
+        content.setLayout(new java.awt.BorderLayout());
+        content.add(scrollPane, java.awt.BorderLayout.CENTER);
+        if (footer != null) {
+            content.add(footer, java.awt.BorderLayout.SOUTH);
+        }
+        content.revalidate();
+    }
+
     @Override
     public void setVisible(boolean visible) {
+        if (visible && getModalityType() != java.awt.Dialog.ModalityType.MODELESS
+                && (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended"))) {
+            return;
+        }
         if (visible) {
             javax.swing.SwingUtilities.invokeLater(() -> {
                 toFront();
@@ -98,12 +120,6 @@ public abstract class AstrosoftDialog extends javax.swing.JDialog {
     }
     
     public void resetSize(Dimension size){
-    	
-    	java.awt.Dimension screenSize = AstroSoft.getScreenSize();
-
-        setBounds( 
-            ( screenSize.width - size.width ) / 2, ( screenSize.height - size.height ) / 2, size.width,
-            size.height ); 
-    	
+        UIUtil.clampDialogBounds(this, UIUtil.scaleDim(size), null);
     }
 }

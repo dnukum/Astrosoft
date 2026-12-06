@@ -1123,18 +1123,23 @@ public class AshtavargaView extends AstrosoftView {
 				name,
 				natalRasi
 			);
-			Chart ashtavargaChart = new Chart(ashtavargaData, tabChartSize);
+			Dimension effectiveTabChartSize = UIUtil.scaleDim(tabChartSize);
+			boolean clamp = UIUtil.getUiScalePercent() > 100;
+			Chart ashtavargaChart = new Chart(ashtavargaData, effectiveTabChartSize);
 			ashtavargaChart.setTitleFont(font);
+			if (clamp) ashtavargaChart.setClampFontToChartBounds(true);
 			
 			AshtaVargaChartData trikonaData = new AshtaVargaChartData(AshtavargaName.Trikona, ashtavarga.getTrikona(name));
 			trikonaData.setOrientationAscendant(ascendant);
-			Chart trikonaChart = new Chart(trikonaData, tabChartSize);
+			Chart trikonaChart = new Chart(trikonaData, effectiveTabChartSize);
 			trikonaChart.setTitleFont(font);
+			if (clamp) trikonaChart.setClampFontToChartBounds(true);
 			
 			AshtaVargaChartData ekathipathyaData = new AshtaVargaChartData(AshtavargaName.Ekathipathya, ashtavarga.getEkathipathiya(name));
 			ekathipathyaData.setOrientationAscendant(ascendant);
-			Chart ekathipathyaChart = new Chart(ekathipathyaData, tabChartSize);
+			Chart ekathipathyaChart = new Chart(ekathipathyaData, effectiveTabChartSize);
 			ekathipathyaChart.setTitleFont(font);
+			if (clamp) ekathipathyaChart.setClampFontToChartBounds(true);
 			
 			vargaPanel.add(ashtavargaChart);
 			vargaPanel.add(trikonaChart);
@@ -1145,7 +1150,7 @@ public class AshtavargaView extends AstrosoftView {
 			if (name != AshtavargaName.SarvaAshtavarga) {
 				AstrosoftTable gunaTable = new AstrosoftTable(new AstrosoftTableModel(ashtavarga.getGunaTable(name)), TableStyle.NONE);
 				gunaPanel.add(gunaTable);
-				gunaTable.setPreferredSize(gunaSize);
+				gunaTable.setPreferredSize(UIUtil.scaleDim(gunaSize));
 			}
 			panel.add(vargaPanel, BorderLayout.CENTER);
 			panel.add(gunaPanel, BorderLayout.PAGE_END);

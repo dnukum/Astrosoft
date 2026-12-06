@@ -11,6 +11,8 @@ import java.time.LocalTime;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import app.astrosoft.ui.util.UIUtil;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -58,11 +60,11 @@ public class EphemerisConfigDialog extends JDialog {
 
         timePickerPanel = new TimePickerPanel(initT);
         timePickerPanel.setEmbeddedMode(true);
-        timePickerPanel.setPreferredSize(new Dimension(310, 360));
+        timePickerPanel.setPreferredSize(UIUtil.scaleDim(310, 360));
 
         placeSearchPanel = new PlaceSearchPanel(initP);
         placeSearchPanel.setEmbeddedMode(true);
-        placeSearchPanel.setPreferredSize(new Dimension(470, 360));
+        placeSearchPanel.setPreferredSize(UIUtil.scaleDim(470, 360));
         placeSearchPanel.setOnConfirmListener(() -> {
             confirmed = true;
             dispose();
@@ -84,7 +86,9 @@ public class EphemerisConfigDialog extends JDialog {
         footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(225, 225, 225)));
 
         ModernButton cancelBtn = ModernButton.createSecondary("Cancel");
-        cancelBtn.setPreferredSize(new Dimension(88, 32));
+        if (UIUtil.getUiScalePercent() <= 100) {
+            cancelBtn.setPreferredSize(new Dimension(88, 32));
+        }
         cancelBtn.addActionListener(e -> {
             confirmed = false;
             dispose();
@@ -92,7 +96,9 @@ public class EphemerisConfigDialog extends JDialog {
 
         Color accent = UIConsts.getChartTheme().getPrimaryAccentColor();
         ModernButton applyBtn = ModernButton.createPrimary("Apply", accent);
-        applyBtn.setPreferredSize(new Dimension(88, 32));
+        if (UIUtil.getUiScalePercent() <= 100) {
+            applyBtn.setPreferredSize(new Dimension(88, 32));
+        }
         applyBtn.addActionListener(e -> {
             confirmed = true;
             dispose();
@@ -102,15 +108,29 @@ public class EphemerisConfigDialog extends JDialog {
         footer.add(applyBtn);
 
         setLayout(new BorderLayout());
-        add(content, BorderLayout.CENTER);
+        if (UIUtil.getUiScalePercent() > 100) {
+            JScrollPane scroll = new JScrollPane(
+                    content,
+                    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                    JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            scroll.setBorder(BorderFactory.createEmptyBorder());
+            scroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+            scroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+            add(scroll, BorderLayout.CENTER);
+        } else {
+            add(content, BorderLayout.CENTER);
+        }
         add(footer, BorderLayout.SOUTH);
 
         getRootPane().setDefaultButton(applyBtn);
-        setPreferredSize(new Dimension(820, 440));
+        Dimension desired = UIUtil.scaleDim(820, 440);
+        setPreferredSize(desired);
         pack();
         setResizable(false);
         setAlwaysOnTop(true);
-        if (owner != null) {
+        if (UIUtil.getUiScalePercent() > 100) {
+            UIUtil.clampDialogBounds(this, desired, null);
+        } else if (owner != null) {
             setLocationRelativeTo(owner);
         }
     }

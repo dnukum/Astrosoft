@@ -40,8 +40,9 @@ public class TitledTable extends JPanel {
 		JPanel labelPanel = new JPanel();
 		//JPanel tablePanel = new JPanel();
 		
+		Dimension scaledSize = UIUtil.scaleDim(tableSize);
 		scrollPane = new JScrollPane(table);
-		scrollPane.setPreferredSize(tableSize);
+		scrollPane.setPreferredSize(scaledSize);
 		
 		/*tablePanel.setLayout(new BorderLayout());
 		
@@ -51,7 +52,11 @@ public class TitledTable extends JPanel {
 		
 		if (title != null){
 			labelPanel.add(title);
-			labelPanel.setPreferredSize(new Dimension(tableSize.width, titleHeight));
+			int scaledTitleH = UIUtil.scalePx(titleHeight);
+			int prefTitleH = (UIUtil.getUiScalePercent() > 100)
+					? Math.max(scaledTitleH, labelPanel.getPreferredSize().height)
+					: titleHeight;
+			labelPanel.setPreferredSize(new Dimension(scaledSize.width, prefTitleH));
 			add(labelPanel, BorderLayout.PAGE_START);	
 		}
 		
@@ -79,7 +84,7 @@ public class TitledTable extends JPanel {
 	}
 
 	public void setScrollPaneSize(Dimension size){
-		scrollPane.setPreferredSize(size);
+		scrollPane.setPreferredSize(UIUtil.scaleDim(size));
 	}
 	
 	public void removeScrollPaneBorder(){

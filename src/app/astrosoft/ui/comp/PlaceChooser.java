@@ -120,12 +120,20 @@ public class PlaceChooser extends JPanel {
 		initComponents();
 		addComponents();
 		this.size = size;
-		setPreferredSize(size);
+		if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+			Dimension scaled = app.astrosoft.ui.util.UIUtil.scaleDim(size);
+			Dimension nat = getPreferredSize();
+			setPreferredSize(new Dimension(
+					Math.max(scaled.width, nat.width),
+					Math.max(scaled.height, nat.height)));
+		} else {
+			setPreferredSize(size);
+		}
 	}
 
 	private void addComponents() {
 		JPanel placeCompInner = new JPanel(new java.awt.BorderLayout(5, 0));
-		searchButton.setPreferredSize(UIConsts.BUTTON_ICON_SIZE);
+		searchButton.setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(UIConsts.BUTTON_ICON_SIZE));
 		placeCompInner.add(placeCombo, java.awt.BorderLayout.CENTER);
 		placeCompInner.add(searchButton, java.awt.BorderLayout.EAST);
 
@@ -170,7 +178,7 @@ public class PlaceChooser extends JPanel {
         styleLabels();
 
 		placeCombo = new JComboBox();
-		placeCombo.setPreferredSize(new Dimension(220, 24));
+		placeCombo.setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(220, 24));
 		//placeCombo.setSize(new Dimension(60,10));
 		//placeCombo.setPreferredSize(new Dimension(100,10));
 		placeCombo.setEditable(true);

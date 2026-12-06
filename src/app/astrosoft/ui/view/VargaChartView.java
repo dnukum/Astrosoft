@@ -51,13 +51,27 @@ public class VargaChartView extends AstrosoftView {
 		vargaList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		vargaList.setSelectedIndex(0);
 		
-		vargaPanel.add(vargaList);
+		if (UIUtil.getUiScalePercent() > 100) {
+			vargaPanel.setLayout(new BorderLayout());
+			javax.swing.JScrollPane vargaScroll = new javax.swing.JScrollPane(
+					vargaList,
+					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+			vargaScroll.setBorder(BorderFactory.createEmptyBorder());
+			vargaPanel.add(vargaScroll, BorderLayout.CENTER);
+		} else {
+			vargaPanel.add(vargaList);
+		}
 		
-		vargaPanel.setPreferredSize(vargaSize);
+		vargaPanel.setPreferredSize(UIUtil.scaleDim(vargaSize));
 		
 		chartPanel = new JPanel(new BorderLayout());
 		
-		chartPanel.add(new Chart(new PlanetChartData(Varga.Bhava, planetaryInfo), chartSize), BorderLayout.CENTER);
+		Chart initialChart = new Chart(new PlanetChartData(Varga.Bhava, planetaryInfo), UIUtil.scaleDim(chartSize));
+		if (UIUtil.getUiScalePercent() > 100) {
+			initialChart.setClampFontToChartBounds(true);
+		}
+		chartPanel.add(initialChart, BorderLayout.CENTER);
 		
 		final JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, vargaPanel, chartPanel);
 		
@@ -80,6 +94,10 @@ public class VargaChartView extends AstrosoftView {
 	private void vargaChanged(Varga varga) {
 		
 		chartPanel.removeAll();
-		chartPanel.add(new Chart(new PlanetChartData(varga, planetaryInfo), chartSize), BorderLayout.CENTER);
+		Chart chart = new Chart(new PlanetChartData(varga, planetaryInfo), UIUtil.scaleDim(chartSize));
+		if (UIUtil.getUiScalePercent() > 100) {
+			chart.setClampFontToChartBounds(true);
+		}
+		chartPanel.add(chart, BorderLayout.CENTER);
 	}
 }

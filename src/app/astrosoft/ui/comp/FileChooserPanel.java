@@ -41,8 +41,16 @@ public class FileChooserPanel extends JPanel {
 		this.mode = mode;
 		this.fileFilters = fileFilters;
 		setLayout(new SpringLayout());
-		setPreferredSize(size);
 		addComponents();
+		if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+			Dimension scaled = app.astrosoft.ui.util.UIUtil.scaleDim(size);
+			Dimension nat = getPreferredSize();
+			setPreferredSize(new Dimension(
+					Math.max(scaled.width, nat.width),
+					Math.max(scaled.height, nat.height)));
+		} else {
+			setPreferredSize(size);
+		}
 	}
 	
 	public FileChooserPanel(Dimension size, String defaultPath, String title, FileOps.FileDialogMode mode){

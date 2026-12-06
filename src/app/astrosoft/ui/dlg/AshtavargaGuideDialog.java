@@ -29,6 +29,7 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -41,6 +42,9 @@ public class AshtavargaGuideDialog extends JDialog {
     private static final Dimension DIALOG_SIZE = new Dimension(540, 520);
 
     public static void showDialog(Component parentComponent) {
+        if (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended")) {
+            return;
+        }
         Window owner = (parentComponent != null) ? SwingUtilities.getWindowAncestor(parentComponent) : null;
         if (owner == null) {
             owner = AstroSoft.getInstance();
@@ -60,7 +64,9 @@ public class AshtavargaGuideDialog extends JDialog {
         setResizable(false);
         initComponents();
         pack();
-        if (owner != null) {
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+            app.astrosoft.ui.util.UIUtil.clampDialogBounds(this, app.astrosoft.ui.util.UIUtil.scaleDim(DIALOG_SIZE), null);
+        } else if (owner != null) {
             setLocationRelativeTo(owner);
         } else {
             Dimension screen = AstroSoft.getScreenSize();
@@ -126,7 +132,20 @@ public class AshtavargaGuideDialog extends JDialog {
         bavCard.add(createLegendRow(UIConsts.ASHTAVARGA_WEAK_BG, "Weak", "<= 2 points (0 to 2)", "Low planetary support, challenging transit influence"));
         contentPanel.add(bavCard);
 
-        root.add(contentPanel, BorderLayout.CENTER);
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+            JScrollPane contentScroll = new JScrollPane(
+                    contentPanel,
+                    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                    JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            contentScroll.setBorder(BorderFactory.createEmptyBorder());
+            contentScroll.setOpaque(false);
+            contentScroll.getViewport().setOpaque(false);
+            contentScroll.getVerticalScrollBar().setUnitIncrement(app.astrosoft.ui.util.UIUtil.scalePx(16));
+            contentScroll.getHorizontalScrollBar().setUnitIncrement(app.astrosoft.ui.util.UIUtil.scalePx(16));
+            root.add(contentScroll, BorderLayout.CENTER);
+        } else {
+            root.add(contentPanel, BorderLayout.CENTER);
+        }
 
         // 3. Bottom Button Bar
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -134,7 +153,7 @@ public class AshtavargaGuideDialog extends JDialog {
 
         JButton closeBtn = new JButton("Close");
         closeBtn.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 12));
-        closeBtn.setPreferredSize(new Dimension(85, 28));
+        closeBtn.setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(85, 28));
         closeBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -216,9 +235,10 @@ public class AshtavargaGuideDialog extends JDialog {
             }
         };
         swatch.setOpaque(false);
-        swatch.setPreferredSize(new Dimension(28, 20));
-        swatch.setMinimumSize(new Dimension(28, 20));
-        swatch.setMaximumSize(new Dimension(28, 20));
+        Dimension swatchSize = app.astrosoft.ui.util.UIUtil.scaleDim(28, 20);
+        swatch.setPreferredSize(swatchSize);
+        swatch.setMinimumSize(swatchSize);
+        swatch.setMaximumSize(swatchSize);
         row.add(swatch, BorderLayout.WEST);
 
         // Labels
@@ -228,12 +248,12 @@ public class AshtavargaGuideDialog extends JDialog {
         JLabel levelLbl = new JLabel(level);
         levelLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 12));
         levelLbl.setForeground(UIConsts.TEXT_DARK_NAVY);
-        levelLbl.setPreferredSize(new Dimension(65, 20));
+        levelLbl.setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(65, 20));
 
         JLabel pointsLbl = new JLabel(points);
         pointsLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11));
         pointsLbl.setForeground(new Color(40, 70, 120));
-        pointsLbl.setPreferredSize(new Dimension(135, 20));
+        pointsLbl.setPreferredSize(app.astrosoft.ui.util.UIUtil.scaleDim(135, 20));
 
         JLabel descLbl = new JLabel(description);
         descLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 11));

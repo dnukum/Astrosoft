@@ -69,19 +69,26 @@ public class ModernBirthInputDialog extends AstrosoftDialog {
 
         // Modern Primary Ok button
         okButton = ModernButton.createPrimary(DisplayStrings.OK_STR.toString(), primaryColor);
-        okButton.setPreferredSize(new Dimension(95, 32));
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() <= 100) {
+            okButton.setPreferredSize(new Dimension(95, 32));
+        }
         okButton.addActionListener(e -> onOk());
 
         // Modern Secondary Cancel button
         cancelButton = ModernButton.createSecondary("Cancel");
-        cancelButton.setPreferredSize(new Dimension(95, 32));
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() <= 100) {
+            cancelButton.setPreferredSize(new Dimension(95, 32));
+        }
         cancelButton.addActionListener(e -> closeDialog());
 
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
-        dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
-
-        add(dlgPanel);
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+            setScrollableBodyAndFooter(birthDataPanel, buttonPanel);
+        } else {
+            dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
+            add(dlgPanel);
+        }
         setBackground(UIConsts.THEME_CLR);
         resetSize(DLG_SIZE);
 

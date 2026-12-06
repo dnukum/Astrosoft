@@ -145,13 +145,12 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 
 	private void addComponents() {
 
-		dlgPanel.setLayout(new FlowLayout());
+		dlgPanel.setLayout(new BorderLayout());
 
 		tabbedPane.add(DisplayStrings.HOROSCOPE_STR.toString(), createHoroscopePanel());
 		tabbedPane.add(DisplayStrings.STAR_STR.toString(), createStarPanel());
 
-		dlgPanel.add(tabbedPane);
-		//dlgPanel.add(okButton);
+		dlgPanel.add(tabbedPane, BorderLayout.CENTER);
 		add(dlgPanel);
 		setBackground(UIConsts.THEME_CLR);
 	}
@@ -163,11 +162,22 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		boyDataPanel = new BirthDataPanel(couplePanelSize, DisplayStrings.BOY_DATA_STR.toString());
 		girlDataPanel = new BirthDataPanel(couplePanelSize, DisplayStrings.GIRL_DATA_STR.toString());
 
-		p.add(boyDataPanel, BorderLayout.WEST);
-		p.add(girlDataPanel, BorderLayout.EAST);
+		JPanel formsPanel = new JPanel(new BorderLayout());
+		formsPanel.setOpaque(false);
+		formsPanel.add(boyDataPanel, BorderLayout.WEST);
+		formsPanel.add(girlDataPanel, BorderLayout.EAST);
 
-		//boyDataPanel.setPreferredSize(couplePanelSize);
-		//girlDataPanel.setPreferredSize(couplePanelSize);
+		if (UIUtil.getUiScalePercent() > 100) {
+			javax.swing.JScrollPane sp = new javax.swing.JScrollPane(formsPanel,
+					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+			sp.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+			sp.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			sp.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			p.add(sp, BorderLayout.CENTER);
+		} else {
+			p.add(formsPanel, BorderLayout.CENTER);
+		}
 
 		JPanel okButtonPanel = new JPanel();
 		okButtonPanel.add(horOkButton);
@@ -205,17 +215,28 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		gNamePanel.add(gNameLabel);
 		gNamePanel.add(girlName);
 
-		//SpringUtilities.makeGrid(bNamePanel, 1, 2, 5,5,0,0);
-		//SpringUtilities.makeGrid(gNamePanel, 1, 2, 5,5,0,0);
-
 		girlPanel.add(gNamePanel, BorderLayout.PAGE_START);
 		girlPanel.add(gRasiNakChooser, BorderLayout.CENTER);
 
 		boyPanel.setBorder(UIConsts.getTitleBorder(DisplayStrings.BOY_DATA_STR));
 		girlPanel.setBorder(UIConsts.getTitleBorder(DisplayStrings.GIRL_DATA_STR));
 
-		p.add(boyPanel, BorderLayout.WEST);
-		p.add(girlPanel, BorderLayout.EAST);
+		JPanel formsPanel = new JPanel(new BorderLayout());
+		formsPanel.setOpaque(false);
+		formsPanel.add(boyPanel, BorderLayout.WEST);
+		formsPanel.add(girlPanel, BorderLayout.EAST);
+
+		if (UIUtil.getUiScalePercent() > 100) {
+			javax.swing.JScrollPane sp = new javax.swing.JScrollPane(formsPanel,
+					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+			sp.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+			sp.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			sp.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
+			p.add(sp, BorderLayout.CENTER);
+		} else {
+			p.add(formsPanel, BorderLayout.CENTER);
+		}
 
 		JPanel okButtonPanel = new JPanel();
 		okButtonPanel.add(starOkButton);

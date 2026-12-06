@@ -241,25 +241,38 @@ public class UIUtil {
 			return;
 		}
 
-		Font cellFont = table.getFont();
-		if (table.getColumnCount() > 0) {
-			TableCellRenderer cellRenderer = table.getCellRenderer(0, 0);
-			if (cellRenderer != null) {
-				Component comp = cellRenderer.getTableCellRendererComponent(table, "Ag", false, false, 0, 0);
-				if (comp != null && comp.getFont() != null) {
-					cellFont = comp.getFont();
+		if (baseRowHeight > 0) {
+			Font cellFont = table.getFont();
+			if (table.getColumnCount() > 0) {
+				TableCellRenderer cellRenderer = table.getCellRenderer(0, 0);
+				if (cellRenderer != null) {
+					Component comp = cellRenderer.getTableCellRendererComponent(table, "Ag", false, false, 0, 0);
+					if (comp != null && comp.getFont() != null) {
+						cellFont = comp.getFont();
+					}
 				}
 			}
+			int rowH = scalePx(baseRowHeight);
+			if (cellFont != null) {
+				FontMetrics cellFm = table.getFontMetrics(cellFont);
+				rowH = Math.max(rowH, cellFm.getHeight() + scalePx(6));
+			}
+			table.setRowHeight(rowH);
 		}
-		int rowH = scalePx(baseRowHeight);
-		if (cellFont != null) {
-			FontMetrics cellFm = table.getFontMetrics(cellFont);
-			rowH = Math.max(rowH, cellFm.getHeight() + scalePx(6));
-		}
-		table.setRowHeight(rowH);
 
+		scaleTableHeaderHeight(table, baseHeaderHeight);
+	}
+
+	/**
+	 * Scales JTableHeader height to fit rendered FontMetrics when UI scale &gt; 100%,
+	 * without modifying table row height or locking header preferred width.
+	 */
+	public static void scaleTableHeaderHeight(JTable table, int baseHeaderHeight) {
+		if (table == null || getUiScalePercent() <= 100 || baseHeaderHeight <= 0) {
+			return;
+		}
 		JTableHeader header = table.getTableHeader();
-		if (header != null && baseHeaderHeight > 0) {
+		if (header != null) {
 			Font headerFont = header.getFont();
 			TableCellRenderer hr = header.getDefaultRenderer();
 			if (hr != null) {

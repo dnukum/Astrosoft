@@ -82,6 +82,7 @@ public class AstrosoftTable extends JTable {
         //setDefaultRenderer(Double.class, new NumberCellRenderer());
         setDefaultRenderer(EphData.class, new EphemerisCellRenderer());
         localizeColumns();
+        UIUtil.scaleTableRowHeight(this, rowHeight, rowHeight);
     }
     
     @Override
@@ -139,7 +140,11 @@ public class AstrosoftTable extends JTable {
     private void setHeaderProperties(){
         JTableHeader header = getTableHeader();
         header.setFont(headerFont);
-        header.setPreferredSize(new Dimension(getPreferredSize().width, rowHeight));
+        if (UIUtil.getUiScalePercent() <= 100) {
+            header.setPreferredSize(new Dimension(getPreferredSize().width, rowHeight));
+        } else {
+            UIUtil.scaleTableHeaderHeight(this, rowHeight);
+        }
         //header.setBorder(new LineBorder(tableBorderClr));
     }
     
@@ -163,10 +168,11 @@ public class AstrosoftTable extends JTable {
     
     public void setColumnWidth(int wd, AstrosoftTableColumn... cols){
     	
+    	int scaledWd = UIUtil.scalePx(wd);
     	for(AstrosoftTableColumn col : cols){
     		int colIndex = ((AstrosoftTableModel) getModel()).getColumnIndex(col);
     		if (colIndex >= 0 && colIndex < getColumnModel().getColumnCount()) {
-    			getColumnModel().getColumn(colIndex).setPreferredWidth(wd);
+    			getColumnModel().getColumn(colIndex).setPreferredWidth(scaledWd);
     		}
     	}
     	setHeaderProperties();

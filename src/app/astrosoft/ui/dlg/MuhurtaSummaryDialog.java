@@ -36,7 +36,7 @@ public class MuhurtaSummaryDialog extends JDialog {
         String summaryText = buildSummaryText(muhurta, place, person1, person2);
 
         textArea = new JTextArea(summaryText);
-        textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, app.astrosoft.ui.util.UIUtil.scaleFontSize(12)));
         textArea.setEditable(false);
         textArea.setCaretPosition(0);
         textArea.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -77,8 +77,13 @@ public class MuhurtaSummaryDialog extends JDialog {
             JComponent.WHEN_IN_FOCUSED_WINDOW
         );
 
-        setSize(new Dimension(640, 520));
-        setLocationRelativeTo(owner);
+        Dimension desired = app.astrosoft.ui.util.UIUtil.scaleDim(640, 520);
+        if (app.astrosoft.ui.util.UIUtil.getUiScalePercent() > 100) {
+            app.astrosoft.ui.util.UIUtil.clampDialogBounds(this, desired, null);
+        } else {
+            setSize(desired);
+            setLocationRelativeTo(owner);
+        }
         setAlwaysOnTop(true);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override

@@ -89,7 +89,9 @@ public class BirthDataPanel extends JPanel {
 		this.panelSize = size;
 		this.title = title;
 		
-		w.execute();
+		if (!javax.swing.SwingUtilities.isEventDispatchThread()) {
+			w.execute();
+		}
 		
 		openButton.addActionListener(new ActionListener(){
 			public void actionPerformed(ActionEvent e) {
@@ -98,7 +100,15 @@ public class BirthDataPanel extends JPanel {
 		});
 		
 		addComponents();
-		setPreferredSize(panelSize);
+		if (UIUtil.getUiScalePercent() > 100) {
+			Dimension scaled = UIUtil.scaleDim(panelSize);
+			Dimension nat = getPreferredSize();
+			setPreferredSize(new Dimension(
+					Math.max(scaled.width, nat.width),
+					Math.max(scaled.height, nat.height)));
+		} else {
+			setPreferredSize(panelSize);
+		}
 	}
 
 	private void addComponents() {
@@ -109,7 +119,7 @@ public class BirthDataPanel extends JPanel {
 		JPanel namePanel = new JPanel(new SpringLayout());
 		namePanel.add(name);
 		namePanel.add(openButton);
-		openButton.setPreferredSize(UIConsts.BUTTON_ICON_SIZE);
+		openButton.setPreferredSize(UIUtil.scaleDim(UIConsts.BUTTON_ICON_SIZE));
 		SpringUtilities.makeCompactGrid(namePanel, 1, 2, 0, 0, 1, 1);
 
 		Font labelFont = UIUtil.getFont();
@@ -184,7 +194,11 @@ public class BirthDataPanel extends JPanel {
 		add(birthPanel);
 		
 		try {
-			placeChooser = w.get();
+			if (javax.swing.SwingUtilities.isEventDispatchThread()) {
+				placeChooser = new PlaceChooser(new Dimension(panelSize.width - 60, panelSize.height - (int)(panelSize.height * 0.50)), false);
+			} else {
+				placeChooser = w.get();
+			}
 		} catch(Exception e){
 			log.log(Level.SEVERE, "Exception in constructing BirthDataPanel " , e);
 		}

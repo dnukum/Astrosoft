@@ -53,14 +53,18 @@ public class MuhurthaInput extends AstrosoftDialog {
     public void initComponents(){
         
         //Init controls
-        nakPanel = new RasiNakshathraChooser(DisplayStrings.NAK_STR.toString(), nakChooserSize);
-        JPanel filterPanel = new JPanel(new AbsoluteLayout());
+        nakPanel = new RasiNakshathraChooser(DisplayStrings.NAK_STR.toString(),
+                app.astrosoft.ui.util.UIUtil.scaleDim(nakChooserSize));
+        JPanel filterPanel = new JPanel();
+        filterPanel.setLayout(new javax.swing.BoxLayout(filterPanel, javax.swing.BoxLayout.Y_AXIS));
         chandraFilter = new JCheckBox(DisplayStrings.FILTER_BY_CHANDRA_STR.toString(), true);
         nakFilter = new JCheckBox(DisplayStrings.FILTER_BY_MUHURTHA_STR.toString());
         okButton = new JButton("Ok");
         java.awt.Font f = app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11);
         chandraFilter.setFont(f);
         nakFilter.setFont(f);
+        chandraFilter.setOpaque(false);
+        nakFilter.setOpaque(false);
         okButton.setFont(app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.BOLD, 11));
         filterPanel.setBorder(UIConsts.getTitleBorder(DisplayStrings.FILTER_STR.toString()));
         okButton.addActionListener(new ActionListener(){
@@ -69,21 +73,30 @@ public class MuhurthaInput extends AstrosoftDialog {
             }
         });
         
-        //Create filter panel
-        LocationGenerator locGen = new LocationGenerator(origin, 0, 20);
-        filterPanel.add(chandraFilter, new AbsoluteConstraints(locGen.getNextRow(), new Dimension(200,20)));
-        filterPanel.add(nakFilter, new AbsoluteConstraints(locGen.getNextRow(), new Dimension(200,20)));
-        
-        //Add nak chooser and filter panel
-        dlgPanel.add(nakPanel, new AbsoluteConstraints(nakPanelLoc.getLocation(), nakPanelLoc.getSize()));
-        dlgPanel.add(filterPanel, new AbsoluteConstraints(filterPanelLoc.getLocation(), filterPanelLoc.getSize()));
-        
-        // Add button
-        Dimension okButSize = new Dimension(60, 20);
-        dlgPanel.add(okButton, new AbsoluteConstraints(new Point((dlgSize.width - okButSize.width) / 2 ,270), okButSize));
-        
-        // Add outer panel
-        add(dlgPanel);
+        filterPanel.add(chandraFilter);
+        filterPanel.add(javax.swing.Box.createVerticalStrut(app.astrosoft.ui.util.UIUtil.scalePx(4)));
+        filterPanel.add(nakFilter);
+
+        dlgPanel.setLayout(new java.awt.GridBagLayout());
+        int pad = app.astrosoft.ui.util.UIUtil.scalePx(16);
+        dlgPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(pad, pad, pad / 2, pad));
+        java.awt.GridBagConstraints gbc = new java.awt.GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 1.0;
+        gbc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gbc.insets = new java.awt.Insets(0, 0, app.astrosoft.ui.util.UIUtil.scalePx(12), 0);
+        dlgPanel.add(nakPanel, gbc);
+
+        gbc.gridy = 1;
+        gbc.insets = new java.awt.Insets(0, 0, 0, 0);
+        dlgPanel.add(filterPanel, gbc);
+
+        JPanel footer = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER));
+        footer.add(okButton);
+        app.astrosoft.ui.util.UIUtil.setPanelBackground(footer, UIConsts.THEME_CLR);
+
+        setScrollableBodyAndFooter(dlgPanel, footer);
         setBackground(UIConsts.THEME_CLR);
         if (!java.awt.GraphicsEnvironment.isHeadless() && !Boolean.getBoolean("astrosoft.test.unattended")) {
             setVisible(true);

@@ -188,8 +188,10 @@ public class PanchangView extends AstrosoftView {
 		controls.add(dateLbl);
 
 		dateButton = new ModernButton("", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		dateButton.setPreferredSize(new Dimension(122, 30));
-		dateButton.setMinimumSize(new Dimension(122, 30));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			dateButton.setPreferredSize(new Dimension(122, 30));
+			dateButton.setMinimumSize(new Dimension(122, 30));
+		}
 		dateButton.setToolTipText("Select Date");
 		dateButton.addActionListener(new ActionListener() {
 			@Override
@@ -200,8 +202,10 @@ public class PanchangView extends AstrosoftView {
 		controls.add(dateButton);
 
 		timeButton = new ModernButton("", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		timeButton.setPreferredSize(new Dimension(102, 30));
-		timeButton.setMinimumSize(new Dimension(102, 30));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			timeButton.setPreferredSize(new Dimension(102, 30));
+			timeButton.setMinimumSize(new Dimension(102, 30));
+		}
 		timeButton.setToolTipText("Select Time");
 		timeButton.addActionListener(new ActionListener() {
 			@Override
@@ -212,8 +216,10 @@ public class PanchangView extends AstrosoftView {
 		controls.add(timeButton);
 
 		todayButton = new ModernButton("Today", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		todayButton.setPreferredSize(new Dimension(80, 30));
-		todayButton.setMinimumSize(new Dimension(80, 30));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			todayButton.setPreferredSize(new Dimension(80, 30));
+			todayButton.setMinimumSize(new Dimension(80, 30));
+		}
 		todayButton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -223,8 +229,10 @@ public class PanchangView extends AstrosoftView {
 		controls.add(todayButton);
 
 		loadChartButton = new ModernButton("Load Chart (.ash)...", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		loadChartButton.setPreferredSize(new Dimension(172, 30));
-		loadChartButton.setMinimumSize(new Dimension(172, 30));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			loadChartButton.setPreferredSize(new Dimension(172, 30));
+			loadChartButton.setMinimumSize(new Dimension(172, 30));
+		}
 		loadChartButton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -247,7 +255,7 @@ public class PanchangView extends AstrosoftView {
 	}
 
 	private JScrollPane createDashboardBody(UIConsts.ChartTheme theme) {
-		JPanel leftCol = createFixedWidthColumn(LEFT_COL_WIDTH);
+		JPanel leftCol = createFixedWidthColumn(UIUtil.scalePx(LEFT_COL_WIDTH));
 		leftCol.setLayout(new BoxLayout(leftCol, BoxLayout.Y_AXIS));
 
 		leftCol.add(createDateTimeCard(theme));
@@ -268,7 +276,7 @@ public class PanchangView extends AstrosoftView {
 		leftCol.add(bottomRow);
 		leftCol.add(Box.createVerticalGlue());
 
-		JPanel chartPanel = createFixedWidthColumn(RIGHT_COL_WIDTH);
+		JPanel chartPanel = createFixedWidthColumn(UIUtil.scalePx(RIGHT_COL_WIDTH));
 		chartPanel.setLayout(new BorderLayout());
 		chartPanel.add(createChartCard(theme), BorderLayout.NORTH);
 
@@ -280,7 +288,7 @@ public class PanchangView extends AstrosoftView {
 		gbc.fill = GridBagConstraints.NONE;
 
 		gbc.gridx = 0;
-		gbc.insets = new Insets(0, 0, 0, COLUMN_GAP);
+		gbc.insets = new Insets(0, 0, 0, UIUtil.scalePx(COLUMN_GAP));
 		columns.add(leftCol, gbc);
 
 		gbc.gridx = 1;
@@ -526,7 +534,11 @@ public class PanchangView extends AstrosoftView {
 		JPanel card = createCard(DisplayStrings.RASI_STR.toString().trim(), theme);
 		chartContainer = new JPanel(new BorderLayout());
 		chartContainer.setOpaque(false);
-		chartContainer.add(new Chart(pan.getPlanetChartData(), chartSize), BorderLayout.CENTER);
+		Chart c = new Chart(pan.getPlanetChartData(), UIUtil.scaleDim(chartSize));
+		if (UIUtil.getUiScalePercent() > 100) {
+			c.setClampFontToChartBounds(true);
+		}
+		chartContainer.add(c, BorderLayout.CENTER);
 		card.add(chartContainer, BorderLayout.CENTER);
 		return card;
 	}
@@ -708,7 +720,11 @@ public class PanchangView extends AstrosoftView {
 		yamaKandaVal.setText(pan.yamaKanda());
 
 		chartContainer.removeAll();
-		chartContainer.add(new Chart(pan.getPlanetChartData(), chartSize), BorderLayout.CENTER);
+		Chart c = new Chart(pan.getPlanetChartData(), UIUtil.scaleDim(chartSize));
+		if (UIUtil.getUiScalePercent() > 100) {
+			c.setClampFontToChartBounds(true);
+		}
+		chartContainer.add(c, BorderLayout.CENTER);
 		chartContainer.revalidate();
 		chartContainer.repaint();
 	}
@@ -717,8 +733,11 @@ public class PanchangView extends AstrosoftView {
 		if (panchangaTable == null) {
 			return;
 		}
-		panchangaTable.setRowHeight(ROW_HEIGHT);
-		panchangaTable.setRowHeight(1, MULTILINE_ROW_HEIGHT); // Tithi (with Nitya Devi)
+		UIUtil.scaleTableRowHeight(panchangaTable, ROW_HEIGHT, ROW_HEIGHT);
+		int tithiH = (UIUtil.getUiScalePercent() > 100)
+				? Math.max(UIUtil.scalePx(MULTILINE_ROW_HEIGHT), panchangaTable.getRowHeight() * 2 - UIUtil.scalePx(10))
+				: MULTILINE_ROW_HEIGHT;
+		panchangaTable.setRowHeight(1, tithiH); // Tithi (with Nitya Devi)
 	}
 
 	private static String formatPlace(Place place) {

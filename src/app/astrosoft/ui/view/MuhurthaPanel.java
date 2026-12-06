@@ -112,7 +112,11 @@ public class MuhurthaPanel extends JPanel {
     }
     
     public void showPanel(){
-        setBounds(loc.x,loc.y, tableSize.width + loc.x + 50, tableSize.height + loc.y + 40);
+        java.awt.Dimension scaledSize = app.astrosoft.ui.util.UIUtil.scaleDim(tableSize);
+        int w = scaledSize.width + loc.x + app.astrosoft.ui.util.UIUtil.scalePx(50);
+        int h = scaledSize.height + loc.y + app.astrosoft.ui.util.UIUtil.scalePx(40);
+        setBounds(loc.x, loc.y, w, h);
+        setPreferredSize(new java.awt.Dimension(w, h));
         showTable();
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(okButton);
@@ -121,7 +125,7 @@ public class MuhurthaPanel extends JPanel {
     }
     
     private void showTable() {
-        mTable.setPreferredScrollableViewportSize(tableSize);
+        mTable.setPreferredScrollableViewportSize(app.astrosoft.ui.util.UIUtil.scaleDim(tableSize));
         JScrollPane scrollPane = new JScrollPane(mTable);
         
         JPanel p = new JPanel();

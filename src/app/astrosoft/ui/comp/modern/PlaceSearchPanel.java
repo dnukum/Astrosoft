@@ -26,6 +26,7 @@ import javax.swing.table.DefaultTableModel;
 
 import app.astrosoft.beans.Place;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.util.PlaceFinder;
 
 /**
@@ -169,7 +170,7 @@ public class PlaceSearchPanel extends JPanel {
 
         resultsTable = new JTable(tableModel);
         resultsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        resultsTable.setRowHeight(24);
+        UIUtil.scaleTableRowHeight(resultsTable, 24, 24);
         resultsTable.getTableHeader().setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 12));
         resultsTable.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 12));
         resultsTable.setSelectionBackground(primaryAccent);
