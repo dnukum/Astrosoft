@@ -73,6 +73,7 @@ import javax.swing.text.html.StyleSheet;
 import app.astrosoft.beans.NotesOwner;
 import app.astrosoft.core.Horoscope;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
@@ -291,6 +292,7 @@ public class ChartNotesPanel extends JPanel {
 
         // 2. Rich Text Formatting Toolbar
         JToolBar formatToolbar = new JToolBar();
+        formatToolbar.setLayout(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(2), UIUtil.scalePx(2)));
         formatToolbar.setFloatable(false);
         formatToolbar.setRollover(true);
         formatToolbar.setBackground(UIConsts.GRAY_WHITE);
@@ -370,7 +372,7 @@ public class ChartNotesPanel extends JPanel {
         btnFontDec.setToolTipText("Decrease Notes Font Size (Ctrl+- / Cmd+-)");
         btnFontDec.setFocusable(false);
         btnFontDec.setMargin(new Insets(1, 3, 1, 3));
-        btnFontDec.setPreferredSize(new Dimension(28, 22));
+        btnFontDec.setPreferredSize(UIUtil.scaleDim(30, 22));
         btnFontDec.setForeground(UIConsts.TEXT_DARK_NAVY);
         btnFontDec.addActionListener(e -> adjustFontSize(-1));
 
@@ -379,7 +381,7 @@ public class ChartNotesPanel extends JPanel {
         btnFontInc.setToolTipText("Increase Notes Font Size (Ctrl++ / Cmd++)");
         btnFontInc.setFocusable(false);
         btnFontInc.setMargin(new Insets(1, 3, 1, 3));
-        btnFontInc.setPreferredSize(new Dimension(28, 22));
+        btnFontInc.setPreferredSize(UIUtil.scaleDim(32, 22));
         btnFontInc.setForeground(UIConsts.TEXT_DARK_NAVY);
         btnFontInc.addActionListener(e -> adjustFontSize(1));
 
@@ -389,7 +391,7 @@ public class ChartNotesPanel extends JPanel {
         btnFontReset.setToolTipText("Reset Notes Font Size to 100% (Ctrl+0 / Cmd+0)");
         btnFontReset.setFocusable(false);
         btnFontReset.setMargin(new Insets(1, 2, 1, 2));
-        btnFontReset.setPreferredSize(new Dimension(42, 22));
+        btnFontReset.setPreferredSize(UIUtil.scaleDim(44, 22));
         btnFontReset.setForeground(UIConsts.LABEL_MUTED_COLOR);
         btnFontReset.addActionListener(e -> resetFontSize());
 

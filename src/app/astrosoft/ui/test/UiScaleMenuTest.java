@@ -38,14 +38,16 @@ public class UiScaleMenuTest extends TestCase {
         assertEquals(200, new AstrosoftPref().getUIScale());
     }
 
-    public void testUiScaleScalesUIUtilFontsAndPixels() {
-        AstroSoft.getPreferences().setUIScale(100);
-        assertEquals(11, app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11).getSize());
-        assertEquals(20, app.astrosoft.ui.util.UIUtil.scalePx(20));
+    public void testUiScaleScalesUIUtilFontsAndPixels() throws Exception {
+        try (AutoCloseable g100 = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(100)) {
+            assertEquals(11, app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11).getSize());
+            assertEquals(20, app.astrosoft.ui.util.UIUtil.scalePx(20));
+        }
 
-        AstroSoft.getPreferences().setUIScale(150);
-        assertEquals(17, app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11).getSize());
-        assertEquals(30, app.astrosoft.ui.util.UIUtil.scalePx(20));
+        try (AutoCloseable g150 = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(150)) {
+            assertEquals(17, app.astrosoft.ui.util.UIUtil.getFont(java.awt.Font.PLAIN, 11).getSize());
+            assertEquals(30, app.astrosoft.ui.util.UIUtil.scalePx(20));
+        }
     }
 
     public void testOptionsMenuContainsUiScalePresetsAndUpdatesPreference() {
@@ -77,5 +79,52 @@ public class UiScaleMenuTest extends TestCase {
         assertTrue(item125.getText().startsWith("125%"));
         item125.doClick();
         assertEquals(125, AstroSoft.getPreferences().getUIScale());
+    }
+
+    public void testBuildRestartCommandIncludesActiveDocument() {
+        java.util.List<String> withoutFile = AstroSoft.buildRestartCommand(null);
+        assertTrue("Restart command must include AstroSoft main class",
+                withoutFile.contains(AstroSoft.class.getName()));
+        assertFalse("Headless flag must not be forwarded to GUI restart",
+                withoutFile.contains("-Djava.awt.headless=true"));
+
+        String samplePath = "tests/charts/sample_chart_1.ash";
+        java.util.List<String> withFile = AstroSoft.buildRestartCommand(samplePath);
+        assertEquals("Active document path must be passed as last arg to restore session",
+                samplePath, withFile.get(withFile.size() - 1));
+    }
+
+    public void testRestartApplicationRestoresActiveChartAndHonorsCancel() throws Exception {
+        AstroSoft app = new AstroSoft();
+        final java.util.List<java.util.List<String>> launched = new java.util.ArrayList<java.util.List<String>>();
+        final int[] exitCode = { -1 };
+        try {
+            app.openHoroscope("tests/charts/sample_chart_1.ash");
+            AstroSoft.setRestartLauncher(cmd -> launched.add(cmd));
+            AstroSoft.setExitHandler(code -> exitCode[0] = code);
+
+            // Clean session restarts and passes active chart path
+            assertTrue("restartApplication should succeed on clean chart", app.restartApplication());
+            assertEquals("Restart launcher should be invoked once", 1, launched.size());
+            assertEquals(0, exitCode[0]);
+            String lastArg = launched.get(0).get(launched.get(0).size() - 1);
+            assertTrue("Restart command must restore sample_chart_1.ash",
+                    lastArg.endsWith("sample_chart_1.ash"));
+
+            // Dirty session cancelled by user aborts restart
+            launched.clear();
+            exitCode[0] = -1;
+            app.getHoroscope().setNotes("<p>Unsaved note</p>");
+            app.getHoroscope().setModified(true);
+            AstroSoft.setSavePromptDelegate((title, parent) -> javax.swing.JOptionPane.CANCEL_OPTION);
+            assertFalse("restartApplication must abort when user cancels save prompt", app.restartApplication());
+            assertEquals("Restart launcher must not run when cancelled", 0, launched.size());
+            assertEquals(-1, exitCode[0]);
+        } finally {
+            AstroSoft.setRestartLauncher(null);
+            AstroSoft.setExitHandler(status -> System.exit(status));
+            AstroSoft.setSavePromptDelegate(null);
+            app.dispose();
+        }
     }
 }

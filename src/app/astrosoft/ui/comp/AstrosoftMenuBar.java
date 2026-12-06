@@ -221,13 +221,23 @@ public class AstrosoftMenuBar extends JMenuBar
             JRadioButtonMenuItem item = new JRadioButtonMenuItem(uiScaleLabels[idx]);
             item.setSelected(savedUiScale == pct);
             item.addActionListener(e -> {
+                int activeScale = app.astrosoft.ui.util.UIUtil.getUiScalePercent();
                 AstroSoft.getPreferences().setUIScale(pct);
-                OptionDialog.showMessageDialog(
+                if (pct == activeScale) {
+                    return;
+                }
+                int choice = OptionDialog.showConfirmDialog(
                     AstrosoftMenuBar.this,
-                    "UI Scale set to " + pct + "%. Please restart Astrosoft to apply.",
-                    "UI Scale",
-                    JOptionPane.INFORMATION_MESSAGE
+                    "UI Scale has been set to " + pct + "%.\n"
+                    + "Astrosoft needs to restart to apply this change.\n\n"
+                    + "Click OK to restart now and restore your session, or Cancel to restart later.",
+                    "Restart Required",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
                 );
+                if (choice == JOptionPane.OK_OPTION && AstroSoft.getInstance() != null) {
+                    AstroSoft.getInstance().restartApplication();
+                }
             });
             uiScaleSubMenu.add(item);
             uiScaleBtnGrp.add(item);

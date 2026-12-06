@@ -13,6 +13,11 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
+import java.awt.HeadlessException;
+import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -37,6 +42,8 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
 
@@ -90,6 +97,7 @@ public class UIUtil {
 	private static int lastSyncedUiScale = -1;
 	private static volatile Integer startupUiScale = null;
 	private static volatile Integer uiScaleOverrideForTest = null;
+	private static volatile Rectangle screenBoundsOverrideForTest = null;
 
 	public static int getUiScalePercent() {
 		Integer override = uiScaleOverrideForTest;
@@ -127,6 +135,237 @@ public class UIUtil {
 				syncLookAndFeelFonts();
 			}
 		};
+	}
+
+	/**
+	 * Temporarily overrides usable screen bounds for headless multi-scale tests,
+	 * restoring the prior override on close.
+	 */
+	public static AutoCloseable withScreenBoundsOverrideForTest(Rectangle bounds) {
+		final Rectangle prev = screenBoundsOverrideForTest;
+		screenBoundsOverrideForTest = (bounds != null) ? new Rectangle(bounds) : null;
+		return new AutoCloseable() {
+			@Override
+			public void close() {
+				screenBoundsOverrideForTest = prev;
+			}
+		};
+	}
+
+	/**
+	 * Returns usable screen bounds (subtracting OS taskbar/menu-bar insets),
+	 * or simulated test bounds / 1280x800 fallback in headless mode.
+	 */
+	public static Rectangle getUsableScreenBounds(Component c) {
+		Rectangle override = screenBoundsOverrideForTest;
+		if (override != null) {
+			return new Rectangle(override);
+		}
+		if (GraphicsEnvironment.isHeadless()) {
+			return new Rectangle(0, 0, 1280, 800);
+		}
+		try {
+			GraphicsConfiguration gc = (c != null) ? c.getGraphicsConfiguration() : null;
+			if (gc == null) {
+				gc = GraphicsEnvironment.getLocalGraphicsEnvironment()
+						.getDefaultScreenDevice().getDefaultConfiguration();
+			}
+			Rectangle bounds = gc.getBounds();
+			Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+			int x = bounds.x + insets.left;
+			int y = bounds.y + insets.top;
+			int w = Math.max(1, bounds.width - insets.left - insets.right);
+			int h = Math.max(1, bounds.height - insets.top - insets.bottom);
+			return new Rectangle(x, y, w, h);
+		} catch (HeadlessException ignored) {
+			return new Rectangle(0, 0, 1280, 800);
+		}
+	}
+
+	/**
+	 * Clamps dialog size, minimumSize, and position within 92% width x 90% height
+	 * of usable screen bounds, centering on usable bounds when savedLocation is null.
+	 */
+	public static Rectangle clampDialogBounds(Window dlg, Dimension desiredSize, Point savedLocation) {
+		Rectangle usable = getUsableScreenBounds(dlg);
+		int maxW = Math.max(1, (int) (usable.width * 0.92));
+		int maxH = Math.max(1, (int) (usable.height * 0.90));
+
+		if (dlg != null && dlg.isMinimumSizeSet()) {
+			Dimension min = dlg.getMinimumSize();
+			if (min != null && (min.width > maxW || min.height > maxH)) {
+				dlg.setMinimumSize(new Dimension(Math.min(min.width, maxW), Math.min(min.height, maxH)));
+			}
+		}
+
+		Dimension target = (desiredSize != null)
+				? desiredSize
+				: (dlg != null ? dlg.getSize() : new Dimension(maxW, maxH));
+		int w = Math.max(1, Math.min(target.width, maxW));
+		int h = Math.max(1, Math.min(target.height, maxH));
+
+		int x;
+		int y;
+		if (savedLocation != null) {
+			x = savedLocation.x;
+			y = savedLocation.y;
+		} else {
+			x = usable.x + Math.max(0, (usable.width - w) / 2);
+			y = usable.y + Math.max(0, (usable.height - h) / 2);
+		}
+
+		int maxX = usable.x + Math.max(0, usable.width - w);
+		int maxY = usable.y + Math.max(0, usable.height - h);
+		x = Math.max(usable.x, Math.min(x, maxX));
+		y = Math.max(usable.y, Math.min(y, maxY));
+
+		Rectangle clamped = new Rectangle(x, y, w, h);
+		if (dlg != null) {
+			dlg.setBounds(clamped);
+		}
+		return clamped;
+	}
+
+	/**
+	 * Scales JTable row and header heights to fit rendered FontMetrics when UI scale &gt; 100%,
+	 * without locking JTableHeader's preferred width. Preserves base heights at 100%.
+	 */
+	public static void scaleTableRowHeight(JTable table, int baseRowHeight, int baseHeaderHeight) {
+		if (table == null) {
+			return;
+		}
+		if (getUiScalePercent() <= 100) {
+			if (baseRowHeight > 0) {
+				table.setRowHeight(baseRowHeight);
+			}
+			return;
+		}
+
+		Font cellFont = table.getFont();
+		if (table.getColumnCount() > 0) {
+			TableCellRenderer cellRenderer = table.getCellRenderer(0, 0);
+			if (cellRenderer != null) {
+				Component comp = cellRenderer.getTableCellRendererComponent(table, "Ag", false, false, 0, 0);
+				if (comp != null && comp.getFont() != null) {
+					cellFont = comp.getFont();
+				}
+			}
+		}
+		int rowH = scalePx(baseRowHeight);
+		if (cellFont != null) {
+			FontMetrics cellFm = table.getFontMetrics(cellFont);
+			rowH = Math.max(rowH, cellFm.getHeight() + scalePx(6));
+		}
+		table.setRowHeight(rowH);
+
+		JTableHeader header = table.getTableHeader();
+		if (header != null && baseHeaderHeight > 0) {
+			Font headerFont = header.getFont();
+			TableCellRenderer hr = header.getDefaultRenderer();
+			if (hr != null) {
+				Component hc = hr.getTableCellRendererComponent(table, "Ag", false, false, -1, 0);
+				if (hc != null && hc.getFont() != null) {
+					headerFont = hc.getFont();
+				}
+			}
+			int hdrH = scalePx(baseHeaderHeight);
+			if (headerFont != null) {
+				FontMetrics hdrFm = header.getFontMetrics(headerFont);
+				hdrH = Math.max(hdrH, hdrFm.getHeight() + scalePx(6));
+			}
+			if (hr instanceof ScaledHeaderRenderer) {
+				((ScaledHeaderRenderer) hr).setMinHeight(hdrH);
+			} else if (hr != null) {
+				header.setDefaultRenderer(new ScaledHeaderRenderer(hr, hdrH));
+			}
+			header.setPreferredSize(null);
+			javax.swing.plaf.TableHeaderUI ui = header.getUI();
+			if (ui instanceof ScaledTableHeaderUI) {
+				((ScaledTableHeaderUI) ui).setMinHeight(hdrH);
+			} else if (ui != null && header.getPreferredSize().height < hdrH) {
+				header.setUI(new ScaledTableHeaderUI(ui, hdrH));
+			}
+		}
+	}
+
+	private static final class ScaledTableHeaderUI extends javax.swing.plaf.TableHeaderUI {
+		private final javax.swing.plaf.TableHeaderUI delegate;
+		private int minHeight;
+
+		ScaledTableHeaderUI(javax.swing.plaf.TableHeaderUI delegate, int minHeight) {
+			this.delegate = delegate;
+			this.minHeight = minHeight;
+		}
+
+		void setMinHeight(int minHeight) {
+			this.minHeight = minHeight;
+		}
+
+		@Override
+		public void installUI(JComponent c) {
+			delegate.installUI(c);
+		}
+
+		@Override
+		public void uninstallUI(JComponent c) {
+			delegate.uninstallUI(c);
+		}
+
+		@Override
+		public void paint(java.awt.Graphics g, JComponent c) {
+			delegate.paint(g, c);
+		}
+
+		@Override
+		public void update(java.awt.Graphics g, JComponent c) {
+			delegate.update(g, c);
+		}
+
+		@Override
+		public Dimension getPreferredSize(JComponent c) {
+			Dimension d = delegate.getPreferredSize(c);
+			return new Dimension(d.width, Math.max(d.height, minHeight));
+		}
+
+		@Override
+		public Dimension getMinimumSize(JComponent c) {
+			Dimension d = delegate.getMinimumSize(c);
+			return new Dimension(d.width, Math.max(d.height, minHeight));
+		}
+
+		@Override
+		public Dimension getMaximumSize(JComponent c) {
+			return delegate.getMaximumSize(c);
+		}
+	}
+
+	private static final class ScaledHeaderRenderer implements TableCellRenderer {
+		private final TableCellRenderer delegate;
+		private int minHeight;
+
+		ScaledHeaderRenderer(TableCellRenderer delegate, int minHeight) {
+			this.delegate = delegate;
+			this.minHeight = minHeight;
+		}
+
+		void setMinHeight(int minHeight) {
+			this.minHeight = minHeight;
+		}
+
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value,
+				boolean isSelected, boolean hasFocus, int row, int column) {
+			Component comp = delegate.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+			if (comp instanceof JComponent) {
+				JComponent jc = (JComponent) comp;
+				jc.setPreferredSize(null);
+				Dimension pref = jc.getPreferredSize();
+				if (pref != null && pref.height < minHeight) {
+					jc.setPreferredSize(new Dimension(pref.width, minHeight));
+				}
+			}
+			return comp;
+		}
 	}
 
 	public static double getUiScaleFactor() {

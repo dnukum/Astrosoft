@@ -64,10 +64,10 @@ public class SingleDasaTimelinePanel extends JPanel {
 	private int customEndYear = -1;
 
 	public SingleDasaTimelinePanel(Horoscope horoscope) {
-		super(new BorderLayout(0, 6));
+		super(new BorderLayout(0, UIUtil.scalePx(6)));
 		setOpaque(false);
-		setPreferredSize(new Dimension(680, 390));
-		setMinimumSize(new Dimension(520, 240));
+		setPreferredSize(UIUtil.scaleDim(680, 390));
+		setMinimumSize(UIUtil.scaleDim(520, 240));
 
 		this.engine = new SingleDasaTimelineEngine(horoscope);
 		this.tableModel = new SingleDasaTimelineTableModel();
@@ -106,9 +106,16 @@ public class SingleDasaTimelinePanel extends JPanel {
 		table.getTableHeader().setOpaque(true);
 
 		int[] widths = { 185, 90, 90, 58, 68, 185 };
+		int totalPrefW = 0;
 		for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
 			TableColumn col = table.getColumnModel().getColumn(i);
-			col.setPreferredWidth(widths[i]);
+			int scaledW = UIUtil.scalePx(widths[i]);
+			col.setPreferredWidth(scaledW);
+			totalPrefW += scaledW;
+		}
+		UIUtil.scaleTableRowHeight(table, 23, 24);
+		if (UIUtil.getUiScalePercent() > 100) {
+			table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 		}
 
 		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
@@ -140,10 +147,13 @@ public class SingleDasaTimelinePanel extends JPanel {
 	}
 
 	private JPanel createToolbar() {
-		JPanel toolbar = new JPanel(new BorderLayout());
+		boolean scaledMode = UIUtil.getUiScalePercent() > 100;
+		JPanel toolbar = scaledMode
+				? new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(6), UIUtil.scalePx(4)))
+				: new JPanel(new BorderLayout());
 		toolbar.setOpaque(false);
 
-		JPanel leftControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+		JPanel leftControls = new JPanel(new FlowLayout(FlowLayout.LEFT, UIUtil.scalePx(6), UIUtil.scalePx(2)));
 		leftControls.setOpaque(false);
 
 		JLabel windowLbl = new JLabel("Window:");
@@ -192,7 +202,7 @@ public class SingleDasaTimelinePanel extends JPanel {
 			leftControls.add(createPillBadge("\u25CF Now:", runningText, null));
 		}
 
-		JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 2));
+		JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, UIUtil.scalePx(4), UIUtil.scalePx(2)));
 		rightControls.setOpaque(false);
 
 		JButton expandAllBtn = new JButton("Expand All");

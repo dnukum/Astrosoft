@@ -279,10 +279,15 @@ public class InfoView extends AstrosoftView {
     	if (currentH <= 0) currentH = getPreferredSize() != null ? getPreferredSize().height : 200;
 
     	if (titleLabel != null) {
-    		titleLabel.setBounds(0, 0, currentW, 20);
+    		int th = Math.max(UIUtil.scalePx(20), titleLabel.getPreferredSize().height);
+    		titleLabel.setBounds(0, 0, currentW, th);
     	}
     	if (infoPanel != null) {
-    		infoPanel.setBounds(18, 34, Math.max(100, currentW - 36), Math.max(50, currentH - 42));
+    		int padX = UIUtil.scalePx(18);
+    		int topY = UIUtil.scalePx(34);
+    		infoPanel.setBounds(padX, topY,
+    				Math.max(UIUtil.scalePx(100), currentW - padX * 2),
+    				Math.max(UIUtil.scalePx(50), currentH - UIUtil.scalePx(42)));
     	}
     }
 

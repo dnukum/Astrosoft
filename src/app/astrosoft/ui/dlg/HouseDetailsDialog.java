@@ -13,6 +13,8 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
+import javax.swing.JScrollPane;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 
 import app.astrosoft.beans.PlanetaryInfo;
@@ -21,12 +23,13 @@ import app.astrosoft.consts.Rasi;
 import app.astrosoft.core.Horoscope;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.ui.view.HousePACView;
 
 public class HouseDetailsDialog extends JDialog {
 
-	private static final Dimension DEFAULT_SIZE = new Dimension(880, 520);
-	private static final Dimension MIN_SIZE = new Dimension(620, 380);
+	private static final Dimension BASE_DEFAULT_SIZE = new Dimension(880, 520);
+	private static final Dimension BASE_MIN_SIZE = new Dimension(620, 380);
 
 	private static HouseDetailsDialog activeDialog;
 	private static java.awt.Point lastLocation;
@@ -72,24 +75,27 @@ public class HouseDetailsDialog extends JDialog {
 		setResizable(true);
 
 		pacView = new HousePACView(planetaryInfo, ascendant);
-		pacView.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+		pacView.setBorder(BorderFactory.createEmptyBorder(
+				UIUtil.scalePx(10), UIUtil.scalePx(12), UIUtil.scalePx(10), UIUtil.scalePx(12)));
+
+		JScrollPane scroll = new JScrollPane(pacView,
+				ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+				ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		scroll.setBorder(null);
+		scroll.setOpaque(false);
+		scroll.getViewport().setOpaque(false);
 
 		getContentPane().setLayout(new BorderLayout());
 		getContentPane().setBackground(UIConsts.CANVAS_BACKGROUND);
-		getContentPane().add(pacView, BorderLayout.CENTER);
+		getContentPane().add(scroll, BorderLayout.CENTER);
 
-		setPreferredSize(DEFAULT_SIZE);
-		setMinimumSize(MIN_SIZE);
+		Dimension desiredSize = UIUtil.scaleDim(BASE_DEFAULT_SIZE);
+		Dimension minSize = UIUtil.scaleDim(BASE_MIN_SIZE);
+		setPreferredSize(desiredSize);
+		setMinimumSize(minSize);
 		pack();
 
-		if (lastLocation != null) {
-			setLocation(lastLocation);
-		} else if (owner != null) {
-			setLocationRelativeTo(owner);
-		} else {
-			Dimension screen = AstroSoft.getScreenSize();
-			setLocation((screen.width - getWidth()) / 2, (screen.height - getHeight()) / 2);
-		}
+		UIUtil.clampDialogBounds(this, desiredSize, lastLocation);
 
 		addComponentListener(new java.awt.event.ComponentAdapter() {
 			@Override

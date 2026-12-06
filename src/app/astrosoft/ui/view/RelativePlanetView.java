@@ -149,7 +149,8 @@ public class RelativePlanetView extends JPanel {
 		setLayout(null);
 		setOpaque(false);
 
-		final Dimension panelSize = new Dimension(CARD_WIDTH, CARD_HEIGHT);
+		final Dimension panelSize = new Dimension(UIUtil.scalePx(CARD_WIDTH), UIUtil.scalePx(CARD_HEIGHT));
+		this.cardHeight = UIUtil.scalePx(CARD_HEIGHT);
 		setPreferredSize(panelSize);
 		setMinimumSize(panelSize);
 		setMaximumSize(panelSize);
@@ -231,7 +232,7 @@ public class RelativePlanetView extends JPanel {
 		resizeBtn.setOpaque(false);
 		resizeBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		resizeBtn.setToolTipText("Expand / Compact card vertically (or drag the bottom border)");
-		resizeBtn.setBounds(110, 4, 18, 20);
+		resizeBtn.setBounds(UIUtil.scalePx(110), UIUtil.scalePx(4), UIUtil.scalePx(18), UIUtil.scalePx(20));
 		resizeBtn.addActionListener(e -> toggleHeight());
 		add(resizeBtn);
 
@@ -265,7 +266,7 @@ public class RelativePlanetView extends JPanel {
 		popoutBtn.setOpaque(false);
 		popoutBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		popoutBtn.setToolTipText("Open in floating, resizable window");
-		popoutBtn.setBounds(132, 4, 18, 20);
+		popoutBtn.setBounds(UIUtil.scalePx(132), UIUtil.scalePx(4), UIUtil.scalePx(18), UIUtil.scalePx(20));
 		popoutBtn.addActionListener(e -> openFloatingDialog());
 		add(popoutBtn);
 
@@ -273,7 +274,8 @@ public class RelativePlanetView extends JPanel {
 		cardLayout = new CardLayout();
 		contentCards = new JPanel(cardLayout);
 		contentCards.setOpaque(false);
-		contentCards.setBounds(18, 30, CARD_WIDTH - 36, cardHeight - 38);
+		contentCards.setBounds(UIUtil.scalePx(18), UIUtil.scalePx(30),
+				UIUtil.scalePx(CARD_WIDTH - 36), cardHeight - UIUtil.scalePx(38));
 
 		// Build the 2 clean perspective panels
 		JPanel positionsPanel = createPositionsPanel(planetaryInfo, sortedPlanets, planetRasi, planetPos, ascRasi);
@@ -298,7 +300,8 @@ public class RelativePlanetView extends JPanel {
 					break;
 			}
 		});
-		pillBar.setBounds(CARD_WIDTH - 240, 3, 232, 24);
+		pillBar.setBounds(UIUtil.scalePx(CARD_WIDTH - 240), UIUtil.scalePx(3),
+				UIUtil.scalePx(232), UIUtil.scalePx(24));
 		add(pillBar);
 
 		// Interactive bottom-edge drag to resize (docked card only)
@@ -350,10 +353,11 @@ public class RelativePlanetView extends JPanel {
 	}
 
 	public void toggleHeight() {
-		if (cardHeight > CARD_HEIGHT) {
-			setCardHeight(CARD_HEIGHT, true);
+		int baseH = UIUtil.scalePx(CARD_HEIGHT);
+		if (cardHeight > baseH) {
+			setCardHeight(baseH, true);
 		} else {
-			setCardHeight(DEFAULT_HOUSES_HEIGHT, true);
+			setCardHeight(UIUtil.scalePx(DEFAULT_HOUSES_HEIGHT), true);
 		}
 	}
 
@@ -381,7 +385,7 @@ public class RelativePlanetView extends JPanel {
 			setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 			setCursor(Cursor.getDefaultCursor());
 		} else {
-			Dimension d = new Dimension(CARD_WIDTH, this.cardHeight);
+			Dimension d = new Dimension(UIUtil.scalePx(CARD_WIDTH), this.cardHeight);
 			setPreferredSize(d);
 			setMinimumSize(d);
 			setMaximumSize(d);
@@ -403,16 +407,38 @@ public class RelativePlanetView extends JPanel {
 	public void doLayout() {
 		super.doLayout();
 		int currentW = getWidth();
-		if (currentW <= 0) currentW = CARD_WIDTH;
+		if (currentW <= 0) currentW = UIUtil.scalePx(CARD_WIDTH);
 		int currentH = getHeight();
 		if (currentH <= 0) currentH = cardHeight;
 
 		FontMetrics tfm = title.getFontMetrics(title.getFont());
-		int titleW = Math.max(88, tfm.stringWidth(title.getText()) + 8);
-		title.setBounds(20, 3, titleW, 22);
-		contentCards.setBounds(18, 30, Math.max(60, currentW - 36), Math.max(40, currentH - 38));
+		int titleW = Math.max(UIUtil.scalePx(88), tfm.stringWidth(title.getText()) + UIUtil.scalePx(8));
+		int topY = UIUtil.scalePx(3);
+		int titleX = UIUtil.scalePx(20);
+		int titleH = Math.max(UIUtil.scalePx(22), tfm.getHeight() + UIUtil.scalePx(4));
+		title.setBounds(titleX, topY, titleW, titleH);
+		int btnY = UIUtil.scalePx(4);
+		int btnW = UIUtil.scalePx(18);
+		int btnH = UIUtil.scalePx(20);
+		int btnX = titleX + titleW + UIUtil.scalePx(4);
+		if (resizeBtn != null) {
+			resizeBtn.setBounds(btnX, btnY, btnW, btnH);
+			btnX += btnW + UIUtil.scalePx(4);
+		}
+		if (popoutBtn != null) {
+			popoutBtn.setBounds(btnX, btnY, btnW, btnH);
+		}
+		int padX = UIUtil.scalePx(18);
+		int topInset = UIUtil.scalePx(30);
+		int bottomInset = UIUtil.scalePx(38);
+		contentCards.setBounds(padX, topInset, Math.max(UIUtil.scalePx(60), currentW - padX * 2),
+				Math.max(UIUtil.scalePx(40), currentH - bottomInset));
 		if (pillBar != null) {
-			pillBar.setBounds(Math.max(titleW + 28, currentW - 245), 3, 232, 24);
+			Dimension pillPref = pillBar.getPreferredSize();
+			int pillW = Math.max(UIUtil.scalePx(232), pillPref != null ? pillPref.width : UIUtil.scalePx(232));
+			int pillH = Math.max(UIUtil.scalePx(24), pillPref != null ? pillPref.height : UIUtil.scalePx(24));
+			pillBar.setBounds(Math.max(titleX + titleW + UIUtil.scalePx(8), currentW - pillW - UIUtil.scalePx(13)),
+					topY, pillW, pillH);
 			pillBar.doLayout();
 		}
 		contentCards.validate();
@@ -423,15 +449,16 @@ public class RelativePlanetView extends JPanel {
 	}
 
 	public void setCardHeight(int newHeight, boolean fromUserDrag) {
-		this.cardHeight = Math.max(CARD_HEIGHT, Math.min(650, newHeight));
+		this.cardHeight = Math.max(UIUtil.scalePx(CARD_HEIGHT), Math.min(UIUtil.scalePx(650), newHeight));
 		if (fromUserDrag) {
 			this.userCustomizedHeight = true;
 		}
-		Dimension d = new Dimension(CARD_WIDTH, this.cardHeight);
+		Dimension d = new Dimension(UIUtil.scalePx(CARD_WIDTH), this.cardHeight);
 		setPreferredSize(d);
 		setMinimumSize(d);
 		setMaximumSize(d);
-		contentCards.setBounds(18, 30, 494, this.cardHeight - 38);
+		contentCards.setBounds(UIUtil.scalePx(18), UIUtil.scalePx(30),
+				UIUtil.scalePx(494), this.cardHeight - UIUtil.scalePx(38));
 		revalidate();
 		repaint();
 
@@ -845,15 +872,23 @@ public class RelativePlanetView extends JPanel {
 			});
 		}
 
+		private int trackX() { return UIUtil.scalePx(TRACK_X); }
+		private int pctWidth() { return UIUtil.scalePx(PCT_WIDTH); }
+		private int startY() { return UIUtil.scalePx(START_Y); }
+		private int rowHeight() { return UIUtil.scalePx(ROW_HEIGHT); }
+		private int barHeight() { return UIUtil.scalePx(BAR_HEIGHT); }
+
 		@Override
 		public Dimension getPreferredSize() {
-			int prefH = START_Y + Math.max(1, items.size()) * ROW_HEIGHT + 8;
-			return new Dimension(420, prefH);
+			int prefH = startY() + Math.max(1, items.size()) * rowHeight() + UIUtil.scalePx(8);
+			return new Dimension(UIUtil.scalePx(420), prefH);
 		}
 
 		private int getRowAt(Point pt) {
-			if (pt.y >= START_Y && pt.y < START_Y + items.size() * ROW_HEIGHT) {
-				return (pt.y - START_Y) / ROW_HEIGHT;
+			int sy = startY();
+			int rh = rowHeight();
+			if (pt.y >= sy && pt.y < sy + items.size() * rh) {
+				return (pt.y - sy) / rh;
 			}
 			return -1;
 		}
@@ -900,13 +935,18 @@ public class RelativePlanetView extends JPanel {
 			g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
 			int currentW = getWidth();
-			if (currentW <= 0) currentW = 494;
-			int trackWidth = Math.max(80, currentW - TRACK_X - PCT_WIDTH);
+			if (currentW <= 0) currentW = UIUtil.scalePx(494);
+			int tx = trackX();
+			int pw = pctWidth();
+			int sy = startY();
+			int rh = rowHeight();
+			int bh = barHeight();
+			int trackWidth = Math.max(UIUtil.scalePx(80), currentW - tx - pw);
 
 			// 100% reference line X
-			int x100 = TRACK_X + (int) Math.round((100.0 / scaleMax) * trackWidth);
-			int lineTop = START_Y - 2;
-			int lineBottom = START_Y + items.size() * ROW_HEIGHT;
+			int x100 = tx + (int) Math.round((100.0 / scaleMax) * trackWidth);
+			int lineTop = sy - UIUtil.scalePx(2);
+			int lineBottom = sy + items.size() * rh;
 
 			// Draw 100% dashed reference guideline
 			Stroke origStroke = g2.getStroke();
@@ -929,16 +969,16 @@ public class RelativePlanetView extends JPanel {
 
 			for (int i = 0; i < items.size(); i++) {
 				ShadBalaBarView.PlanetBalaItem item = items.get(i);
-				int rowY = START_Y + i * ROW_HEIGHT;
-				int barY = rowY + (ROW_HEIGHT - BAR_HEIGHT) / 2;
+				int rowY = sy + i * rh;
+				int barY = rowY + (rh - bh) / 2;
 
 				// Subtle hover background highlight
 				if (i == hoveredIndex) {
 					g2.setColor(new Color(230, 240, 255, 120));
-					g2.fillRoundRect(2, rowY, currentW - 4, ROW_HEIGHT, 4, 4);
+					g2.fillRoundRect(2, rowY, currentW - 4, rh, 4, 4);
 				}
 
-				// Planet Name (Right-aligned at TRACK_X - 6)
+				// Planet Name (Right-aligned at tx - 6)
 				g2.setFont(labelFont);
 				if (item.planet == Planet.Moon) {
 					g2.setColor(UIConsts.getChartMoonColor());
@@ -947,11 +987,11 @@ public class RelativePlanetView extends JPanel {
 				}
 				String pName = item.planet.name();
 				int nameW = fmLabel.stringWidth(pName);
-				g2.drawString(pName, TRACK_X - 6 - nameW, barY + BAR_HEIGHT - 2);
+				g2.drawString(pName, tx - UIUtil.scalePx(6) - nameW, barY + bh - UIUtil.scalePx(2));
 
 				// Background gray track
 				g2.setColor(new Color(238, 238, 240));
-				g2.fillRoundRect(TRACK_X, barY, trackWidth, BAR_HEIGHT, 4, 4);
+				g2.fillRoundRect(tx, barY, trackWidth, bh, 4, 4);
 
 				// Colored horizontal bar
 				int fillW = (int) Math.round((item.balaPercent / scaleMax) * trackWidth);
@@ -959,18 +999,18 @@ public class RelativePlanetView extends JPanel {
 
 				Color barColor = ShadBalaBarView.getVedicPlanetColor(item.planet);
 				g2.setColor(barColor);
-				g2.fillRoundRect(TRACK_X, barY, fillW, BAR_HEIGHT, 4, 4);
+				g2.fillRoundRect(tx, barY, fillW, bh, 4, 4);
 
 				// Glossy top edge highlight
 				g2.setColor(new Color(255, 255, 255, 45));
-				g2.fillRect(TRACK_X + 1, barY + 1, fillW - 2, BAR_HEIGHT / 2);
+				g2.fillRect(tx + 1, barY + 1, fillW - 2, bh / 2);
 
 				// Percentage label on the right
 				g2.setFont(pctFont);
 				boolean isStrong = item.balaPercent >= 100.0;
 				g2.setColor(isStrong ? new Color(20, 130, 40) : new Color(200, 35, 35));
 				String pctStr = pctFmt.format(item.balaPercent);
-				g2.drawString(pctStr, TRACK_X + trackWidth + 8, barY + BAR_HEIGHT - 2);
+				g2.drawString(pctStr, tx + trackWidth + UIUtil.scalePx(8), barY + bh - UIUtil.scalePx(2));
 			}
 
 			g2.dispose();
@@ -1074,7 +1114,9 @@ public class RelativePlanetView extends JPanel {
 		javax.swing.table.JTableHeader header = table.getTableHeader();
 		header.setReorderingAllowed(false);
 		header.setResizingAllowed(true);
-		header.setPreferredSize(new Dimension(header.getPreferredSize().width, 24));
+		if (UIUtil.getUiScalePercent() <= 100) {
+			header.setPreferredSize(new Dimension(header.getPreferredSize().width, 24));
+		}
 		header.setDefaultRenderer(new DefaultTableCellRenderer() {
 			@Override
 			public Component getTableCellRendererComponent(JTable t, Object val, boolean isSel, boolean hasFoc, int r, int c) {
@@ -1098,25 +1140,30 @@ public class RelativePlanetView extends JPanel {
 		javax.swing.table.TableColumn nCol = table.getColumnModel().getColumn(3); // Nakshatra & Pada
 		javax.swing.table.TableColumn kCol = table.getColumnModel().getColumn(4); // Jaimini Karaka
 
-		pCol.setPreferredWidth(115);
-		pCol.setMinWidth(95);
-		pCol.setMaxWidth(140);
+		pCol.setPreferredWidth(UIUtil.scalePx(115));
+		pCol.setMinWidth(UIUtil.scalePx(95));
+		pCol.setMaxWidth(UIUtil.scalePx(140));
 
-		lCol.setPreferredWidth(125);
-		lCol.setMinWidth(110);
-		lCol.setMaxWidth(155);
+		lCol.setPreferredWidth(UIUtil.scalePx(125));
+		lCol.setMinWidth(UIUtil.scalePx(110));
+		lCol.setMaxWidth(UIUtil.scalePx(155));
 
-		aCol.setPreferredWidth(110);
-		aCol.setMinWidth(90);
-		aCol.setMaxWidth(135);
+		aCol.setPreferredWidth(UIUtil.scalePx(110));
+		aCol.setMinWidth(UIUtil.scalePx(90));
+		aCol.setMaxWidth(UIUtil.scalePx(135));
 
-		nCol.setPreferredWidth(145);
-		nCol.setMinWidth(120);
-		nCol.setMaxWidth(185);
+		nCol.setPreferredWidth(UIUtil.scalePx(145));
+		nCol.setMinWidth(UIUtil.scalePx(120));
+		nCol.setMaxWidth(UIUtil.scalePx(185));
 
-		kCol.setPreferredWidth(140);
-		kCol.setMinWidth(115);
-		kCol.setMaxWidth(185);
+		kCol.setPreferredWidth(UIUtil.scalePx(140));
+		kCol.setMinWidth(UIUtil.scalePx(115));
+		kCol.setMaxWidth(UIUtil.scalePx(185));
+
+		UIUtil.scaleTableRowHeight(table, 21, 24);
+		if (UIUtil.getUiScalePercent() > 100) {
+			table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+		}
 
 		// Col 0: Planet Renderer
 		pCol.setCellRenderer(new DefaultTableCellRenderer() {

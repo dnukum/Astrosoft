@@ -184,7 +184,12 @@ public class AstroSoft extends javax.swing.JFrame implements
 		);
 	};
 
+	public interface RestartLauncher {
+		void launch(java.util.List<String> command) throws java.io.IOException;
+	}
+
 	private static ExitHandler exitHandler = status -> System.exit(status);
+	private static RestartLauncher restartLauncher = cmd -> new ProcessBuilder(cmd).inheritIO().start();
 
 	public static void setSavePromptDelegate(SavePromptDelegate delegate) {
 		savePromptDelegate = delegate;
@@ -192,6 +197,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	public static void setExitHandler(ExitHandler handler) {
 		exitHandler = handler;
+	}
+
+	public static void setRestartLauncher(RestartLauncher launcher) {
+		restartLauncher = (launcher != null) ? launcher : cmd -> new ProcessBuilder(cmd).inheritIO().start();
 	}
 
 	public AstroSoft() {
@@ -345,8 +354,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 		java.awt.Dimension screen = AstroSoft.getScreenSize();
 		int currentW = getWidth();
-		int desiredW = Math.min(screen.width - 40, currentW + 340);
-		if (currentW < 1360 && desiredW > currentW) {
+		int notesDefaultW = UIUtil.scalePx(340);
+		int minExpandedW = UIUtil.scalePx(1360);
+		int desiredW = Math.min(screen.width - 40, currentW + notesDefaultW);
+		if (currentW < minExpandedW && desiredW > currentW) {
 			setSize(desiredW, getHeight());
 		}
 
@@ -358,9 +369,13 @@ public class AstroSoft extends javax.swing.JFrame implements
 			if (w <= 0) {
 				w = getContentPane().getWidth();
 			}
-			int divLoc = (lastNotesDividerLocation > 0 && lastNotesDividerLocation < w - 50)
+			int homeMinW = Math.max(UIUtil.scalePx(200), home.getMinimumSize().width);
+			int notesMinW = Math.max(50, chartNotesPanel.getMinimumSize().width);
+			int maxDiv = Math.max(homeMinW, w - notesMinW);
+			int rawDiv = (lastNotesDividerLocation > 0 && lastNotesDividerLocation < w - 50)
 					? lastNotesDividerLocation
-					: Math.max(200, w - 340);
+					: (w - notesDefaultW);
+			int divLoc = Math.max(homeMinW, Math.min(rawDiv, maxDiv));
 			mainSplitPane.setDividerLocation(divLoc);
 			mainSplitPane.revalidate();
 			mainSplitPane.repaint();
@@ -392,14 +407,15 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 		if (floatingNotesDialog == null) {
 			floatingNotesDialog = new JDialog(this, "Chart Notes", false);
-			floatingNotesDialog.setSize(380, 520);
-			floatingNotesDialog.setLocationRelativeTo(this);
+			UIUtil.clampDialogBounds(floatingNotesDialog, UIUtil.scaleDim(380, 520), null);
 			floatingNotesDialog.addWindowListener(new java.awt.event.WindowAdapter() {
 				@Override
 				public void windowClosing(java.awt.event.WindowEvent e) {
 					dockNotes();
 				}
 			});
+		} else {
+			UIUtil.clampDialogBounds(floatingNotesDialog, floatingNotesDialog.getSize(), floatingNotesDialog.getLocation());
 		}
 		floatingNotesDialog.getContentPane().removeAll();
 		floatingNotesDialog.getContentPane().add(chartNotesPanel);
@@ -429,7 +445,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		System.out.println("Logging properties: " + System.getProperty("java.util.logging.config.file"));
 		
 		if(args.length > 0 && args[0] != null && !args[0].trim().isEmpty()){
-			openHoroscope(args[0]);
+			openDocument(args[0]);
 		}
 	}
 
@@ -510,6 +526,82 @@ public class AstroSoft extends javax.swing.JFrame implements
 	public void exitApplication() {
 		log.fine("exitApplication() invoked!");
 		exitForm(null);
+	}
+
+	/**
+	 * Returns the file path of the currently active document (.ash, .asm, or .asc),
+	 * or null if the active session is unsaved/in-memory.
+	 */
+	public String getActiveDocumentFilePath() {
+		if (currentView == View.MY_MUHURTA_VIEW && myMuhurtaView != null && myMuhurtaView.getDocument() != null) {
+			return myMuhurtaView.getDocument().getFilePath();
+		}
+		if ((currentView == View.COMPATIBILITY_VIEW || currentView == View.MARRIAGE_MATCH_VIEW) && compatibility != null) {
+			return compatibility.getFilePath();
+		}
+		return (h != null) ? h.getFilePath() : null;
+	}
+
+	/**
+	 * Builds the command-line arguments to relaunch Astrosoft with the current JVM,
+	 * module flags, classpath, and an optional document path to restore.
+	 */
+	public static java.util.List<String> buildRestartCommand(String activeFilePath) {
+		String javaBin = ProcessHandle.current().info().command()
+				.orElse(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
+		java.util.List<String> cmd = new java.util.ArrayList<String>();
+		cmd.add(javaBin);
+		for (String jvmArg : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+			if (!jvmArg.startsWith("-agentlib") && !jvmArg.startsWith("-Xrunjdwp")
+					&& !"-Djava.awt.headless=true".equals(jvmArg)) {
+				cmd.add(jvmArg);
+			}
+		}
+		String cp = System.getProperty("java.class.path");
+		if (cp != null && !cp.trim().isEmpty()) {
+			cmd.add("-cp");
+			cmd.add(cp);
+		}
+		cmd.add(AstroSoft.class.getName());
+		if (activeFilePath != null && !activeFilePath.trim().isEmpty()) {
+			cmd.add(activeFilePath);
+		}
+		return cmd;
+	}
+
+	/**
+	 * Prompts to save unsaved changes, saves window placement, spawns a fresh
+	 * Astrosoft process restoring the active document if any, and exits.
+	 */
+	public boolean restartApplication() {
+		log.fine("restartApplication() invoked!");
+		if (!canExit()) {
+			log.fine("restartApplication() cancelled by canExit()");
+			return false;
+		}
+		String activeFile = getActiveDocumentFilePath();
+		cleanupChartFloatingDialogs();
+		WindowPlacement.saveNow(this);
+
+		java.util.List<String> cmd = buildRestartCommand(activeFile);
+		try {
+			restartLauncher.launch(cmd);
+		} catch (java.io.IOException ex) {
+			log.log(java.util.logging.Level.WARNING, "Failed to restart Astrosoft", ex);
+			OptionDialog.showMessageDialog(
+					this,
+					"Unable to restart automatically. Please close and reopen Astrosoft to apply the new UI Scale.",
+					"Restart Required",
+					JOptionPane.WARNING_MESSAGE);
+			return false;
+		}
+
+		if (exitHandler != null) {
+			exitHandler.exit(0);
+		} else {
+			System.exit(0);
+		}
+		return true;
 	}
 
 	/** Exit the Application */
@@ -799,8 +891,13 @@ public class AstroSoft extends javax.swing.JFrame implements
 	public JPanel createChartView() {
 		JPanel infoView = new InfoView(h.getHoroscopeInfo(), new Point(20,20));
 		
-		final Chart rasi = new Chart(new PlanetChartData(Varga.Rasi, h.getPlanetaryInfo()), new Dimension(418, 365));
-		final Chart navamsa = new Chart(new PlanetChartData(Varga.Navamsa, h.getPlanetaryInfo()), new Dimension(418, 365));
+		Dimension chartDim = UIUtil.scaleDim(418, 365);
+		final Chart rasi = new Chart(new PlanetChartData(Varga.Rasi, h.getPlanetaryInfo()), chartDim);
+		final Chart navamsa = new Chart(new PlanetChartData(Varga.Navamsa, h.getPlanetaryInfo()), chartDim);
+		if (UIUtil.getUiScalePercent() > 100) {
+			rasi.setClampFontToChartBounds(true);
+			navamsa.setClampFontToChartBounds(true);
+		}
 		this.currentRasiChart = rasi;
 		this.currentNavamsaChart = navamsa;
 		rasi.setTitleBadge(UIConsts.NAVY_BADGE_BG, UIConsts.NAVY_BADGE_BG, Color.WHITE);
@@ -810,12 +907,13 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 		final javax.swing.JComponent ashtavargaPane = app.astrosoft.ui.view.AshtavargaView.createAshtavargaGridPanel(h.getAshtaVarga(), h.getAscendant(), h.getRasi(), h.getPlanetRasis());
 
+		int ashtavargaGap = UIUtil.scalePx(18);
 		final JPanel ashtavargaWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		ashtavargaWrapper.setOpaque(false);
 		ashtavargaWrapper.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-		ashtavargaWrapper.setBorder(javax.swing.BorderFactory.createEmptyBorder(18, 0, 0, 0));
-		ashtavargaWrapper.setPreferredSize(new Dimension(ashtavargaPane.getPreferredSize().width, ashtavargaPane.getPreferredSize().height + 18));
-		ashtavargaWrapper.setMaximumSize(new Dimension(ashtavargaPane.getPreferredSize().width, ashtavargaPane.getPreferredSize().height + 18));
+		ashtavargaWrapper.setBorder(javax.swing.BorderFactory.createEmptyBorder(ashtavargaGap, 0, 0, 0));
+		ashtavargaWrapper.setPreferredSize(new Dimension(ashtavargaPane.getPreferredSize().width, ashtavargaPane.getPreferredSize().height + ashtavargaGap));
+		ashtavargaWrapper.setMaximumSize(new Dimension(ashtavargaPane.getPreferredSize().width, ashtavargaPane.getPreferredSize().height + ashtavargaGap));
 		ashtavargaWrapper.add(ashtavargaPane);
 
 		final JPanel planetOffsetsView = new app.astrosoft.ui.view.RelativePlanetView(h.getPlanetaryInfo(), h.getAscendant(), h.getShadBala());
@@ -829,10 +927,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 				h.getAshtaVarga(), h.getRasi(), h.getPlanetRasis(), h);
 		this.currentDashboard = contentPanel;
 
-		final JPanel contentWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 15));
+		final JPanel contentWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, UIUtil.scalePx(20), UIUtil.scalePx(15)));
 		contentWrapper.setOpaque(true);
 		contentWrapper.setBackground(UIConsts.CANVAS_BACKGROUND);
-		contentWrapper.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 25));
+		contentWrapper.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, UIUtil.scalePx(25)));
 		contentWrapper.add(contentPanel);
 
 		final javax.swing.JScrollPane mainScrollPane = new javax.swing.JScrollPane(contentWrapper,
@@ -1614,7 +1712,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 					}
 				};
 				app.astrosoft.ui.dlg.PlanetDetailsDialog reopened = app.astrosoft.ui.dlg.PlanetDetailsDialog.showDialog(this, h, onClose);
-				reopened.setBounds(pdBounds);
+				UIUtil.clampDialogBounds(reopened, pdBounds.getSize(), pdBounds.getLocation());
 				reopened.setSelectedTab(pdTab);
 				if (currentDashboard != null) {
 					currentDashboard.getPositionsCheck().setSelected(true);
@@ -1628,7 +1726,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 					}
 				};
 				app.astrosoft.ui.dlg.HouseDetailsDialog reopened = app.astrosoft.ui.dlg.HouseDetailsDialog.showDialog(this, h, onClose);
-				reopened.setBounds(hdBounds);
+				UIUtil.clampDialogBounds(reopened, hdBounds.getSize(), hdBounds.getLocation());
 				reopened.setSelectedHouse(hdHouse);
 				if (currentDashboard != null) {
 					currentDashboard.getHouseDetailsCheck().setSelected(true);
@@ -1642,7 +1740,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 					}
 				};
 				app.astrosoft.ui.dlg.AshtavargaDialog reopened = app.astrosoft.ui.dlg.AshtavargaDialog.showDialog(this, h, onClose);
-				reopened.setBounds(adBounds);
+				UIUtil.clampDialogBounds(reopened, adBounds.getSize(), adBounds.getLocation());
 				reopened.setSelectedTab(adTab);
 				if (adTarget != null) {
 					reopened.setSelectedTarget(adTarget);
@@ -1662,7 +1760,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 				if (ddWindow != null) {
 					reopened.setWindowFilter(ddWindow);
 				}
-				reopened.setBounds(ddBounds);
+				UIUtil.clampDialogBounds(reopened, ddBounds.getSize(), ddBounds.getLocation());
 				if (currentDashboard != null) {
 					currentDashboard.getDasaCheck().setSelected(true);
 				}
@@ -1691,7 +1789,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 			if (expanded) {
 				newTransitDlg.setExpanded(true);
 			}
-			newTransitDlg.setBounds(tdBounds);
+			UIUtil.clampDialogBounds(newTransitDlg, tdBounds.getSize(), tdBounds.getLocation());
 			newTransitDlg.setVisible(true);
 			this.transitChartDialog = newTransitDlg;
 		}

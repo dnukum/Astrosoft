@@ -914,14 +914,15 @@ public class Chart extends JPanel{
 		headerLabel.setToolTipText("Right-click anywhere on a chart to zoom text size");
 		headerLabel.setInheritsPopupMenu(true);
 
-		final JPanel chartsRow = new JPanel(new GridLayout(1, 2, 22, 0));
+		final boolean scaledMode = UIUtil.getUiScalePercent() > 100;
+		final JPanel chartsRow = new JPanel(new GridLayout(1, 2, scaledMode ? UIUtil.scalePx(22) : 22, 0));
 		chartsRow.setOpaque(false);
 		chartsRow.setInheritsPopupMenu(true);
 		chartsRow.add(rasi);
 		chartsRow.add(navamsa);
 
-		final int cardW = 858;
-		final int cardH = 402;
+		final int cardW = scaledMode ? UIUtil.scalePx(858) : 858;
+		final int cardH = scaledMode ? UIUtil.scalePx(402) : 402;
 
 		final JPanel card = new JPanel(null) {
 			@Override
@@ -929,9 +930,16 @@ public class Chart extends JPanel{
 				int w = getWidth() > 0 ? getWidth() : cardW;
 				int h = getHeight() > 0 ? getHeight() : cardH;
 				FontMetrics fm = headerLabel.getFontMetrics(headerLabel.getFont());
-				int labelW = fm.stringWidth(headerLabel.getText()) + 4;
-				headerLabel.setBounds(18, 2, labelW, 20);
-				chartsRow.setBounds(10, 20, w - 20, h - 36);
+				int labelW = fm.stringWidth(headerLabel.getText()) + (scaledMode ? UIUtil.scalePx(4) : 4);
+				int labelX = scaledMode ? UIUtil.scalePx(18) : 18;
+				int labelY = scaledMode ? UIUtil.scalePx(2) : 2;
+				int labelH = Math.max(scaledMode ? UIUtil.scalePx(20) : 20, fm.getHeight() + 2);
+				headerLabel.setBounds(labelX, labelY, labelW, labelH);
+				int rowX = scaledMode ? UIUtil.scalePx(10) : 10;
+				int rowY = scaledMode ? UIUtil.scalePx(20) : 20;
+				int rowHPad = scaledMode ? UIUtil.scalePx(20) : 20;
+				int rowVPad = scaledMode ? UIUtil.scalePx(36) : 36;
+				chartsRow.setBounds(rowX, rowY, w - rowHPad, h - rowVPad);
 				chartsRow.doLayout();
 			}
 
@@ -943,11 +951,11 @@ public class Chart extends JPanel{
 
 				int w = getWidth() > 0 ? getWidth() : cardW;
 				int h = getHeight() > 0 ? getHeight() : cardH;
-				int arc = 12;
-				int gap = 8;
+				int arc = scaledMode ? UIUtil.scalePx(12) : 12;
+				int gap = scaledMode ? UIUtil.scalePx(8) : 8;
 				int boxLeft = 2;
 				int boxRight = w - 2;
-				int boxTop = 12;
+				int boxTop = scaledMode ? UIUtil.scalePx(12) : 12;
 				int boxBottom = h - 4;
 
 				g2.setColor(UIConsts.getChartBackground());

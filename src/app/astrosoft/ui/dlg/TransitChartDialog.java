@@ -41,9 +41,9 @@ public class TransitChartDialog extends AstrosoftDialog {
     private static final Logger log = Logger.getLogger(TransitChartDialog.class.getName());
 
     public static final String CHART_TITLE = "Transit (D1)";
-    private static final Dimension DLG_SIZE = new Dimension(380, 395);
-    private static final Dimension MIN_DLG_SIZE = new Dimension(360, 360);
-    private static final Dimension CHART_SIZE = new Dimension(300, 300);
+    private static final Dimension BASE_DLG_SIZE = new Dimension(380, 395);
+    private static final Dimension BASE_MIN_DLG_SIZE = new Dimension(360, 360);
+    private static final Dimension BASE_CHART_SIZE = new Dimension(300, 300);
 
     private final JButton editButton;
     private final JButton moreButton;
@@ -69,15 +69,17 @@ public class TransitChartDialog extends AstrosoftDialog {
     }
 
     public TransitChartDialog(AstroSoft parent, Date initInstant, Place initPlace, TransitChartComputation computation) {
-        super(parent, AstroSoft.getPreferences().getLanguage() == Language.TAMIL ? "கோசார ராசி" : "Transit Chart", DLG_SIZE);
+        super(parent, AstroSoft.getPreferences().getLanguage() == Language.TAMIL ? "கோசார ராசி" : "Transit Chart", UIUtil.scaleDim(BASE_DLG_SIZE));
         setModalityType(ModalityType.MODELESS);
+        setAlwaysOnTop(false);
         this.computation = computation;
         this.currentPlace = initPlace != null ? initPlace : AstroSoft.getPreferences().getPlace();
         this.selectedInstant = initInstant != null ? initInstant : new Date();
         this.tableInstant = this.selectedInstant;
 
         setResizable(true);
-        setMinimumSize(MIN_DLG_SIZE);
+        setMinimumSize(UIUtil.scaleDim(BASE_MIN_DLG_SIZE));
+        UIUtil.clampDialogBounds(this, UIUtil.scaleDim(BASE_DLG_SIZE), null);
 
         dlgPanel.setLayout(new BorderLayout(0, 0));
 
@@ -87,21 +89,22 @@ public class TransitChartDialog extends AstrosoftDialog {
         contentPanel.setBackground(UIConsts.THEME_CLR);
 
         // Clean bounding border box around the chart (no text label on the border line)
-        chartHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 4));
+        chartHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, UIUtil.scalePx(4)));
         chartHolder.setAlignmentX(Component.CENTER_ALIGNMENT);
         chartHolder.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createEmptyBorder(6, 8, 4, 8),
+                BorderFactory.createEmptyBorder(UIUtil.scalePx(6), UIUtil.scalePx(8), UIUtil.scalePx(4), UIUtil.scalePx(8)),
                 BorderFactory.createLineBorder(new java.awt.Color(190, 185, 170), 1)
         ));
-        chartHolder.setPreferredSize(new Dimension(318, 318));
-        chartHolder.setMaximumSize(new Dimension(Integer.MAX_VALUE, 318));
+        chartHolder.setPreferredSize(UIUtil.scaleDim(318, 318));
+        chartHolder.setMaximumSize(new Dimension(Integer.MAX_VALUE, UIUtil.scalePx(318)));
         contentPanel.add(chartHolder);
 
         // Control buttons bar: [Edit...] and [More...] / [Less...] placed between chart and table
-        JPanel buttonBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 6));
+        JPanel buttonBar = new JPanel(UIUtil.getUiScalePercent() > 100
+                ? UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(18), UIUtil.scalePx(6))
+                : new FlowLayout(FlowLayout.CENTER, 18, 6));
         buttonBar.setAlignmentX(Component.CENTER_ALIGNMENT);
         buttonBar.setBackground(UIConsts.THEME_CLR);
-        buttonBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
         boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
 
@@ -158,14 +161,38 @@ public class TransitChartDialog extends AstrosoftDialog {
         detailsTable.getColumnModel().getColumn(1).setCellRenderer(centerRenderer);
         detailsTable.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
 
-        detailsTable.getColumnModel().getColumn(0).setPreferredWidth(60);
-        detailsTable.getColumnModel().getColumn(1).setPreferredWidth(130);
-        detailsTable.getColumnModel().getColumn(2).setPreferredWidth(155);
+        int col0W = UIUtil.scalePx(60);
+        int col1W = UIUtil.scalePx(130);
+        int col2W = UIUtil.scalePx(155);
+        int totalColW = col0W + col1W + col2W;
+        detailsTable.getColumnModel().getColumn(0).setPreferredWidth(col0W);
+        detailsTable.getColumnModel().getColumn(1).setPreferredWidth(col1W);
+        detailsTable.getColumnModel().getColumn(2).setPreferredWidth(col2W);
+        UIUtil.scaleTableRowHeight(detailsTable, 20, 24);
 
-        detailsScrollPane = new JScrollPane(detailsTable);
+        detailsScrollPane = new JScrollPane(detailsTable,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED) {
+            @Override
+            public void doLayout() {
+                super.doLayout();
+                int vw = getViewport().getWidth();
+                if (vw > 0) {
+                    int mode = (vw < totalColW)
+                            ? JTable.AUTO_RESIZE_OFF
+                            : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (detailsTable.getAutoResizeMode() != mode) {
+                        detailsTable.setAutoResizeMode(mode);
+                    }
+                }
+            }
+        };
+        if (UIUtil.getUiScalePercent() > 100) {
+            detailsTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        }
         detailsScrollPane.setAlignmentX(Component.CENTER_ALIGNMENT);
-        detailsScrollPane.setPreferredSize(new Dimension(345, 228));
-        detailsScrollPane.setMinimumSize(new Dimension(320, 100));
+        detailsScrollPane.setPreferredSize(UIUtil.scaleDim(345, 228));
+        detailsScrollPane.setMinimumSize(UIUtil.scaleDim(320, 100));
         detailsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         detailsScrollPane.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(4, 10, 8, 10),
@@ -175,10 +202,11 @@ public class TransitChartDialog extends AstrosoftDialog {
         contentPanel.add(detailsScrollPane);
 
         // Control buttons bar below table: [ << ]  [ Update ]  [ >> ]
-        updateButtonBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
+        updateButtonBar = new JPanel(UIUtil.getUiScalePercent() > 100
+                ? UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(8), UIUtil.scalePx(6))
+                : new FlowLayout(FlowLayout.CENTER, 8, 6));
         updateButtonBar.setAlignmentX(Component.CENTER_ALIGNMENT);
         updateButtonBar.setBackground(UIConsts.THEME_CLR);
-        updateButtonBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
         prevButton = new JButton("<<");
         prevButton.setEnabled(false);
@@ -199,7 +227,12 @@ public class TransitChartDialog extends AstrosoftDialog {
         updateButtonBar.setVisible(false);
         contentPanel.add(updateButtonBar);
 
-        dlgPanel.add(contentPanel, BorderLayout.CENTER);
+        JScrollPane contentScroll = new JScrollPane(contentPanel,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        contentScroll.setBorder(null);
+        contentScroll.getViewport().setBackground(UIConsts.THEME_CLR);
+        dlgPanel.add(contentScroll, BorderLayout.CENTER);
 
         add(dlgPanel);
         setBackground(UIConsts.THEME_CLR);
@@ -222,11 +255,15 @@ public class TransitChartDialog extends AstrosoftDialog {
         detailsScrollPane.setVisible(isExpanded);
         updateButtonBar.setVisible(isExpanded);
         if (isExpanded) {
-            setMinimumSize(new Dimension(360, 600));
-            setSize(new Dimension(Math.max(getWidth(), 380), 675));
+            setMinimumSize(UIUtil.scaleDim(360, 600));
+            UIUtil.clampDialogBounds(this,
+                    new Dimension(Math.max(getWidth(), UIUtil.scalePx(380)), UIUtil.scalePx(675)),
+                    getLocation());
         } else {
-            setMinimumSize(MIN_DLG_SIZE);
-            setSize(new Dimension(getWidth(), 395));
+            setMinimumSize(UIUtil.scaleDim(BASE_MIN_DLG_SIZE));
+            UIUtil.clampDialogBounds(this,
+                    new Dimension(getWidth(), UIUtil.scalePx(395)),
+                    getLocation());
         }
         dlgPanel.revalidate();
         dlgPanel.repaint();
@@ -265,7 +302,10 @@ public class TransitChartDialog extends AstrosoftDialog {
 
             if (chart == null) {
                 // showHouseNumber = false so tooltips show planet orbs without house numbers
-                chart = new Chart(chartData, CHART_SIZE, subtitle, false);
+                chart = new Chart(chartData, UIUtil.scaleDim(BASE_CHART_SIZE), subtitle, false);
+                if (UIUtil.getUiScalePercent() > 100) {
+                    chart.setClampFontToChartBounds(true);
+                }
                 chartHolder.add(chart);
             } else {
                 chart.updateChartData(chartData, subtitle);

@@ -55,7 +55,7 @@ public class HoroscopeDashboard extends JPanel {
 	private final JPanel leftWrapper = new JPanel(new BorderLayout()) {
 		@Override
 		public Dimension getPreferredSize() {
-			int h = Math.max(MIN_LEFT_HEIGHT, leftPanel.getPreferredSize().height);
+			int h = Math.max(UIUtil.scalePx(MIN_LEFT_HEIGHT), leftPanel.getPreferredSize().height);
 			return new Dimension(UIUtil.scalePx(LEFT_WIDTH), h);
 		}
 	};
@@ -106,7 +106,7 @@ public class HoroscopeDashboard extends JPanel {
 			JComponent chartsPanel, JComponent ashtavargaPanel, boolean collapsed,
 			Consumer<Boolean> collapseListener, PlanetaryInfo planetaryInfo, Rasi ascendant, ShadBala shadBala,
 			Ashtavarga ashtavarga, Rasi moonRasi, EnumMap<Planet, Rasi> planetRasis, Horoscope horoscope) {
-		super(new BorderLayout(COLUMN_GAP, 0));
+		super(new BorderLayout(UIUtil.scalePx(COLUMN_GAP), 0));
 		this.infoView = infoView;
 		this.positionsView = positionsView;
 		this.shadbalaView = shadbalaView;
@@ -152,9 +152,16 @@ public class HoroscopeDashboard extends JPanel {
 
 		controlsPanel.setOpaque(false);
 		controlsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		controlsPanel.setPreferredSize(new Dimension(UIUtil.scalePx(525), UIUtil.scalePx(28)));
-		controlsPanel.setMinimumSize(new Dimension(300, UIUtil.scalePx(28)));
-		controlsPanel.setMaximumSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), UIUtil.scalePx(28)));
+		if (UIUtil.getUiScalePercent() > 100) {
+			controlsPanel.setLayout(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(6), UIUtil.scalePx(4)));
+			controlsPanel.setPreferredSize(null);
+			controlsPanel.setMinimumSize(null);
+			controlsPanel.setMaximumSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), Integer.MAX_VALUE));
+		} else {
+			controlsPanel.setPreferredSize(new Dimension(UIUtil.scalePx(525), UIUtil.scalePx(28)));
+			controlsPanel.setMinimumSize(new Dimension(UIUtil.scalePx(300), UIUtil.scalePx(28)));
+			controlsPanel.setMaximumSize(new Dimension(UIUtil.scalePx(LEFT_WIDTH), UIUtil.scalePx(28)));
+		}
 		controlsPanel.add(toggleButton);
 		controlsPanel.add(positionsCheck);
 		// Shadbala option consolidated into multi-tab "Planet Details" card; shadbalaCheck retained for backward compatibility
@@ -476,12 +483,14 @@ public class HoroscopeDashboard extends JPanel {
 
 	public void updateLayout() {
 		Dimension right = rightContainer.getPreferredSize();
-		int rightW = Math.max(CHART_WIDTH, right.width);
+		int rightW = Math.max(UIUtil.scalePx(CHART_WIDTH), right.width);
 		int leftW = UIUtil.scalePx(LEFT_WIDTH);
-		int totalW = collapsed ? rightW : leftW + COLUMN_GAP + rightW;
+		int gap = UIUtil.scalePx(COLUMN_GAP);
+		int totalW = collapsed ? rightW : leftW + gap + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		setPreferredSize(new Dimension(totalW, totalH));
 
+		leftWrapper.revalidate();
 		revalidate();
 		repaint();
 	}
@@ -489,9 +498,10 @@ public class HoroscopeDashboard extends JPanel {
 	@Override
 	public Dimension getPreferredSize() {
 		Dimension right = rightContainer.getPreferredSize();
-		int rightW = Math.max(CHART_WIDTH, right.width);
+		int rightW = Math.max(UIUtil.scalePx(CHART_WIDTH), right.width);
 		int leftW = UIUtil.scalePx(LEFT_WIDTH);
-		int totalW = collapsed ? rightW : leftW + COLUMN_GAP + rightW;
+		int gap = UIUtil.scalePx(COLUMN_GAP);
+		int totalW = collapsed ? rightW : leftW + gap + rightW;
 		int totalH = collapsed ? right.height : Math.max(leftWrapper.getPreferredSize().height, right.height);
 		return new Dimension(totalW, totalH);
 	}

@@ -156,25 +156,32 @@ public class AshtavargaView extends AstrosoftView {
 		final Color badgeBorder = new Color(212, 163, 75);
 		final Color badgeText = UIConsts.TEXT_DARK_NAVY;
 
+		boolean scaledMode = UIUtil.getUiScalePercent() > 100;
+		Dimension scaledMiniChartSize = scaledMode ? UIUtil.scaleDim(miniChartSize) : miniChartSize;
+		Dimension scaledGridPanelSize = scaledMode ? UIUtil.scaleDim(gridPanelSize) : gridPanelSize;
+
 		for (int i = 0; i < items.length; i++) {
 			AshtavargaName vName = items[i].getVargaName();
 			Planet p = vName != null ? vName.toPlanet() : null;
 			Rasi natalRasi = (p != null && planetRasis != null) ? planetRasis.get(p) : (p == Planet.Moon ? moonRasi : null);
-			charts[i] = new Chart(new AshtaVargaChartData(items[i].getChartCode(), ashtavarga != null ? ashtavarga.getAshtavarga(items[i].getVargaName()) : null, ascendant, moonRasi, items[i].getVargaName(), natalRasi), miniChartSize);
+			charts[i] = new Chart(new AshtaVargaChartData(items[i].getChartCode(), ashtavarga != null ? ashtavarga.getAshtavarga(items[i].getVargaName()) : null, ascendant, moonRasi, items[i].getVargaName(), natalRasi), scaledMiniChartSize);
 			charts[i].setTitleFont(titleFont);
 			charts[i].setToolTipText(fullNames[i]);
 			charts[i].setTitleBadge(badgeBg, badgeBorder, badgeText);
+			if (scaledMode) {
+				charts[i].setClampFontToChartBounds(true);
+			}
 		}
 
-		final int cardWidth = gridPanelSize.width;
-		final int cardHeight = gridPanelSize.height;
-		final Dimension panelSize = gridPanelSize;
+		final int cardWidth = scaledGridPanelSize.width;
+		final int cardHeight = scaledGridPanelSize.height;
+		final Dimension panelSize = scaledGridPanelSize;
 
-		final int hgap = 14;
-		final int vgap = 12;
+		final int hgap = scaledMode ? UIUtil.scalePx(14) : 14;
+		final int vgap = scaledMode ? UIUtil.scalePx(12) : 12;
 
-		final int gridW = 4 * miniChartSize.width + 3 * hgap;
-		final int gridH = 2 * miniChartSize.height + vgap;
+		final int gridW = 4 * scaledMiniChartSize.width + 3 * hgap;
+		final int gridH = 2 * scaledMiniChartSize.height + vgap;
 
 		final JPanel gridContainer = new JPanel(new GridLayout(2, 4, hgap, vgap));
 		gridContainer.setOpaque(false);
@@ -188,8 +195,8 @@ public class AshtavargaView extends AstrosoftView {
 			public void doLayout() {
 				int w = getWidth();
 				int h = getHeight();
-				int padX = 12;
-				int padY = 8;
+				int padX = scaledMode ? UIUtil.scalePx(12) : 12;
+				int padY = scaledMode ? UIUtil.scalePx(8) : 8;
 				int availW = Math.max(gridW, w - 2 * padX);
 				int availH = Math.max(gridH, h - 2 * padY);
 				int gx = Math.max(0, (w - availW) / 2);
@@ -240,19 +247,20 @@ public class AshtavargaView extends AstrosoftView {
 				Dimension pd = pillBar.getPreferredSize();
 				int pillW = pd.width;
 				int pillH = pd.height;
-				int pillX = w - pillW - 18;
-				pillBar.setBounds(pillX, 2, pillW, pillH);
+				int pillX = w - pillW - (scaledMode ? UIUtil.scalePx(18) : 18);
+				int topMargin = scaledMode ? UIUtil.scalePx(2) : 2;
+				pillBar.setBounds(pillX, topMargin, pillW, pillH);
 
-				int infoSize = 18;
-				int infoGap = 8;
+				int infoSize = scaledMode ? UIUtil.scalePx(18) : 18;
+				int infoGap = scaledMode ? UIUtil.scalePx(8) : 8;
 				int infoX = pillX - infoSize - infoGap;
-				int infoY = 2 + Math.max(0, (pillH - infoSize) / 2);
+				int infoY = topMargin + Math.max(0, (pillH - infoSize) / 2);
 				infoButton.setBounds(infoX, infoY, infoSize, infoSize);
 
-				int contentX = 8;
-				int contentY = 28;
-				int contentW = Math.max(1, w - 16);
-				int contentH = Math.max(1, h - 36);
+				int contentX = scaledMode ? UIUtil.scalePx(8) : 8;
+				int contentY = scaledMode ? UIUtil.scalePx(28) : 28;
+				int contentW = Math.max(1, w - (scaledMode ? UIUtil.scalePx(16) : 16));
+				int contentH = Math.max(1, h - (scaledMode ? UIUtil.scalePx(36) : 36));
 				contentCards.setBounds(contentX, contentY, contentW, contentH);
 				contentCards.doLayout();
 				chartsCard.doLayout();
@@ -265,14 +273,14 @@ public class AshtavargaView extends AstrosoftView {
 				Graphics2D g2 = (Graphics2D) g.create();
 				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-				int arc = 12;
-				int gap = 8;
+				int arc = scaledMode ? UIUtil.scalePx(12) : 12;
+				int gap = scaledMode ? UIUtil.scalePx(8) : 8;
 
 				int curWidth = getWidth();
 				int curHeight = getHeight();
 				int boxLeft = 2;
 				int boxRight = curWidth - 2;
-				int boxTop = 14;
+				int boxTop = scaledMode ? UIUtil.scalePx(14) : 14;
 				int boxBottom = curHeight - 4;
 
 				// Clean white card background
@@ -354,16 +362,20 @@ public class AshtavargaView extends AstrosoftView {
 		Dimension pd = pillBar.getPreferredSize();
 		int pillW = pd.width;
 		int pillH = pd.height;
-		int pillX = cardWidth - pillW - 18;
-		pillBar.setBounds(pillX, 2, pillW, pillH);
+		int pillX = cardWidth - pillW - (scaledMode ? UIUtil.scalePx(18) : 18);
+		int topMargin = scaledMode ? UIUtil.scalePx(2) : 2;
+		pillBar.setBounds(pillX, topMargin, pillW, pillH);
 
-		int infoSize = 18;
-		int infoGap = 8;
+		int infoSize = scaledMode ? UIUtil.scalePx(18) : 18;
+		int infoGap = scaledMode ? UIUtil.scalePx(8) : 8;
 		int infoX = pillX - infoSize - infoGap;
-		int infoY = 2 + Math.max(0, (pillH - infoSize) / 2);
+		int infoY = topMargin + Math.max(0, (pillH - infoSize) / 2);
 		infoButton.setBounds(infoX, infoY, infoSize, infoSize);
 
-		contentCards.setBounds(6, 26, cardWidth - 12, cardHeight - 32);
+		int pad = scaledMode ? UIUtil.scalePx(6) : 6;
+		int cy = scaledMode ? UIUtil.scalePx(26) : 26;
+		int bottomPad = scaledMode ? UIUtil.scalePx(32) : 32;
+		contentCards.setBounds(pad, cy, cardWidth - pad * 2, cardHeight - bottomPad);
 
 		mainPanel.add(infoButton);
 		mainPanel.add(pillBar);
@@ -538,22 +550,27 @@ public class AshtavargaView extends AstrosoftView {
 		private final PrastharaGridCanvas gridCanvas;
 
 		public PrastharaCardPanel(Ashtavarga ashtavarga, Rasi ascendant, Rasi moonRasi, EnumMap<Planet, Rasi> planetRasis) {
-			super(new BorderLayout(0, 6));
+			super(new BorderLayout(0, UIUtil.getUiScalePercent() > 100 ? UIUtil.scalePx(6) : 6));
 			this.ashtavarga = ashtavarga;
 			this.ascendant = ascendant;
 			this.moonRasi = moonRasi;
 			this.planetRasis = planetRasis;
 
+			boolean scaledMode = UIUtil.getUiScalePercent() > 100;
 			setOpaque(false);
-			setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+			setBorder(BorderFactory.createEmptyBorder(
+					scaledMode ? UIUtil.scalePx(4) : 4,
+					scaledMode ? UIUtil.scalePx(10) : 10,
+					scaledMode ? UIUtil.scalePx(4) : 4,
+					scaledMode ? UIUtil.scalePx(10) : 10));
 
 			// Top bar: 8-target selector strip on WEST, active planet summary badge on EAST
-			JPanel topBar = new JPanel(new BorderLayout(10, 0));
+			JPanel topBar = new JPanel(new BorderLayout(scaledMode ? UIUtil.scalePx(10) : 10, 0));
 			topBar.setOpaque(false);
 
-			JPanel stripPanel = new JPanel(new GridLayout(1, 8, 5, 0));
+			JPanel stripPanel = new JPanel(new GridLayout(1, 8, scaledMode ? UIUtil.scalePx(5) : 5, 0));
 			stripPanel.setOpaque(false);
-			stripPanel.setPreferredSize(new Dimension(400, 24));
+			stripPanel.setPreferredSize(scaledMode ? UIUtil.scaleDim(400, 24) : new Dimension(400, 24));
 
 			boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
 			for (int i = 0; i < TARGETS.length; i++) {

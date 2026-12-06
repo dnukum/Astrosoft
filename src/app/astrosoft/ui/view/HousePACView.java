@@ -20,6 +20,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
@@ -90,7 +91,7 @@ public class HousePACView extends JPanel {
 		boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
 
 		// Action buttons: "Copy House" and "Copy All 12"
-		JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+		JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, UIUtil.scalePx(6), 0));
 		actionsPanel.setOpaque(false);
 
 		copyBtn = createActionButton(
@@ -108,9 +109,15 @@ public class HousePACView extends JPanel {
 		topContainer.add(actionsPanel, BorderLayout.EAST);
 
 		// Clean 1-Row Strip: 12 buttons (H1 through H12)
-		JPanel stripPanel = new JPanel(new GridLayout(1, 12, 4, 0));
+		JPanel stripPanel;
+		if (UIUtil.getUiScalePercent() > 100) {
+			stripPanel = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.LEFT, UIUtil.scalePx(4), UIUtil.scalePx(4)));
+			stripPanel.setPreferredSize(null);
+		} else {
+			stripPanel = new JPanel(new GridLayout(1, 12, 4, 0));
+			stripPanel.setPreferredSize(new Dimension(520, 26));
+		}
 		stripPanel.setOpaque(false);
-		stripPanel.setPreferredSize(new Dimension(520, 26));
 
 		for (int h = 1; h <= 12; h++) {
 			final int houseNum = h;
@@ -159,6 +166,13 @@ public class HousePACView extends JPanel {
 			};
 
 			btn.setFont(UIUtil.getFont(Font.BOLD, 10));
+			btn.setMargin(new Insets(UIUtil.scalePx(3), UIUtil.scalePx(8), UIUtil.scalePx(3), UIUtil.scalePx(8)));
+			if (UIUtil.getUiScalePercent() > 100) {
+				FontMetrics bfm = btn.getFontMetrics(btn.getFont());
+				btn.setPreferredSize(new Dimension(
+						Math.max(UIUtil.scalePx(36), bfm.stringWidth(labelText) + UIUtil.scalePx(14)),
+						Math.max(UIUtil.scalePx(26), bfm.getHeight() + UIUtil.scalePx(8))));
+			}
 			btn.setFocusPainted(false);
 			btn.setBorderPainted(false);
 			btn.setContentAreaFilled(false);
@@ -247,21 +261,23 @@ public class HousePACView extends JPanel {
 		HousePACData data = getHouseData(selectedHouse);
 		boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
 		if (data == null) {
-			pacCardPane.setText("<html><body style='font-family: " + UIUtil.getHtmlFontFamily() + "; font-size: 10px; color: #718096; padding: 10px;'>"
+			pacCardPane.setText("<html><body style='font-family: " + UIUtil.getHtmlFontFamily()
+					+ "; font-size: " + UIUtil.scaleFontSize(10) + "px; color: #718096; padding: 10px;'>"
 					+ (isTamil ? "ஜாதகத் தரவு கிடைக்கவில்லை." : "No chart data available.") + "</body></html>");
 			return;
 		}
 
 		StringBuilder html = new StringBuilder();
-		html.append("<html><body style='font-family: " + UIUtil.getHtmlFontFamily() + "; font-size: 11px; color: #2d3748; margin: 4px 6px;'>");
+		html.append("<html><body style='font-family: " + UIUtil.getHtmlFontFamily()
+				+ "; font-size: " + UIUtil.scaleFontSize(11) + "px; color: #2d3748; margin: 4px 6px;'>");
 
 		// Header Banner
 		html.append("<div style='background-color: #ebf8ff; border: 1px solid #bee3f8; border-radius: 6px; padding: 6px 12px; margin-bottom: 8px;'>");
 		if (isTamil) {
-			html.append("<b style='font-size: 13px; color: #1a365d;'>").append(data.getHouseNum()).append("-ம் பாவம்: ");
+			html.append("<b style='font-size: " + UIUtil.scaleFontSize(13) + "px; color: #1a365d;'>").append(data.getHouseNum()).append("-ம் பாவம்: ");
 			html.append(data.getRasi().toString(Language.TAMIL)).append(" (").append(data.getRasi().englishName()).append(")</b>");
 		} else {
-			html.append("<b style='font-size: 13px; color: #1a365d;'>HOUSE ").append(data.getHouseNum()).append(": ");
+			html.append("<b style='font-size: " + UIUtil.scaleFontSize(13) + "px; color: #1a365d;'>HOUSE ").append(data.getHouseNum()).append(": ");
 			html.append(data.getRasi().englishName().toUpperCase()).append(" (").append(data.getRasi().name()).append(")</b>");
 		}
 		if (!data.getClassifications().isEmpty()) {
@@ -283,8 +299,8 @@ public class HousePACView extends JPanel {
 		// Card 1: [P] PLACEMENT
 		// -------------------------------------------------------------
 		html.append("<td width='33%' valign='top'>");
-		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: 280px;'>");
-		html.append("<div style='font-size: 11px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
+		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: " + UIUtil.scalePx(280) + "px;'>");
+		html.append("<div style='font-size: " + UIUtil.scaleFontSize(11) + "px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
 		    .append(isTamil ? "[P] நிலை (இருப்பிடம்)" : "[P] PLACEMENT").append("</div>");
 
 		LordPlacement lp = data.getLordPlacement();
@@ -349,8 +365,8 @@ public class HousePACView extends JPanel {
 		// Card 2: [A] ASPECTS
 		// -------------------------------------------------------------
 		html.append("<td width='33%' valign='top'>");
-		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: 280px;'>");
-		html.append("<div style='font-size: 11px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
+		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: " + UIUtil.scalePx(280) + "px;'>");
+		html.append("<div style='font-size: " + UIUtil.scaleFontSize(11) + "px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
 		    .append(isTamil ? "[A] பார்வை" : "[A] ASPECTS").append("</div>");
 
 		if (data.getAspects().isEmpty()) {
@@ -383,8 +399,8 @@ public class HousePACView extends JPanel {
 		// Card 3: [C] CONJUNCTIONS & YOGAS
 		// -------------------------------------------------------------
 		html.append("<td width='34%' valign='top'>");
-		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: 280px;'>");
-		html.append("<div style='font-size: 11px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
+		html.append("<div style='background-color: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; min-height: " + UIUtil.scalePx(280) + "px;'>");
+		html.append("<div style='font-size: " + UIUtil.scaleFontSize(11) + "px; font-weight: bold; color: #2c5282; border-bottom: 2px solid #3182ce; padding-bottom: 4px; margin-bottom: 8px;'>")
 		    .append(isTamil ? "[C] சேர்க்கை & யோகங்கள்" : "[C] CONJUNCTIONS &amp; YOGAS").append("</div>");
 
 		if (data.getConjunctions().isEmpty() && data.getYogas().isEmpty()) {
@@ -486,7 +502,14 @@ public class HousePACView extends JPanel {
 		btn.setContentAreaFilled(false);
 		btn.setOpaque(false);
 		btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn.setPreferredSize(new Dimension(width, 24));
+		if (UIUtil.getUiScalePercent() > 100) {
+			FontMetrics bfm = btn.getFontMetrics(btn.getFont());
+			btn.setPreferredSize(new Dimension(
+					Math.max(UIUtil.scalePx(width), bfm.stringWidth(text) + UIUtil.scalePx(16)),
+					Math.max(UIUtil.scalePx(24), bfm.getHeight() + UIUtil.scalePx(8))));
+		} else {
+			btn.setPreferredSize(new Dimension(width, 24));
+		}
 		btn.setToolTipText(tooltip);
 		return btn;
 	}

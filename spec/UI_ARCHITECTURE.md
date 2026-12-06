@@ -56,6 +56,7 @@ All windows in Astrosoft strictly belong to one of three tiers:
 1. **No Raw JOptionPane Calls**: Prompts and alerts must route through `OptionDialog.showDialog(...)` which guarantees proper parent binding and topmost z-order.
 2. **File Pickers**: Must use `FileOps.openFileDialog(...)` (which handles both open and save `FileDialogMode`s) to guarantee that modal file choosers are elevated over floating cards.
 3. **Modeless Palettes Keep `alwaysOnTop = false`**: Floating cards act as reference heads-up displays (HUDs). They must never have `alwaysOnTop=true`, ensuring modal popups naturally take precedence.
+4. **Usable-Screen Bounds Clamping**: Tier C floating palettes (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `floatingNotesDialog`) clamp their initial, expanded (`TransitChartDialog.setExpanded`), and restored (`AstroSoft.refreshChartFloatingDialogs()`) bounds—including `minimumSize`—within `0.92` width × `0.90` height of `UIUtil.getUsableScreenBounds(...)` via `UIUtil.clampDialogBounds(...)`, with `AS_NEEDED` `JScrollPane`s so clamped windows scroll cleanly.
 
 ---
 
@@ -152,7 +153,7 @@ private void refreshChartFloatingDialogs() {
         if (pdBounds != null) {
             PlanetDetailsDialog.closeActiveDialog();
             PlanetDetailsDialog reopened = PlanetDetailsDialog.showDialog(this, h, () -> syncCheckbox(false));
-            reopened.setBounds(pdBounds);
+            UIUtil.clampDialogBounds(reopened, pdBounds.getSize(), pdBounds.getLocation());
         }
         // Repeat for HouseDetailsDialog, AshtavargaDialog, and DasaTimelineDialog...
     }
@@ -167,7 +168,7 @@ private void refreshChartFloatingDialogs() {
         transitChartDialog.dispose();
         transitChartDialog = new TransitChartDialog(this, instant, place);
         if (expanded) transitChartDialog.setExpanded(true);
-        transitChartDialog.setBounds(tdBounds);
+        UIUtil.clampDialogBounds(transitChartDialog, tdBounds.getSize(), tdBounds.getLocation());
         transitChartDialog.setVisible(true);
     }
 }
@@ -201,13 +202,13 @@ Swing's `BasicHTML` / `HTMLEditorKit` defaults to `Dialog` / `SansSerif` and ign
 1. **No HTML for Plain Multi-Line Text**: Never use `<html>...<br>...</html>` or `<html><table>...` solely for line wrapping, centering, or line breaks on `JLabel` or `JTable` cell renderers. Use `UIUtil.createWrappingTextArea(font, fg)` (`JTextArea` with `setLineWrap(true)` / `setWrapStyleWord(true)`), `TitleLabel` (supports `\n`), or stacked `JLabel`s so text renders directly via `UIUtil.getFont(...)`.
 2. **HTML Reserved for Rich Formatting**: Only use `<html>` when rich styling is genuinely required (mixed colors, bold/italic spans, structured cards, or rich notes).
 3. **Mandatory Font Binding on Rich HTML**: Prefer `UIUtil.createHtmlLabel(html, font)` and `UIUtil.createHtmlPane(html, font)`, which automatically enable `UIUtil.enableHtmlDisplayProperties(comp)`. Any manual `<html>` component (`JLabel`, `JEditorPane`, `JTextPane`, tooltips) must call `UIUtil.enableHtmlDisplayProperties(comp)` and inject `UIUtil.getHtmlFontFamily()` into its CSS/style (never hardcode `sans-serif` or `Verdana`). `UIUtil.syncHtmlDefaultStyleSheet()` keeps `HTMLEditorKit`'s shared default stylesheet aligned with the active language.
-4. **Scale-Aware Layout Primitives & Opt-In Chart Font Clamping**: Reusable scaling helpers live in `UIUtil`: `scaleDim(...)`, `getFontAtScale(style, baseSize, scaleFactor)`, `isTightLogicalWidth(viewportWidthPx, thresholdLogicalPx)`, `createViewportTrackingPanel(...)`, `createViewportTrackingBoxPanel(...)` (`Scrollable` width-tracking containers for `JScrollPane`), `createWrapFlowLayout(...)`, and `withUiScaleOverrideForTest(pct)`. `Chart.setClampFontToChartBounds(boolean)` (default `false` so all 13 legacy screens remain pixel-identical) enables bounds-aware font clamping in South Indian, North Indian (`NorthIndianChartCanvas`), and center title/subtitle labels down to an `8pt` floor (`7pt` when `maxPlanets >= 5` in `< 60px` house cells).
+4. **Scale-Aware Layout Primitives & Opt-In Chart Font Clamping**: Reusable scaling helpers live in `UIUtil`: `scaleDim(...)`, `getFontAtScale(style, baseSize, scaleFactor)`, `isTightLogicalWidth(viewportWidthPx, thresholdLogicalPx)`, `createViewportTrackingPanel(...)`, `createViewportTrackingBoxPanel(...)` (`Scrollable` width-tracking containers for `JScrollPane`), `createWrapFlowLayout(...)`, `getUsableScreenBounds(...)`, `clampDialogBounds(...)`, `scaleTableRowHeight(...)`, `withUiScaleOverrideForTest(pct)`, and `withScreenBoundsOverrideForTest(bounds)`. `Chart.setClampFontToChartBounds(boolean)` (default `false` so all 13 legacy screens remain pixel-identical) enables bounds-aware font clamping in South Indian, North Indian (`NorthIndianChartCanvas`), and center title/subtitle labels down to an `8pt` floor (`7pt` when `maxPlanets >= 5` in `< 60px` house cells).
 
 ---
 
 ## 6. 13 Legacy Screens Preservation Invariant
 
-- **Zero Replacement Policy**: Modern UI enhancements must **never** replace, alias, hijack, or alter the 13 original full-screen legacy views. Modern features (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `ChartNotesPanel`) are strictly modeless auxiliary inspection palettes (HUDs). They exist *in addition to*, never *in place of*, the legacy screens.
+- **Zero Replacement Policy**: Modern UI enhancements must **never** replace, alias, hijack, or alter the 13 original full-screen legacy views. Modern features (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `ChartNotesPanel`) are strictly modeless auxiliary inspection palettes (HUDs). They exist *in addition to*, never *in place of*, the legacy screens. Scale-aware enhancements on `HoroscopeDashboard` (`controlsPanel` `WrapFlowLayout` and `Chart.setClampFontToChartBounds(true)`) and `AshtavargaView` grid panels are gated on `UIUtil.getUiScalePercent() > 100` so `100%`-scale legacy geometry remains pixel-identical.
 - **Explicit 13-Screen Enumeration & Routing**: Menu items and toolbar buttons for the 13 screens must always instantiate and mount the original full-screen legacy component into the main container (`home`):
   1. **Chart View** (`View.CHART_VIEW` &rarr; `HoroscopeDashboard`): `View -> Chart` / Toolbar `Chart`
   2. **Vimshottari Dasa** (`View.DASAS_VIEW` &rarr; `VimDasaView`): `View -> Dasa` / Toolbar `Dasa`
