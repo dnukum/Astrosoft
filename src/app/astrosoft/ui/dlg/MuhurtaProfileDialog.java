@@ -101,9 +101,12 @@ public class MuhurtaProfileDialog extends JDialog {
     }
 
     private void initComponents() {
+        Color themeBg = UIConsts.getChartBackground();
+        getContentPane().setBackground(themeBg);
         setLayout(new BorderLayout(8, 8));
 
         tabbedPane = new AstrosoftTabbedPane();
+        tabbedPane.setBackground(themeBg);
 
         // Create the two tabs
         JPanel horoscopeTab = createHoroscopePanel();
@@ -111,17 +114,25 @@ public class MuhurtaProfileDialog extends JDialog {
 
         tabbedPane.addTab(DisplayStrings.HOROSCOPE_STR.toString(), horoscopeTab, true);
         tabbedPane.addTab(DisplayStrings.STAR_STR.toString(), starTab, true);
+        for (int i = 0; i < tabbedPane.getTabCount(); i++) {
+            java.awt.Component c = tabbedPane.getComponentAt(i);
+            if (c != null) {
+                c.setBackground(themeBg);
+            }
+        }
 
         add(tabbedPane, BorderLayout.CENTER);
 
         // Bottom action buttons row
         JPanel bottomRow = new JPanel(new BorderLayout());
+        bottomRow.setBackground(themeBg);
         bottomRow.setBorder(BorderFactory.createEmptyBorder(0, 10, 8, 10));
 
         clearBtn = new JButton("Clear Profile");
         clearBtn.setToolTipText("Clear current profile selection");
 
         JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightButtons.setBackground(themeBg);
         cancelBtn = new JButton("Cancel");
         applyBtn = new JButton("Apply");
         applyBtn.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.BOLD, 11));
@@ -172,10 +183,16 @@ public class MuhurtaProfileDialog extends JDialog {
     }
 
     private JPanel createHoroscopePanel() {
+        Color themeBg = UIConsts.getChartBackground();
+        Color borderClr = UIConsts.getChartBorderColor();
+        Color fgClr = UIConsts.getChartTheme().getPlanetForeground();
+
         JPanel panel = new JPanel(new BorderLayout(8, 8));
+        panel.setBackground(themeBg);
         panel.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        topBar.setBackground(themeBg);
         browseBtn = new JButton("Browse Horoscope File (.ash)...");
         browseBtn.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.PLAIN, 11));
         browseBtn.setFocusPainted(false);
@@ -184,14 +201,14 @@ public class MuhurtaProfileDialog extends JDialog {
 
         fileCardPanel = new JPanel(new BorderLayout(4, 4));
         fileCardPanel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(210, 215, 225), 1),
+            BorderFactory.createLineBorder(borderClr, 1),
             BorderFactory.createEmptyBorder(8, 10, 8, 10)
         ));
-        fileCardPanel.setBackground(new Color(248, 250, 252));
+        fileCardPanel.setBackground(themeBg);
 
         fileStatusLabel = new JLabel("No horoscope file selected");
         fileStatusLabel.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.BOLD, 12));
-        fileStatusLabel.setForeground(UIConsts.DARK_BLUE);
+        fileStatusLabel.setForeground(fgClr);
 
         fileDetailsLabel = new JLabel("<html><font color='#666666'>Select an Astrosoft horoscope file (.ash) to load full chart data and birth coordinates.</font></html>");
         fileDetailsLabel.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.PLAIN, 11));
@@ -209,7 +226,11 @@ public class MuhurtaProfileDialog extends JDialog {
     }
 
     private JPanel createStarPanel() {
+        Color themeBg = UIConsts.getChartBackground();
+        Color fgClr = UIConsts.getChartTheme().getPlanetForeground();
+
         JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(themeBg);
         panel.setBorder(BorderFactory.createEmptyBorder(10, 12, 8, 12));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
@@ -234,6 +255,7 @@ public class MuhurtaProfileDialog extends JDialog {
         gbc.gridx = 0; gbc.gridy = 0;
         JLabel nameLbl = new JLabel("Name / Label:");
         nameLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.PLAIN, 11));
+        nameLbl.setForeground(fgClr);
         panel.add(nameLbl, gbc);
 
         gbc.gridx = 1;
@@ -244,6 +266,7 @@ public class MuhurtaProfileDialog extends JDialog {
         gbc.fill = GridBagConstraints.NONE;
         JLabel rasiLbl = new JLabel("Janma Rasi:");
         rasiLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.PLAIN, 11));
+        rasiLbl.setForeground(fgClr);
         panel.add(rasiLbl, gbc);
 
         gbc.gridx = 1;
@@ -254,6 +277,7 @@ public class MuhurtaProfileDialog extends JDialog {
         gbc.fill = GridBagConstraints.NONE;
         JLabel nakLbl = new JLabel("Janma Nakshatra:");
         nakLbl.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.PLAIN, 11));
+        nakLbl.setForeground(fgClr);
         panel.add(nakLbl, gbc);
 
         gbc.gridx = 1;
