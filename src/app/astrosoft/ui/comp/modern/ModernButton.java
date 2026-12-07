@@ -30,6 +30,12 @@ public class ModernButton extends JButton {
     private int cornerRadius = 10;
     private boolean isHovered = false;
     private boolean isPressed = false;
+    private Color secBg;
+    private Color secHoverBg;
+    private Color secPressedBg;
+    private Color secBorder;
+    private Color secText;
+    private boolean secDrawBorder = true;
 
     public ModernButton(String text, Style style, Color primaryColor) {
         super(text);
@@ -108,6 +114,17 @@ public class ModernButton extends JButton {
 
     public void setCornerRadius(int radius) {
         this.cornerRadius = radius;
+        repaint();
+    }
+
+    /** Overrides default slate SECONDARY colors with theme-matched surface, border (null to omit), and text. */
+    public void setSecondaryPalette(Color bg, Color hoverBg, Color pressedBg, Color border, Color text) {
+        this.secBg = bg;
+        this.secHoverBg = hoverBg;
+        this.secPressedBg = pressedBg;
+        this.secBorder = border;
+        this.secText = text;
+        this.secDrawBorder = (border != null);
         repaint();
     }
 
@@ -193,25 +210,27 @@ public class ModernButton extends JButton {
             Color text;
 
             if (isPressed) {
-                bg = new Color(226, 232, 240); // #E2E8F0
-                border = new Color(148, 163, 184); // #94A3B8
-                text = new Color(15, 23, 42);
+                bg = (secPressedBg != null) ? secPressedBg : new Color(226, 232, 240); // #E2E8F0
+                border = (secBorder != null) ? secBorder : new Color(148, 163, 184); // #94A3B8
+                text = (secText != null) ? secText : new Color(15, 23, 42);
             } else if (isHovered) {
-                bg = new Color(241, 245, 249); // #F1F5F9
-                border = new Color(148, 163, 184);
-                text = new Color(15, 23, 42);
+                bg = (secHoverBg != null) ? secHoverBg : new Color(241, 245, 249); // #F1F5F9
+                border = (secBorder != null) ? secBorder : new Color(148, 163, 184);
+                text = (secText != null) ? secText : new Color(15, 23, 42);
             } else {
-                bg = Color.WHITE;
-                border = new Color(203, 213, 225); // #CBD5E1
-                text = new Color(51, 65, 85);      // #334155
+                bg = (secBg != null) ? secBg : Color.WHITE;
+                border = (secBorder != null) ? secBorder : new Color(203, 213, 225); // #CBD5E1
+                text = (secText != null) ? secText : new Color(51, 65, 85);      // #334155
             }
 
             g2.setColor(bg);
             g2.fillRoundRect(1, 1, w - 2, h - 2, r, r);
 
-            g2.setColor(border);
-            g2.setStroke(new BasicStroke(1.0f));
-            g2.drawRoundRect(1, 1, w - 2, h - 2, r, r);
+            if (secDrawBorder) {
+                g2.setColor(border);
+                g2.setStroke(new BasicStroke(1.0f));
+                g2.drawRoundRect(1, 1, w - 2, h - 2, r, r);
+            }
 
             // Centered text
             g2.setColor(text);

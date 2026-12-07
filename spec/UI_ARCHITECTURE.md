@@ -225,7 +225,7 @@ Swing's `BasicHTML` / `HTMLEditorKit` defaults to `Dialog` / `SansSerif` and ign
   12. **Find Name / Numerology** (`View.FIND_NAME_VIEW` &rarr; `FindNameView`): `Numerology -> Find Name`
 
 - **Graduated / Modernized Views** (covered by dedicated feature tests rather than `LegacyScreensRegressionTest`):
-  - **Panchang** (`View.PANCHANG_VIEW` &rarr; `PanchangView`): `View -> Panchang` / Toolbar `Panchang` (modernized card dashboard with live Today mode, `.ash` birth-chart instant Panchang, and theme-aware cards; covered by `PanchangChartAndTodayTest`)
+  - **Panchang** (`View.PANCHANG_VIEW` &rarr; `PanchangView`): `View -> Panchang` / Toolbar `Panchang` (modernized card dashboard with `Today` / `Edit...` Date/Time/Place controls, `Transit Chart` with `Quick Step` Day/Month/Year navigation, and theme-aware cards; covered by `PanchangChartAndTodayTest`)
   - **My Muhurta** (`View.MY_MUHURTA_VIEW` &rarr; `MyMuhurtaView`): `Compute -> My Muhurta` / Toolbar `My Muhurta` (personalized electional dashboard & Balam Calendar)
 
 ## 7. Verification

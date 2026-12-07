@@ -57,7 +57,11 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
     }
 
     public MuhurtaConfigDialog(AstroSoft parent, Date initDate, Date initTime, Place initPlace, final ConfigListener listener, boolean autoShow) {
-        super(parent, "New Muhurta", DLG_SIZE);
+        this(parent, initDate, initTime, initPlace, listener, autoShow, "New Muhurta");
+    }
+
+    public MuhurtaConfigDialog(AstroSoft parent, Date initDate, Date initTime, Place initPlace, final ConfigListener listener, boolean autoShow, String title) {
+        super(parent, title, DLG_SIZE);
         setModal(true);
         
         final java.util.TimeZone zone = initPlace == null ? java.util.TimeZone.getDefault()

@@ -19,10 +19,11 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Point;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.Window;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Collections;
@@ -35,17 +36,16 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 
-import app.astrosoft.beans.BirthData;
 import app.astrosoft.beans.Place;
 import app.astrosoft.consts.AstrosoftTableColumn;
 import app.astrosoft.consts.DisplayFormat;
@@ -53,15 +53,12 @@ import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.consts.Language;
 import app.astrosoft.consts.TableStyle;
 import app.astrosoft.consts.WeekDay;
-import app.astrosoft.core.Horoscope;
 import app.astrosoft.core.Panchang;
 import app.astrosoft.pref.AstrosoftPref;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.comp.Chart;
-import app.astrosoft.ui.comp.modern.DatePickerDialog;
 import app.astrosoft.ui.comp.modern.ModernButton;
-import app.astrosoft.ui.comp.modern.TimePickerDialog;
-import app.astrosoft.ui.dlg.OptionDialog;
+import app.astrosoft.ui.dlg.MuhurtaConfigDialog;
 import app.astrosoft.ui.table.AstrosoftTable;
 import app.astrosoft.ui.table.AstrosoftTableModel;
 import app.astrosoft.ui.table.DefaultColumnMetaData;
@@ -70,8 +67,6 @@ import app.astrosoft.ui.table.TableRowData;
 import app.astrosoft.ui.util.UIConsts;
 import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.util.AstroUtil;
-import app.astrosoft.util.AstrosoftFileFilter;
-import app.astrosoft.util.FileOps;
 
 public class PanchangView extends AstrosoftView {
 
@@ -87,21 +82,18 @@ public class PanchangView extends AstrosoftView {
 	private static final int MULTILINE_ROW_HEIGHT = 44;
 
 	private static final DateTimeFormatter DATE_BTN_FMT = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
-	private static final DateTimeFormatter TIME_BTN_FMT = DateTimeFormatter.ofPattern("hh:mm a", Locale.US);
-
-	private JButton dateButton;
-	private JButton timeButton;
-	private JButton todayButton;
-	private JButton loadChartButton;
-	private JLabel contextLabel;
+	private static final DateTimeFormatter MONTH_PILL_FMT = DateTimeFormatter.ofPattern("MMM", Locale.US);
 
 	private Panchang pan;
-	private BirthData loadedBirthData;
+	private Place activePlace;
+	private boolean hasLocalPlaceOverride = false;
+	private boolean isLive = true;
+	private LocalTime anchorLocalTime;
 
 	private PanchangaTableModel panchangaTableModel;
 	private AstrosoftTable panchangaTable;
 
-	private JLabel dateTimeTitleLabel;
+	private JLabel statusBadgeLabel;
 	private JLabel dateTimeVal = new JLabel();
 	private JLabel timeZoneVal = new JLabel();
 	private JLabel placeVal = new JLabel();
@@ -119,139 +111,24 @@ public class PanchangView extends AstrosoftView {
 	private JLabel yamaKandaVal = new JLabel();
 
 	private JPanel chartContainer;
+	private JLabel dayValLabel;
+	private JLabel monthValLabel;
+	private JLabel yearValLabel;
 
 	public PanchangView(Panchang pan, Point loc) {
 		super(viewSize, loc);
 		this.pan = pan;
+		this.activePlace = pan.getPlace() != null ? pan.getPlace() : AstroSoft.getPreferences().getPlace();
+		this.anchorLocalTime = getCurrentPlaceTime();
 
 		UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 		setLayout(new BorderLayout(0, 10));
 		setBackground(UIConsts.CANVAS_BACKGROUND);
 		setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-		add(createToolbarWrap(theme), BorderLayout.NORTH);
 		add(createDashboardBody(theme), BorderLayout.CENTER);
 
 		refreshView();
-	}
-
-	private JPanel createToolbarWrap(UIConsts.ChartTheme theme) {
-		JPanel bar = createToolbar(theme);
-		JPanel wrap = new JPanel(new BorderLayout());
-		wrap.setOpaque(false);
-		wrap.add(bar, BorderLayout.WEST);
-		return wrap;
-	}
-
-	private JPanel createToolbar(UIConsts.ChartTheme theme) {
-		JPanel bar = new JPanel() {
-			@Override
-			public Dimension getPreferredSize() {
-				Dimension d = super.getPreferredSize();
-				return new Dimension(Math.max(TOTAL_DASHBOARD_WIDTH, d.width), d.height);
-			}
-			@Override
-			protected void paintComponent(Graphics g) {
-				Graphics2D g2 = (Graphics2D) g.create();
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				int w = getWidth();
-				int h = getHeight();
-				g2.setColor(theme.getBackground());
-				g2.fillRoundRect(0, 0, w - 1, h - 1, CARD_ARC, CARD_ARC);
-				g2.setColor(theme.getBorderColor());
-				g2.drawRoundRect(0, 0, w - 1, h - 1, CARD_ARC, CARD_ARC);
-				g2.dispose();
-			}
-		};
-		bar.setOpaque(false);
-		bar.setLayout(new BoxLayout(bar, BoxLayout.Y_AXIS));
-		bar.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-
-		JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2)) {
-			@Override
-			public Dimension getMinimumSize() {
-				Dimension d = getPreferredSize();
-				return d;
-			}
-			@Override
-			public Dimension getMaximumSize() {
-				Dimension d = getPreferredSize();
-				return new Dimension(Integer.MAX_VALUE, d.height);
-			}
-		};
-		controls.setOpaque(false);
-		controls.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-		JLabel dateLbl = new JLabel(DisplayStrings.DATE_STR.toString() + ":");
-		dateLbl.setFont(UIUtil.getFont(Font.BOLD, 12));
-		dateLbl.setForeground(theme.getPlanetForeground());
-		controls.add(dateLbl);
-
-		dateButton = new ModernButton("", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		if (UIUtil.getUiScalePercent() <= 100) {
-			dateButton.setPreferredSize(new Dimension(122, 30));
-			dateButton.setMinimumSize(new Dimension(122, 30));
-		}
-		dateButton.setToolTipText("Select Date");
-		dateButton.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				openDatePicker();
-			}
-		});
-		controls.add(dateButton);
-
-		timeButton = new ModernButton("", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		if (UIUtil.getUiScalePercent() <= 100) {
-			timeButton.setPreferredSize(new Dimension(102, 30));
-			timeButton.setMinimumSize(new Dimension(102, 30));
-		}
-		timeButton.setToolTipText("Select Time");
-		timeButton.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				openTimePicker();
-			}
-		});
-		controls.add(timeButton);
-
-		todayButton = new ModernButton("Today", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		if (UIUtil.getUiScalePercent() <= 100) {
-			todayButton.setPreferredSize(new Dimension(80, 30));
-			todayButton.setMinimumSize(new Dimension(80, 30));
-		}
-		todayButton.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				switchToToday();
-			}
-		});
-		controls.add(todayButton);
-
-		loadChartButton = new ModernButton("Load Chart (.ash)...", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		if (UIUtil.getUiScalePercent() <= 100) {
-			loadChartButton.setPreferredSize(new Dimension(172, 30));
-			loadChartButton.setMinimumSize(new Dimension(172, 30));
-		}
-		loadChartButton.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				loadBirthChart();
-			}
-		});
-		controls.add(loadChartButton);
-
-		contextLabel = new JLabel(" ");
-		contextLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
-		contextLabel.setForeground(theme.getLabelColor());
-		contextLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		contextLabel.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
-
-		bar.add(controls);
-		bar.add(Box.createVerticalStrut(6));
-		bar.add(contextLabel);
-
-		return bar;
 	}
 
 	private JScrollPane createDashboardBody(UIConsts.ChartTheme theme) {
@@ -364,11 +241,11 @@ public class PanchangView extends AstrosoftView {
 		return createCard(createCardHeaderLabel(title, theme), theme);
 	}
 
-	private JPanel createCard(JLabel titleLbl, UIConsts.ChartTheme theme) {
-		JPanel card = createRoundedPanel(UIConsts.CARD_BACKGROUND, theme.getBorderColor(), CARD_ARC);
+	private JPanel createCard(JComponent titleComp, UIConsts.ChartTheme theme) {
+		JPanel card = createRoundedPanel(theme.getBackground(), theme.getBorderColor(), CARD_ARC);
 		card.setLayout(new BorderLayout(0, 6));
 		card.setBorder(BorderFactory.createEmptyBorder(10, 14, 12, 14));
-		card.add(titleLbl, BorderLayout.NORTH);
+		card.add(titleComp, BorderLayout.NORTH);
 		return card;
 	}
 
@@ -403,8 +280,49 @@ public class PanchangView extends AstrosoftView {
 	}
 
 	private JPanel createDateTimeCard(UIConsts.ChartTheme theme) {
-		dateTimeTitleLabel = createCardHeaderLabel("Current Date/Time", theme);
-		JPanel card = createCard(dateTimeTitleLabel, theme);
+		JPanel header = new JPanel(new BorderLayout(UIUtil.scalePx(8), 0));
+		header.setOpaque(false);
+		header.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()),
+				BorderFactory.createEmptyBorder(0, 0, 4, 0)));
+
+		JPanel leftHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, UIUtil.scalePx(8), 0));
+		leftHeader.setOpaque(false);
+		JLabel titleLbl = new JLabel("Current Date/Time");
+		titleLbl.setFont(UIUtil.getFont(Font.BOLD, 12));
+		titleLbl.setForeground(theme.getPrimaryAccentColor());
+		leftHeader.add(titleLbl);
+
+		statusBadgeLabel = new JLabel("Today (Live)");
+		statusBadgeLabel.setFont(UIUtil.getFont(Font.PLAIN, 11));
+		statusBadgeLabel.setForeground(theme.getLabelColor());
+		leftHeader.add(statusBadgeLabel);
+
+		JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, UIUtil.scalePx(6), 0));
+		rightActions.setOpaque(false);
+
+		ModernButton todayBtn = new ModernButton("Today", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
+		applySecondaryTheme(todayBtn, theme, true);
+		if (UIUtil.getUiScalePercent() <= 100) {
+			todayBtn.setPreferredSize(new Dimension(74, 26));
+			todayBtn.setMinimumSize(new Dimension(74, 26));
+		}
+		todayBtn.addActionListener(e -> switchToToday());
+		rightActions.add(todayBtn);
+
+		ModernButton editBtn = new ModernButton("Edit...", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
+		applySecondaryTheme(editBtn, theme, true);
+		if (UIUtil.getUiScalePercent() <= 100) {
+			editBtn.setPreferredSize(new Dimension(70, 26));
+			editBtn.setMinimumSize(new Dimension(70, 26));
+		}
+		editBtn.addActionListener(e -> openEditDialog());
+		rightActions.add(editBtn);
+
+		header.add(leftHeader, BorderLayout.WEST);
+		header.add(rightActions, BorderLayout.EAST);
+
+		JPanel card = createCard(header, theme);
 		String[] labels = {
 			DisplayStrings.DATE_STR.toString(),
 			"Time Zone",
@@ -442,6 +360,7 @@ public class PanchangView extends AstrosoftView {
 			}
 		};
 
+		panchangaTable.setBackground(theme.getBackground());
 		panchangaTable.setBorder(null);
 		panchangaTable.getTableHeader().setBorder(
 				BorderFactory.createMatteBorder(0, 0, 1, 0, AstrosoftTable.tableBorderClr));
@@ -531,7 +450,7 @@ public class PanchangView extends AstrosoftView {
 	}
 
 	private JPanel createChartCard(UIConsts.ChartTheme theme) {
-		JPanel card = createCard(DisplayStrings.RASI_STR.toString().trim(), theme);
+		JPanel card = createCard("Transit Chart", theme);
 		chartContainer = new JPanel(new BorderLayout());
 		chartContainer.setOpaque(false);
 		Chart c = new Chart(pan.getPlanetChartData(), UIUtil.scaleDim(chartSize));
@@ -540,7 +459,99 @@ public class PanchangView extends AstrosoftView {
 		}
 		chartContainer.add(c, BorderLayout.CENTER);
 		card.add(chartContainer, BorderLayout.CENTER);
+		card.add(createQuickStepFooter(theme), BorderLayout.SOUTH);
 		return card;
+	}
+
+	private JPanel createQuickStepFooter(UIConsts.ChartTheme theme) {
+		JPanel footer = new JPanel();
+		footer.setOpaque(false);
+		footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+		footer.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(1, 0, 0, 0, theme.getBorderColor()),
+				BorderFactory.createEmptyBorder(UIUtil.scalePx(8), 0, 0, 0)));
+
+		JLabel quickStepLbl = new JLabel("Quick Step");
+		quickStepLbl.setFont(UIUtil.getFont(Font.BOLD, 12));
+		quickStepLbl.setForeground(theme.getPrimaryAccentColor());
+		quickStepLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+		footer.add(quickStepLbl);
+		footer.add(Box.createVerticalStrut(UIUtil.scalePx(6)));
+
+		JPanel grid = new JPanel(new java.awt.GridLayout(1, 3, UIUtil.scalePx(8), 0));
+		grid.setOpaque(false);
+		grid.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		dayValLabel = new JLabel("", SwingConstants.CENTER);
+		monthValLabel = new JLabel("", SwingConstants.CENTER);
+		yearValLabel = new JLabel("", SwingConstants.CENTER);
+
+		grid.add(createStepColumn("Day", dayValLabel, () -> stepDate(-1, 0, 0), () -> stepDate(1, 0, 0), theme));
+		grid.add(createStepColumn("Month", monthValLabel, () -> stepDate(0, -1, 0), () -> stepDate(0, 1, 0), theme));
+		grid.add(createStepColumn("Year", yearValLabel, () -> stepDate(0, 0, -1), () -> stepDate(0, 0, 1), theme));
+
+		footer.add(grid);
+		return footer;
+	}
+
+	private JPanel createStepColumn(String caption, JLabel valueLabel, Runnable onPrev, Runnable onNext,
+			UIConsts.ChartTheme theme) {
+		JPanel col = new JPanel(new BorderLayout(0, UIUtil.scalePx(3)));
+		col.setOpaque(false);
+
+		JPanel pill = new JPanel(new BorderLayout(UIUtil.scalePx(2), 0));
+		pill.setBackground(theme.getBackground());
+		pill.setBorder(BorderFactory.createLineBorder(theme.getBorderColor(), 1));
+
+		ModernButton prevBtn = createStepArrowButton("<", onPrev, theme);
+		ModernButton nextBtn = createStepArrowButton(">", onNext, theme);
+
+		valueLabel.setFont(UIUtil.getFont(Font.BOLD, 12));
+		valueLabel.setForeground(theme.getPlanetForeground());
+
+		pill.add(prevBtn, BorderLayout.WEST);
+		pill.add(valueLabel, BorderLayout.CENTER);
+		pill.add(nextBtn, BorderLayout.EAST);
+
+		JLabel captionLbl = new JLabel(caption, SwingConstants.CENTER);
+		captionLbl.setFont(UIUtil.getFont(Font.PLAIN, 11));
+		captionLbl.setForeground(theme.getLabelColor());
+
+		col.add(pill, BorderLayout.CENTER);
+		col.add(captionLbl, BorderLayout.SOUTH);
+		return col;
+	}
+
+	private ModernButton createStepArrowButton(String symbol, Runnable action, UIConsts.ChartTheme theme) {
+		ModernButton btn = new ModernButton(symbol, ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
+		btn.setCornerRadius(4);
+		applySecondaryTheme(btn, theme, false);
+		int sz = UIUtil.scalePx(24);
+		Dimension arrowSize = new Dimension(sz, sz);
+		btn.setPreferredSize(arrowSize);
+		btn.setMinimumSize(arrowSize);
+		btn.setMargin(new Insets(0, 0, 0, 0));
+		btn.addActionListener(e -> action.run());
+		return btn;
+	}
+
+	private static void applySecondaryTheme(ModernButton btn, UIConsts.ChartTheme theme, boolean withBorder) {
+		Color bg = theme.getBackground();
+		Color accent = theme.getPrimaryAccentColor();
+		btn.setSecondaryPalette(
+				blendColors(bg, accent, 0.07f),
+				blendColors(bg, accent, 0.14f),
+				blendColors(bg, accent, 0.22f),
+				withBorder ? theme.getBorderColor() : null,
+				accent);
+	}
+
+	private static Color blendColors(Color base, Color tint, float ratio) {
+		float inv = 1.0f - ratio;
+		int r = Math.min(255, Math.max(0, Math.round(base.getRed() * inv + tint.getRed() * ratio)));
+		int g = Math.min(255, Math.max(0, Math.round(base.getGreen() * inv + tint.getGreen() * ratio)));
+		int b = Math.min(255, Math.max(0, Math.round(base.getBlue() * inv + tint.getBlue() * ratio)));
+		return new Color(r, g, b);
 	}
 
 	private JPanel createTimingsCard(UIConsts.ChartTheme theme) {
@@ -559,36 +570,36 @@ public class PanchangView extends AstrosoftView {
 	}
 
 	private void switchToToday() {
-		loadedBirthData = null;
-		AstrosoftPref prefs = AstroSoft.getPreferences();
 		Date now = new Date();
-		pan = new Panchang(now, prefs.getPlace(), true);
+		pan = new Panchang(now, activePlace, true);
+		anchorLocalTime = getCurrentPlaceTime();
+		isLive = true;
 		refreshView();
 	}
 
-	private void loadBirthChart() {
-		String file = FileOps.openFileDialog(
-				this, FileOps.FileDialogMode.OPEN, AstrosoftFileFilter.HOROSCOPE_EXTN);
-		if (file == null) {
-			return;
-		}
-		Horoscope h = Horoscope.createFromFile(file);
-		if (h == null || h.getBirthData() == null) {
-			OptionDialog.showMessageDialog(this, "Unable to load horoscope (.ash) file.",
-					"Load Chart", JOptionPane.ERROR_MESSAGE);
-			return;
-		}
-		applyBirthChart(h.getBirthData());
+	private void openEditDialog() {
+		Window ancestor = SwingUtilities.getWindowAncestor(this);
+		AstroSoft owner = (ancestor instanceof AstroSoft) ? (AstroSoft) ancestor : null;
+		Date initInstant = pan.getDate().getTime();
+		new MuhurtaConfigDialog(owner, initInstant, initInstant, activePlace, (date, time, place) -> {
+			if (place != null) {
+				activePlace = place;
+				hasLocalPlaceOverride = !samePlace(place, AstroSoft.getPreferences().getPlace());
+			}
+			Date targetInstant = date != null ? date : pan.getDate().getTime();
+			pan = new Panchang(targetInstant, activePlace, true);
+			anchorLocalTime = getCurrentPlaceTime();
+			isLive = false;
+			refreshView();
+		}, true, "Edit Date, Time & Place");
 	}
 
-	/** Updates PanchangView to compute Panchang at the given birth chart's instant and place. */
-	public void applyBirthChart(BirthData birthData) {
-		if (birthData == null) {
-			return;
-		}
-		loadedBirthData = birthData;
-		Date birthInstant = birthData.birthDay().getTime();
-		pan = new Panchang(birthInstant, birthData.getBirthPlace(), true);
+	private void stepDate(int days, int months, int years) {
+		LocalDate nextDate = getCurrentPlaceDate().plusDays(days).plusMonths(months).plusYears(years);
+		ZoneId zoneId = activePlace.astrosoftTimeZone().getTimeZone().toZoneId();
+		Date instant = Date.from(ZonedDateTime.of(nextDate, anchorLocalTime, zoneId).toInstant());
+		pan = new Panchang(instant, activePlace, true);
+		isLive = false;
 		refreshView();
 	}
 
@@ -596,26 +607,38 @@ public class PanchangView extends AstrosoftView {
 		return pan;
 	}
 
-	public BirthData getLoadedBirthData() {
-		return loadedBirthData;
+	public Place getActivePlace() {
+		return activePlace;
 	}
 
-	/** Restores loaded chart badge after AstroSoft recreates PanchangView on option changes. */
-	public void restoreLoadedBirthData(BirthData birthData) {
-		this.loadedBirthData = birthData;
+	public boolean isLive() {
+		return isLive;
+	}
+
+	public boolean hasLocalPlaceOverride() {
+		return hasLocalPlaceOverride;
+	}
+
+	/** Restores in-view session state after AstroSoft recreates PanchangView on option changes. */
+	public void restoreSessionState(Date instant, Place place, boolean live, boolean localPlaceOverride) {
+		this.activePlace = place != null ? place : AstroSoft.getPreferences().getPlace();
+		this.hasLocalPlaceOverride = localPlaceOverride;
+		this.isLive = live;
+		Date target = instant != null ? instant : new Date();
+		this.pan = new Panchang(target, this.activePlace, true);
+		this.anchorLocalTime = getCurrentPlaceTime();
 		refreshView();
 	}
 
-	/** Recalculates using Preferences place/time when not viewing an .ash birth chart. */
+	/** Recalculates using Preferences place when no view-local override is active, preserving stepped dates. */
 	public void reloadDefaultPlace() {
-		if (loadedBirthData != null) {
-			return;
+		if (!hasLocalPlaceOverride) {
+			activePlace = AstroSoft.getPreferences().getPlace();
 		}
-		Place prefPlace = AstroSoft.getPreferences().getPlace();
-		if (pan.isExactInstant()) {
-			pan = new Panchang(new Date(), prefPlace, true);
-		} else {
-			pan = new Panchang(pan.getDate().getTime(), prefPlace, false);
+		Date targetInstant = isLive ? new Date() : pan.getDate().getTime();
+		pan = new Panchang(targetInstant, activePlace, true);
+		if (isLive) {
+			anchorLocalTime = getCurrentPlaceTime();
 		}
 		refreshView();
 	}
@@ -632,45 +655,9 @@ public class PanchangView extends AstrosoftView {
 		return LocalTime.ofSecondOfDay(totalSecs);
 	}
 
-	private void openDatePicker() {
-		LocalDate picked = DatePickerDialog.showDatePicker(this, getCurrentPlaceDate());
-		if (picked != null) {
-			applyDateAndTime(picked, getCurrentPlaceTime());
-		}
-	}
-
-	private void openTimePicker() {
-		LocalTime picked = TimePickerDialog.showTimePicker(this, getCurrentPlaceTime());
-		if (picked != null) {
-			applyDateAndTime(getCurrentPlaceDate(), picked);
-		}
-	}
-
-	/** Updates Panchang to the exact picked date and time at the active place. */
-	public void applyDateAndTime(LocalDate date, LocalTime time) {
-		if (date == null || time == null) {
-			return;
-		}
-		Place activePlace = (loadedBirthData != null && loadedBirthData.getBirthPlace() != null)
-				? loadedBirthData.getBirthPlace()
-				: AstroSoft.getPreferences().getPlace();
-		Calendar cal = Calendar.getInstance(activePlace.astrosoftTimeZone().getTimeZone());
-		cal.set(date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth(),
-				time.getHour(), time.getMinute(), time.getSecond());
-		cal.set(Calendar.MILLISECOND, 0);
-		pan = new Panchang(cal.getTime(), activePlace, true);
-		refreshView();
-	}
-
-	private void syncPickerButtons() {
-		dateButton.setText(getCurrentPlaceDate().format(DATE_BTN_FMT));
-		timeButton.setText(getCurrentPlaceTime().format(TIME_BTN_FMT));
-	}
-
 	private void refreshView() {
-		syncPickerButtons();
-
-		String dateStr = getCurrentPlaceDate().format(DATE_BTN_FMT);
+		LocalDate currentDate = getCurrentPlaceDate();
+		String dateStr = currentDate.format(DATE_BTN_FMT);
 		String timeStr = AstroUtil.timeFormat(pan.getLocalTimeHours());
 		dateTimeVal.setText(dateStr + " · " + timeStr);
 
@@ -688,17 +675,10 @@ public class PanchangView extends AstrosoftView {
 		weekdayVal.setText(pan.getWeekday().toString());
 		moonRasiVal.setText(pan.getRasi().toString());
 
-		if (loadedBirthData != null) {
-			dateTimeTitleLabel.setText("Chart Details — " + loadedBirthData.name());
-			contextLabel.setText("Active: Chart — " + loadedBirthData.name() + "  |  "
-					+ dateStr + " " + timeStr + "  |  " + placeText);
-		} else if (pan.isExactInstant()) {
-			dateTimeTitleLabel.setText("Current Date/Time");
-			contextLabel.setText("Active: Today (Live)  |  " + placeText);
-		} else {
-			dateTimeTitleLabel.setText("Current Date/Time");
-			contextLabel.setText("Active: Daily Panchang  |  " + placeText);
-		}
+		statusBadgeLabel.setText(isLive ? "Today (Live)" : "Custom");
+		dayValLabel.setText(String.valueOf(currentDate.getDayOfMonth()));
+		monthValLabel.setText(currentDate.format(MONTH_PILL_FMT));
+		yearValLabel.setText(String.valueOf(currentDate.getYear()));
 
 		panchangaTableModel.updateFrom(pan);
 		applyPanchangaRowHeights();
@@ -738,6 +718,16 @@ public class PanchangView extends AstrosoftView {
 				? Math.max(UIUtil.scalePx(MULTILINE_ROW_HEIGHT), panchangaTable.getRowHeight() * 2 - UIUtil.scalePx(10))
 				: MULTILINE_ROW_HEIGHT;
 		panchangaTable.setRowHeight(1, tithiH); // Tithi (with Nitya Devi)
+	}
+
+	private static boolean samePlace(Place a, Place b) {
+		if (a == b) {
+			return true;
+		}
+		if (a == null || b == null) {
+			return false;
+		}
+		return a.toString().equals(b.toString());
 	}
 
 	private static String formatPlace(Place place) {

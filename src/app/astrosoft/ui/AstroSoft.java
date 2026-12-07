@@ -1571,18 +1571,28 @@ public class AstroSoft extends javax.swing.JFrame implements
 			} else if (currentView == View.PANCHANG_VIEW) {
 				if (pan != null) {
 					Panchang activePan = pan;
-					BirthData activeChart = null;
+					Date activeInstant = null;
+					Place activePlace = null;
+					boolean activeLive = true;
+					boolean activeLocalPlaceOverride = false;
+					boolean hasSnapshot = false;
 					java.awt.Component currentHomeView = unwrapHomeView();
 					if (currentHomeView instanceof PanchangView) {
 						PanchangView pv = (PanchangView) currentHomeView;
 						activePan = pv.getPanchang();
-						activeChart = pv.getLoadedBirthData();
+						activeInstant = activePan.getDate().getTime();
+						activePlace = pv.getActivePlace();
+						activeLive = pv.isLive();
+						activeLocalPlaceOverride = pv.hasLocalPlaceOverride();
+						hasSnapshot = true;
 					}
 					pan = activePan;
 					viewManager.showView(currentView);
 					currentHomeView = unwrapHomeView();
-					if (activeChart != null && currentHomeView instanceof PanchangView) {
-						((PanchangView) currentHomeView).restoreLoadedBirthData(activeChart);
+					if (hasSnapshot && currentHomeView instanceof PanchangView) {
+						PanchangView rebuilt = (PanchangView) currentHomeView;
+						rebuilt.restoreSessionState(activeInstant, activePlace, activeLive, activeLocalPlaceOverride);
+						pan = rebuilt.getPanchang();
 					}
 				}
 			} else if (currentView == View.FIND_NAME_VIEW) {
