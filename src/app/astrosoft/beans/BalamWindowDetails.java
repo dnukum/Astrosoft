@@ -100,6 +100,8 @@ public final class BalamWindowDetails {
     }
     private final List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> timingWindows;
     public List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> getTimingWindows(){return timingWindows;}
+    private final List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> rahuYamaWindows;
+    public List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> getRahuYamaWindows(){return rahuYamaWindows;}
     private final List<Suitability> suitabilities;
     private final long start, end;
     private final TimeZone timezone;
@@ -124,7 +126,17 @@ public final class BalamWindowDetails {
     public BalamWindowDetails(Date start, Date end, TimeZone timezone, List<Entry> entries,
             List<Suitability> suitabilities, List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> windows,
             List<Date> sunrises, List<SubhaHoraSlice> subhaHoraSlices) {
+        this(start, end, timezone, entries, suitabilities, windows, sunrises, subhaHoraSlices,
+                Collections.<app.astrosoft.core.MuhurtaWindowsCalculator.Window>emptyList());
+    }
+    public BalamWindowDetails(Date start, Date end, TimeZone timezone, List<Entry> entries,
+            List<Suitability> suitabilities, List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> windows,
+            List<Date> sunrises, List<SubhaHoraSlice> subhaHoraSlices,
+            List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> rahuYamaWindows) {
         this.timingWindows=Collections.unmodifiableList(new ArrayList<>(windows));
+        this.rahuYamaWindows = rahuYamaWindows == null
+            ? Collections.emptyList()
+            : Collections.unmodifiableList(new ArrayList<>(rahuYamaWindows));
         this.suitabilities = Collections.unmodifiableList(new ArrayList<Suitability>(suitabilities));
         this.start = start.getTime(); this.end = end.getTime();
         this.timezone = (TimeZone) timezone.clone();

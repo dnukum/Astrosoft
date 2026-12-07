@@ -154,6 +154,7 @@ public class MyMuhurta {
         }
         List<MuhurtaWindowsCalculator.Window> windows = MuhurtaWindowsCalculator.forWindow(
             windowStart.getTime(), windowEnd.getTime(), tz, placeToUse);
+        List<MuhurtaWindowsCalculator.Window> rahuYama = java.util.Collections.emptyList();
         List<app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice> slices;
         if (!windowStart.before(windowEnd) || segments.isEmpty()) {
             slices = java.util.Collections.emptyList();
@@ -165,7 +166,7 @@ public class MyMuhurta {
                 double moonLon = sh.getPlanetaryPosition(EnumSet.of(Planet.Moon)).get(Planet.Moon);
                 evalRow = new app.astrosoft.beans.BalamRowBean(windowStart, windowEnd, segments.get(0).nak, Rasi.ofDeg(moonLon));
             }
-            List<MuhurtaWindowsCalculator.Window> rahuYama = MuhurtaWindowsCalculator.rahuYamaForWindow(
+            rahuYama = MuhurtaWindowsCalculator.rahuYamaForWindow(
                 windowStart.getTime(), windowEnd.getTime(), tz, placeToUse);
             SunriseVara sliceSunrise = SunriseVara.forPlace(tz, placeToUse);
             List<PanchangaWindowEngine.Segment> sliceSegments = (placeToUse == selectedPlace && selectedPlace != null)
@@ -175,7 +176,7 @@ public class MyMuhurta {
                 windows, rahuYama, sliceSegments, evalRow, tz, sliceSunrise, userProfile, partner, mode);
         }
         return new app.astrosoft.beans.BalamWindowDetails(windowStart, windowEnd, tz, entries, suitability,
-            windows, sunrises, slices);
+            windows, sunrises, slices, rahuYama);
     }
 
     public TableData<MapTableRow> getTableData() {

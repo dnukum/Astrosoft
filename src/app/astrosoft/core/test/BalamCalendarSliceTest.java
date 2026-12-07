@@ -183,4 +183,30 @@ public class BalamCalendarSliceTest extends TestCase {
             firstHiddenCell.getRow(), null, EnumSet.noneOf(Nakshathra.class), BalamFilterMode.BUSINESS_DECISIONS);
         assertFalse(details.getSubhaHoraSlices().isEmpty());
     }
+
+    public void testBalamWindowDetailsIncludesRahuYamaAbhijitAndBrahmaWindows() {
+        Calendar start = Calendar.getInstance(Place.getDefault().astrosoftTimeZone().getTimeZone());
+        start.set(2026, Calendar.DECEMBER, 6, 0, 0, 0);
+        start.set(Calendar.MILLISECOND, 0);
+        Calendar end = (Calendar) start.clone();
+        end.add(Calendar.DAY_OF_MONTH, 1);
+        MyMuhurta muhurta = new MyMuhurta(start.getTime(), start.getTime(), Place.getDefault());
+
+        BalamWindowDetails details = muhurta.getBalamWindowDetails(
+            start.getTime(), end.getTime(), EnumSet.noneOf(Nakshathra.class), BalamFilterMode.NONE);
+
+        boolean hasRahu = false, hasYama = false, hasAbhijit = false, hasBrahma = false;
+        for (MuhurtaWindowsCalculator.Window w : details.getRahuYamaWindows()) {
+            if ("Rahu Kala".equals(w.kind)) hasRahu = true;
+            if ("Yama Kanda".equals(w.kind)) hasYama = true;
+        }
+        for (MuhurtaWindowsCalculator.Window w : details.getTimingWindows()) {
+            if ("Abhijit Muhurta".equals(w.kind)) hasAbhijit = true;
+            if ("Brahma Muhurta".equals(w.kind)) hasBrahma = true;
+        }
+        assertTrue("Expected Rahu Kala in rahuYamaWindows", hasRahu);
+        assertTrue("Expected Yama Kanda in rahuYamaWindows", hasYama);
+        assertTrue("Expected Abhijit Muhurta in timingWindows", hasAbhijit);
+        assertTrue("Expected Brahma Muhurta in timingWindows", hasBrahma);
+    }
 }

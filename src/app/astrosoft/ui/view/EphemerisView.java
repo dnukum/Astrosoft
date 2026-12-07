@@ -90,16 +90,9 @@ public class EphemerisView extends AstrosoftView {
 			AstrosoftTableColumn.Saturn, AstrosoftTableColumn.Rahu, AstrosoftTableColumn.Ketu
 	};
 
-	// Shared model & dual tables (Basic vs Advanced)
+	// Table & model
 	private AstrosoftTableModel tableModel;
-	private AstrosoftTable ephTable;
 	private AstrosoftTable advTable;
-	private TitledTable tablePanel;
-
-	// Basic mode controls
-	private CalendarChooser monthChooser;
-	private JRadioButton basicDailyRadio;
-	private JRadioButton basicMonthlyRadio;
 
 	// Advanced mode controls
 	private ModernButton advDateBtn;
@@ -113,20 +106,22 @@ public class EphemerisView extends AstrosoftView {
 	private ModernButton advDailyBtn;
 	private ModernButton advMonthlyBtn;
 
-	// Advanced D1 chart panel
+	// Advanced D1 chart panel & time controls
 	private JPanel chartCard;
 	private JLabel chartSubtitleLabel;
 	private JPanel chartContainer;
 	private JSplitPane advSplitPane;
+	private JLabel timeRefLabel;
+	private ModernButton nowBtn;
+	private javax.swing.JSlider dayScrubber;
+	private boolean isSyncingControls = false;
 
-	// Mode switcher strip & body cards
-	private ModernButton uiBasicBtn;
-	private ModernButton uiAdvancedBtn;
+	// Body cards
 	private CardLayout bodyCardLayout;
 	private JPanel bodyCardPanel;
 
 	// State
-	private UiMode uiMode = UiMode.Basic;
+	private UiMode uiMode = UiMode.Advanced;
 	private Ephemeris currentEphemeris;
 	private Calendar ephDate;
 	private Calendar activeDateTime;
@@ -145,19 +140,13 @@ public class EphemerisView extends AstrosoftView {
 
 		tableModel = new AstrosoftTableModel(eph.getEphemerisTable());
 
-		// Basic table (legacy TitledTable)
-		ephTable = new AstrosoftTable(tableModel, TableStyle.SCROLL_SINGLE_ROW_SELECT);
-		setEphemerisColumnWidths(ephTable, false);
-
-		add(createUiModeStrip(), BorderLayout.NORTH);
-
 		bodyCardLayout = new CardLayout();
 		bodyCardPanel = new JPanel(bodyCardLayout);
-		bodyCardPanel.add(createBasicBodyCard(), UiMode.Basic.name());
-		bodyCardLayout.show(bodyCardPanel, uiMode.name());
+		ensureAdvancedCardCreated();
+		syncAdvancedControls();
+		bodyCardLayout.show(bodyCardPanel, UiMode.Advanced.name());
 		add(bodyCardPanel, BorderLayout.CENTER);
-
-		ephTable.getSelectionModel().addListSelectionListener(e -> onTableRowSelected(ephTable, e.getValueIsAdjusting()));
+		updateEphTable();
 	}
 
 	private void ensureAdvancedCardCreated() {
@@ -173,37 +162,6 @@ public class EphemerisView extends AstrosoftView {
 		advTable.getSelectionModel().addListSelectionListener(e -> onTableRowSelected(advTable, e.getValueIsAdjusting()));
 
 		bodyCardPanel.add(wrapAdvancedForScale(createAdvancedBodyCard(theme)), UiMode.Advanced.name());
-	}
-
-	private JPanel createBasicBodyCard() {
-		monthChooser = CalendarChooser.getMonthChooser();
-		tablePanel = new TitledTable(ephTable, ephMode.isMonthly() ? monthyTableSize : basicDailyTableSize);
-
-		JTableHeader header = ephTable.getTableHeader();
-		tablePanel.add(createBasicEphSelector(header.getBackground(), header.getForeground()), BorderLayout.PAGE_START);
-
-		monthChooser.addDateListener(new DateListener() {
-			public void dateChanged(Date date) {
-				ephDate = AstroUtil.getCalendar(date);
-				syncActiveDateFromBasic();
-				updateEphTable();
-			}
-		});
-
-		JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
-		wrapper.add(tablePanel);
-		if (UIUtil.getUiScalePercent() > 100) {
-			JScrollPane basicScroll = new JScrollPane(wrapper,
-					JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-					JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-			basicScroll.setBorder(BorderFactory.createEmptyBorder());
-			basicScroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
-			basicScroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
-			JPanel host = new JPanel(new BorderLayout());
-			host.add(basicScroll, BorderLayout.CENTER);
-			return host;
-		}
-		return wrapper;
 	}
 
 	private JPanel createAdvancedBodyCard(UIConsts.ChartTheme theme) {
@@ -225,12 +183,12 @@ public class EphemerisView extends AstrosoftView {
 		tableScroll.getHorizontalScrollBar().setUI(new ModernScrollBarUI());
 		tableCard.add(tableScroll, BorderLayout.CENTER);
 
-		// Right: Live D1 Chart card (Daily mode only)
+		// Right: Live D1 Chart card + Day Scrubber & Nudge Bar (Daily mode only)
 		chartCard = createRoundedCard(theme);
-		chartCard.setLayout(new BorderLayout(0, 6));
-		chartCard.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-		chartCard.setPreferredSize(UIUtil.scaleDim(356, 396));
-		chartCard.setMinimumSize(UIUtil.scaleDim(336, 356));
+		chartCard.setLayout(new BorderLayout(0, 8));
+		chartCard.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+		chartCard.setPreferredSize(UIUtil.scaleDim(372, 480));
+		chartCard.setMinimumSize(UIUtil.scaleDim(356, 440));
 
 		JPanel chartHeader = new JPanel(new BorderLayout());
 		chartHeader.setOpaque(false);
@@ -248,7 +206,26 @@ public class EphemerisView extends AstrosoftView {
 
 		chartContainer = new JPanel(new GridBagLayout());
 		chartContainer.setOpaque(false);
-		chartCard.add(chartContainer, BorderLayout.CENTER);
+		chartContainer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+
+		JPanel controlsDeck = createTimeControlsDeck(theme);
+		controlsDeck.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+		int deckW = UIUtil.scalePx(D1_CHART_SIZE.width);
+		int deckH = controlsDeck.getPreferredSize().height;
+		controlsDeck.setPreferredSize(new Dimension(deckW, deckH));
+		controlsDeck.setMaximumSize(new Dimension(deckW, deckH));
+
+		JPanel chartStack = new JPanel();
+		chartStack.setLayout(new javax.swing.BoxLayout(chartStack, javax.swing.BoxLayout.Y_AXIS));
+		chartStack.setOpaque(false);
+		chartStack.add(chartContainer);
+		chartStack.add(javax.swing.Box.createVerticalStrut(UIUtil.scalePx(20)));
+		chartStack.add(controlsDeck);
+
+		JPanel centerHost = new JPanel(new GridBagLayout());
+		centerHost.setOpaque(false);
+		centerHost.add(chartStack);
+		chartCard.add(centerHost, BorderLayout.CENTER);
 
 		advSplitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableCard, chartCard);
 		advSplitPane.setResizeWeight(1.0);
@@ -342,108 +319,15 @@ public class EphemerisView extends AstrosoftView {
 		activeDateTime.set(Calendar.MINUTE, min);
 		activeDateTime.set(Calendar.SECOND, 0);
 		activeDateTime.set(Calendar.MILLISECOND, 0);
+		if (ephDate != null) {
+			activeDateTime.set(Calendar.YEAR, ephDate.get(Calendar.YEAR));
+			activeDateTime.set(Calendar.MONTH, ephDate.get(Calendar.MONTH));
+			int maxDay = activeDateTime.getActualMaximum(Calendar.DAY_OF_MONTH);
+			if (activeDateTime.get(Calendar.DAY_OF_MONTH) > maxDay) {
+				activeDateTime.set(Calendar.DAY_OF_MONTH, maxDay);
+			}
+		}
 		selectedMonthRow = activeDateTime.get(Calendar.MONTH);
-	}
-
-	private void syncActiveDateFromBasic() {
-		if (activeDateTime == null || ephDate == null) {
-			return;
-		}
-		activeDateTime.set(Calendar.YEAR, ephDate.get(Calendar.YEAR));
-		activeDateTime.set(Calendar.MONTH, ephDate.get(Calendar.MONTH));
-		int maxDay = activeDateTime.getActualMaximum(Calendar.DAY_OF_MONTH);
-		if (activeDateTime.get(Calendar.DAY_OF_MONTH) > maxDay) {
-			activeDateTime.set(Calendar.DAY_OF_MONTH, maxDay);
-		}
-	}
-
-	private JPanel createUiModeStrip() {
-		UIConsts.ChartTheme theme = UIConsts.getChartTheme();
-		JPanel strip = new JPanel(new BorderLayout());
-		strip.setBackground(theme.getBackground());
-		strip.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()),
-				BorderFactory.createEmptyBorder(3, 10, 3, 10)));
-
-		JLabel label = new JLabel("Ephemeris Mode");
-		label.setFont(UIUtil.getFont(Font.PLAIN, 11));
-		label.setForeground(theme.getLabelColor());
-		strip.add(label, BorderLayout.WEST);
-
-		JPanel toggleGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-		toggleGroup.setOpaque(false);
-
-		Color accent = theme.getPrimaryAccentColor();
-		uiBasicBtn = new ModernButton("Basic", ModernButton.Style.PRIMARY, accent);
-		uiBasicBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		if (UIUtil.getUiScalePercent() <= 100) {
-			uiBasicBtn.setPreferredSize(new Dimension(74, 22));
-		} else {
-			uiBasicBtn.setPreferredSize(null);
-		}
-		uiBasicBtn.addActionListener(e -> setUiMode(UiMode.Basic));
-
-		uiAdvancedBtn = new ModernButton("Advanced", ModernButton.Style.SECONDARY, accent);
-		uiAdvancedBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		if (UIUtil.getUiScalePercent() <= 100) {
-			uiAdvancedBtn.setPreferredSize(new Dimension(88, 22));
-		} else {
-			uiAdvancedBtn.setPreferredSize(null);
-		}
-		uiAdvancedBtn.addActionListener(e -> setUiMode(UiMode.Advanced));
-
-		toggleGroup.add(uiBasicBtn);
-		toggleGroup.add(uiAdvancedBtn);
-		strip.add(toggleGroup, BorderLayout.EAST);
-		return strip;
-	}
-
-	private JPanel createBasicEphSelector(Color bgClr, Color fgClr) {
-		JPanel ephSelector = new JPanel(new BorderLayout());
-
-		JPanel chooser = monthChooser.getChooser();
-		monthChooser.setBackground(bgClr);
-		monthChooser.setForeground(fgClr);
-
-		ephSelector.setBackground(bgClr);
-		ephSelector.add(chooser, BorderLayout.WEST);
-		ephSelector.add(createEphTitle(bgClr, fgClr), BorderLayout.CENTER);
-		ephSelector.add(createBasicModeSelector(bgClr, fgClr), BorderLayout.EAST);
-		ephSelector.setBorder(BorderFactory.createEtchedBorder());
-		return ephSelector;
-	}
-
-	private JPanel createBasicModeSelector(Color bgClr, Color fgClr) {
-		JPanel panel = new JPanel();
-		ActionListener modeListener = new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				switchEphMode(Mode.valueOf(e.getActionCommand()));
-			}
-		};
-		ButtonGroup bg = new ButtonGroup();
-
-		for (Mode m : Mode.values()) {
-			JRadioButton button = new JRadioButton(Internalization.getString(m.name()));
-			button.setFont(UIUtil.getFont(Font.PLAIN, 12));
-			bg.add(button);
-			button.setActionCommand(m.name());
-			button.addActionListener(modeListener);
-			panel.add(button);
-			button.setBackground(bgClr);
-			button.setForeground(fgClr);
-
-			if (m == ephMode) {
-				button.setSelected(true);
-			}
-			if (m == Mode.Daily) {
-				basicDailyRadio = button;
-			} else {
-				basicMonthlyRadio = button;
-			}
-		}
-
-		panel.setBackground(bgClr);
-		return panel;
 	}
 
 	private JPanel createAdvancedToolbarCard(UIConsts.ChartTheme theme) {
@@ -479,33 +363,6 @@ public class EphemerisView extends AstrosoftView {
 		leftPanel.add(advDateBtn);
 		leftPanel.add(advLocTimeBtn);
 
-		// Center: Inline Hour & Minute Steppers
-		JPanel steppersPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
-		steppersPanel.setOpaque(false);
-
-		JLabel hrLabel = new JLabel("Hr:");
-		hrLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
-		hrLabel.setForeground(fgClr);
-		hrBackBtn = createStepButton("<<", accent, e -> stepActiveMinutes(-getSelectedStep(hrStepCombo) * 60));
-		hrStepCombo = createStepCombo(HOUR_STEPS, 1);
-		hrFwdBtn = createStepButton(">>", accent, e -> stepActiveMinutes(getSelectedStep(hrStepCombo) * 60));
-
-		JLabel minLabel = new JLabel("Min:");
-		minLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
-		minLabel.setForeground(fgClr);
-		minBackBtn = createStepButton("<<", accent, e -> stepActiveMinutes(-getSelectedStep(minStepCombo)));
-		minStepCombo = createStepCombo(MINUTE_STEPS, 15);
-		minFwdBtn = createStepButton(">>", accent, e -> stepActiveMinutes(getSelectedStep(minStepCombo)));
-
-		steppersPanel.add(hrLabel);
-		steppersPanel.add(hrBackBtn);
-		steppersPanel.add(hrStepCombo);
-		steppersPanel.add(hrFwdBtn);
-		steppersPanel.add(minLabel);
-		steppersPanel.add(minBackBtn);
-		steppersPanel.add(minStepCombo);
-		steppersPanel.add(minFwdBtn);
-
 		// Right: Daily / Monthly toggle
 		JPanel modePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
 		modePanel.setOpaque(false);
@@ -532,11 +389,169 @@ public class EphemerisView extends AstrosoftView {
 		modePanel.add(advMonthlyBtn);
 
 		bar.add(leftPanel, BorderLayout.WEST);
-		bar.add(steppersPanel, BorderLayout.CENTER);
 		bar.add(modePanel, BorderLayout.EAST);
 
-		syncAdvancedControls();
 		return bar;
+	}
+
+	/** Option 2: Day Scrubber + Nudge Bar placed 20px directly below the D1 Rasi Chart. */
+	private JPanel createTimeControlsDeck(final UIConsts.ChartTheme theme) {
+		final Color accent = theme.getPrimaryAccentColor();
+		final Color borderClr = theme.getBorderColor();
+		final Color deckBg = blendColor(theme.getBackground(), borderClr, 0.14f);
+		final Color trackUnfilled = blendColor(theme.getBackground(), borderClr, 0.35f);
+
+		JPanel deck = new JPanel(new BorderLayout(0, UIUtil.scalePx(6))) {
+			@Override
+			protected void paintComponent(Graphics g) {
+				Graphics2D g2 = (Graphics2D) g.create();
+				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g2.setColor(deckBg);
+				g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+				g2.setColor(borderClr);
+				g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+				g2.dispose();
+			}
+		};
+		deck.setOpaque(false);
+		deck.setBorder(BorderFactory.createEmptyBorder(
+				UIUtil.scalePx(8), UIUtil.scalePx(10), UIUtil.scalePx(8), UIUtil.scalePx(10)));
+
+		// Row 1: Current time reference + Now reset
+		JPanel topRow = new JPanel(new BorderLayout(UIUtil.scalePx(6), 0));
+		topRow.setOpaque(false);
+		timeRefLabel = new JLabel("");
+		timeRefLabel.setFont(UIUtil.getFont(Font.BOLD, 12));
+		timeRefLabel.setForeground(theme.getPlanetForeground());
+
+		nowBtn = new ModernButton("Now", ModernButton.Style.SECONDARY, accent);
+		nowBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
+		nowBtn.setToolTipText("Reset to current date & time");
+		if (UIUtil.getUiScalePercent() <= 100) {
+			nowBtn.setPreferredSize(new Dimension(52, 24));
+		} else {
+			nowBtn.setPreferredSize(null);
+		}
+		nowBtn.addActionListener(e -> resetToNow());
+
+		topRow.add(timeRefLabel, BorderLayout.WEST);
+		topRow.add(nowBtn, BorderLayout.EAST);
+
+		// Row 2: 24-hour Day Scrubber + 12a/6a/12p/6p/11:59p ticks
+		JPanel scrubberPanel = new JPanel(new BorderLayout(0, 0));
+		scrubberPanel.setOpaque(false);
+		dayScrubber = new javax.swing.JSlider(0, 1439, 0);
+		dayScrubber.setOpaque(false);
+		dayScrubber.setFocusable(false);
+		dayScrubber.setPreferredSize(UIUtil.scaleDim(280, 22));
+		dayScrubber.setUI(new javax.swing.plaf.basic.BasicSliderUI(dayScrubber) {
+			@Override
+			protected Dimension getThumbSize() {
+				int d = UIUtil.scalePx(16);
+				return new Dimension(d, d);
+			}
+
+			@Override
+			public void paintTrack(Graphics g) {
+				Graphics2D g2 = (Graphics2D) g.create();
+				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				int th = Math.max(5, UIUtil.scalePx(6));
+				int ty = trackRect.y + (trackRect.height - th) / 2;
+				int tx = trackRect.x;
+				int tw = trackRect.width;
+				int thumbCx = thumbRect.x + thumbRect.width / 2;
+
+				g2.setColor(trackUnfilled);
+				g2.fillRoundRect(tx, ty, tw, th, th, th);
+
+				int fillW = Math.max(0, Math.min(tw, thumbCx - tx));
+				if (fillW > 0) {
+					g2.setColor(accent);
+					g2.fillRoundRect(tx, ty, fillW, th, th, th);
+				}
+
+				g2.setColor(borderClr);
+				g2.drawRoundRect(tx, ty, tw - 1, th, th, th);
+				g2.dispose();
+			}
+
+			@Override
+			public void paintThumb(Graphics g) {
+				Graphics2D g2 = (Graphics2D) g.create();
+				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				int d = Math.min(thumbRect.width, thumbRect.height) - 2;
+				int x = thumbRect.x + (thumbRect.width - d) / 2;
+				int y = thumbRect.y + (thumbRect.height - d) / 2;
+				g2.setColor(Color.WHITE);
+				g2.fillOval(x, y, d, d);
+				g2.setColor(accent);
+				g2.setStroke(new java.awt.BasicStroke(2.5f));
+				g2.drawOval(x, y, d, d);
+				g2.dispose();
+			}
+		});
+		dayScrubber.addChangeListener(e -> {
+			if (isSyncingControls || !ephMode.isDaily()) {
+				return;
+			}
+			int mins = dayScrubber.getValue();
+			activeDateTime.set(Calendar.HOUR_OF_DAY, mins / 60);
+			activeDateTime.set(Calendar.MINUTE, mins % 60);
+			activeDateTime.set(Calendar.SECOND, 0);
+			ephDate = (Calendar) activeDateTime.clone();
+			syncAdvancedControls();
+			if (!dayScrubber.getValueIsAdjusting()) {
+				updateEphTable();
+			} else {
+				updateD1Chart(Math.max(0, activeDateTime.get(Calendar.DAY_OF_MONTH) - 1));
+			}
+		});
+
+		JPanel tickRow = new JPanel(new java.awt.GridLayout(1, 5));
+		tickRow.setOpaque(false);
+		String[] ticks = { "12a", "6a", "12p", "6p", "11:59p" };
+		for (int i = 0; i < ticks.length; i++) {
+			JLabel lbl = new JLabel(ticks[i]);
+			lbl.setFont(UIUtil.getFont(Font.PLAIN, 10));
+			lbl.setForeground(theme.getLabelColor());
+			lbl.setHorizontalAlignment(i == 0 ? JLabel.LEFT : (i == ticks.length - 1 ? JLabel.RIGHT : JLabel.CENTER));
+			tickRow.add(lbl);
+		}
+		scrubberPanel.add(dayScrubber, BorderLayout.CENTER);
+		scrubberPanel.add(tickRow, BorderLayout.SOUTH);
+
+		// Row 3: Compact Hour & Minute nudge groups
+		JPanel nudgeRow = new JPanel(UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(4), UIUtil.scalePx(2)));
+		nudgeRow.setOpaque(false);
+
+		hrBackBtn = createStepButton("\u2039", accent, e -> stepActiveMinutes(-getSelectedStep(hrStepCombo) * 60));
+		hrStepCombo = createStepCombo(HOUR_STEPS, 1, "hr");
+		hrFwdBtn = createStepButton("\u203A", accent, e -> stepActiveMinutes(getSelectedStep(hrStepCombo) * 60));
+
+		minBackBtn = createStepButton("\u2039", accent, e -> stepActiveMinutes(-getSelectedStep(minStepCombo)));
+		minStepCombo = createStepCombo(MINUTE_STEPS, 15, "min");
+		minFwdBtn = createStepButton("\u203A", accent, e -> stepActiveMinutes(getSelectedStep(minStepCombo)));
+
+		nudgeRow.add(hrBackBtn);
+		nudgeRow.add(hrStepCombo);
+		nudgeRow.add(hrFwdBtn);
+		nudgeRow.add(javax.swing.Box.createHorizontalStrut(UIUtil.scalePx(6)));
+		nudgeRow.add(minBackBtn);
+		nudgeRow.add(minStepCombo);
+		nudgeRow.add(minFwdBtn);
+
+		deck.add(topRow, BorderLayout.NORTH);
+		deck.add(scrubberPanel, BorderLayout.CENTER);
+		deck.add(nudgeRow, BorderLayout.SOUTH);
+		return deck;
+	}
+
+	private static Color blendColor(Color base, Color tint, float ratio) {
+		float r = Math.max(0f, Math.min(1f, ratio));
+		int red = Math.round(base.getRed() * (1f - r) + tint.getRed() * r);
+		int green = Math.round(base.getGreen() * (1f - r) + tint.getGreen() * r);
+		int blue = Math.round(base.getBlue() * (1f - r) + tint.getBlue() * r);
+		return new Color(red, green, blue);
 	}
 
 	private JPanel wrapAdvancedForScale(JPanel advRoot) {
@@ -556,21 +571,29 @@ public class EphemerisView extends AstrosoftView {
 
 	private ModernButton createStepButton(String text, Color accent, ActionListener listener) {
 		ModernButton btn = new ModernButton(text, ModernButton.Style.SECONDARY, accent);
-		btn.setFont(UIUtil.getFont(Font.BOLD, 11));
-		if (UIUtil.getUiScalePercent() <= 100) {
-			btn.setPreferredSize(new Dimension(34, 28));
-		} else {
-			btn.setPreferredSize(null);
-		}
+		btn.setFont(UIUtil.getFont(Font.BOLD, 12));
+		btn.setMargin(new java.awt.Insets(2, 4, 2, 4));
+		btn.setPreferredSize(UIUtil.scaleDim(28, 26));
 		btn.addActionListener(listener);
 		return btn;
 	}
 
-	private JComboBox<Integer> createStepCombo(Integer[] values, int defaultVal) {
+	private JComboBox<Integer> createStepCombo(Integer[] values, int defaultVal, final String unit) {
 		JComboBox<Integer> combo = new JComboBox<>(values);
 		combo.setSelectedItem(defaultVal);
 		combo.setFont(UIUtil.getFont(Font.PLAIN, 11));
-		combo.setPreferredSize(UIUtil.scaleDim(54, 28));
+		combo.setPreferredSize(UIUtil.scaleDim(66, 26));
+		combo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+			@Override
+			public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+					boolean isSelected, boolean cellHasFocus) {
+				super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+				if (value != null && unit != null) {
+					setText(value + " " + unit);
+				}
+				return this;
+			}
+		});
 		return combo;
 	}
 
@@ -579,66 +602,20 @@ public class EphemerisView extends AstrosoftView {
 		return (val instanceof Integer) ? (Integer) val : 1;
 	}
 
-	private JPanel createEphTitle(Color bgClr, Color fgClr) {
-		JPanel panel = new JPanel();
-		AstrosoftPref preferences = AstroSoft.getPreferences();
-		boolean isTamil = preferences.getLanguage() == Language.TAMIL;
-		StringBuilder text = new StringBuilder(DisplayStrings.EPHEMERIS_STR.toString());
-		if (isTamil) {
-			text.append(" - ").append(preferences.getPlace().city()).append(" நேரம் ").append(AstroUtil.timeFormat(preferences.getEphCalcTime()));
-		} else {
-			text.append(" For ").append(preferences.getPlace().city()).append(" at ").append(AstroUtil.timeFormat(preferences.getEphCalcTime()));
-		}
-
-		JLabel title = new TitleLabel(text.toString());
-		panel.add(title);
-
-		title.setFont(UIUtil.getFont(Font.BOLD, 12));
-		title.setForeground(fgClr);
-		panel.setBackground(bgClr);
-		return panel;
-	}
-
 	public void setUiMode(UiMode mode) {
-		if (mode == null || this.uiMode == mode) {
-			return;
-		}
-		this.uiMode = mode;
-		log.fine("Switching Ephemeris UI mode to " + mode);
-
-		if (mode == UiMode.Basic) {
-			ephDate = (Calendar) activeDateTime.clone();
-			monthChooser.setSelectedDate(ephDate.getTime());
-			((CalendarSpinner) monthChooser).setDateFormat(
-					ephMode.isMonthly() ? CalendarSpinner.FMT_YEAR : CalendarSpinner.FMT_MONTH_YEAR);
-			if (basicDailyRadio != null && basicMonthlyRadio != null) {
-				basicDailyRadio.setSelected(ephMode.isDaily());
-				basicMonthlyRadio.setSelected(ephMode.isMonthly());
-			}
-		} else {
-			ensureAdvancedCardCreated();
-			syncActiveDateFromBasic();
-			syncAdvancedControls();
-		}
-
-		updateUiModeButtons();
-		bodyCardLayout.show(bodyCardPanel, uiMode.name());
-		updateTableViewportSize();
+		// Basic mode is disabled; keep Advanced mode active.
+		this.uiMode = UiMode.Advanced;
+		ensureAdvancedCardCreated();
+		syncAdvancedControls();
+		bodyCardLayout.show(bodyCardPanel, UiMode.Advanced.name());
 		updateEphTable();
-	}
-
-	private void updateUiModeButtons() {
-		boolean isAdv = (uiMode == UiMode.Advanced);
-		uiBasicBtn.setButtonStyle(isAdv ? ModernButton.Style.SECONDARY : ModernButton.Style.PRIMARY);
-		uiAdvancedBtn.setButtonStyle(isAdv ? ModernButton.Style.PRIMARY : ModernButton.Style.SECONDARY);
 	}
 
 	private void switchEphMode(Mode newMode) {
 		if (newMode == null || newMode == ephMode) {
 			return;
 		}
-		AstrosoftTable activeTable = (uiMode == UiMode.Advanced) ? advTable : ephTable;
-		int selectedRow = activeTable.getSelectedRow();
+		int selectedRow = advTable != null ? advTable.getSelectedRow() : -1;
 		if (selectedRow == -1 && ephMode.isMonthly()) {
 			selectedRow = selectedMonthRow;
 		}
@@ -646,7 +623,6 @@ public class EphemerisView extends AstrosoftView {
 
 		if (ephMode.isMonthly()) {
 			selectedMonthRow = activeDateTime.get(Calendar.MONTH);
-			((CalendarSpinner) monthChooser).setDateFormat(CalendarSpinner.FMT_YEAR);
 		} else {
 			if (selectedRow >= 0 && selectedRow < 12) {
 				ephDate.set(Calendar.MONTH, selectedRow);
@@ -654,21 +630,10 @@ public class EphemerisView extends AstrosoftView {
 				activeDateTime.set(Calendar.DAY_OF_MONTH, 1);
 				selectedMonthRow = selectedRow;
 			}
-			monthChooser.setSelectedDate(ephDate.getTime());
-			((CalendarSpinner) monthChooser).setDateFormat(CalendarSpinner.FMT_MONTH_YEAR);
 		}
 
-		updateTableViewportSize();
 		syncAdvancedControls();
 		updateEphTable();
-	}
-
-	private void updateTableViewportSize() {
-		if (ephMode.isMonthly()) {
-			tablePanel.setScrollPaneSize(monthyTableSize);
-		} else {
-			tablePanel.setScrollPaneSize(basicDailyTableSize);
-		}
 	}
 
 	private void syncAdvancedControls() {
@@ -685,12 +650,31 @@ public class EphemerisView extends AstrosoftView {
 		advLocTimeBtn.setToolTipText(sessionPlace.toString() + " (" + timeStr + ")");
 
 		boolean isDaily = ephMode.isDaily();
-		hrBackBtn.setEnabled(isDaily);
-		hrStepCombo.setEnabled(isDaily);
-		hrFwdBtn.setEnabled(isDaily);
-		minBackBtn.setEnabled(isDaily);
-		minStepCombo.setEnabled(isDaily);
-		minFwdBtn.setEnabled(isDaily);
+		if (hrBackBtn != null) {
+			hrBackBtn.setEnabled(isDaily);
+			hrStepCombo.setEnabled(isDaily);
+			hrFwdBtn.setEnabled(isDaily);
+			minBackBtn.setEnabled(isDaily);
+			minStepCombo.setEnabled(isDaily);
+			minFwdBtn.setEnabled(isDaily);
+		}
+		if (nowBtn != null) {
+			nowBtn.setEnabled(isDaily);
+		}
+		if (dayScrubber != null) {
+			dayScrubber.setEnabled(isDaily);
+			isSyncingControls = true;
+			try {
+				int mins = activeDateTime.get(Calendar.HOUR_OF_DAY) * 60 + activeDateTime.get(Calendar.MINUTE);
+				dayScrubber.setValue(Math.max(0, Math.min(1439, mins)));
+			} finally {
+				isSyncingControls = false;
+			}
+		}
+		if (timeRefLabel != null) {
+			String dateStr = new SimpleDateFormat("MMM d, yyyy").format(activeDateTime.getTime());
+			timeRefLabel.setText(dateStr + " \u2022 " + timeStr);
+		}
 
 		advDailyBtn.setButtonStyle(isDaily ? ModernButton.Style.PRIMARY : ModernButton.Style.SECONDARY);
 		advMonthlyBtn.setButtonStyle(isDaily ? ModernButton.Style.SECONDARY : ModernButton.Style.PRIMARY);
@@ -784,11 +768,7 @@ public class EphemerisView extends AstrosoftView {
 	}
 
 	private void updateEphTable() {
-		if (uiMode == UiMode.Advanced) {
-			currentEphemeris = new Ephemeris(activeDateTime, ephMode, toCalcHours(activeDateTime), sessionPlace, true);
-		} else {
-			currentEphemeris = new Ephemeris(ephDate, ephMode);
-		}
+		currentEphemeris = new Ephemeris(activeDateTime, ephMode, toCalcHours(activeDateTime), sessionPlace, true);
 
 		Table table = currentEphemeris.getEphemerisTable();
 
@@ -797,15 +777,12 @@ public class EphemerisView extends AstrosoftView {
 			tableModel.updateColumns(table.getColumnMetaData());
 			tableModel.updateData(table.getTableData());
 
-			ephTable.localizeColumns();
-			setEphemerisColumnWidths(ephTable, false);
-
 			if (advTable != null) {
 				advTable.localizeColumns();
 				setEphemerisColumnWidths(advTable, true);
 			}
 
-			if (uiMode == UiMode.Advanced && advTable != null) {
+			if (advTable != null) {
 				int targetRow = ephMode.isDaily()
 						? (activeDateTime.get(Calendar.DAY_OF_MONTH) - 1)
 						: selectedMonthRow;
@@ -842,8 +819,8 @@ public class EphemerisView extends AstrosoftView {
 			displayCal.set(Calendar.MONTH, rowIndex);
 			displayCal.set(Calendar.DAY_OF_MONTH, 1);
 		}
-		String dateStr = new SimpleDateFormat("MMM d, yyyy").format(displayCal.getTime());
-		chartSubtitleLabel.setText(dateStr + " \u2022 " + AstroUtil.timeFormat(toCalcHours(displayCal)));
+		String tzId = sessionPlace.astrosoftTimeZone().getTimeZone().getDisplayName(false, java.util.TimeZone.SHORT, java.util.Locale.ENGLISH);
+		chartSubtitleLabel.setText(sessionPlace.city() + " (" + tzId + ")");
 
 		UIConsts.ChartTheme theme = UIConsts.getChartTheme();
 		Chart d1Chart = new Chart(chartData, UIUtil.scaleDim(D1_CHART_SIZE));
@@ -873,22 +850,28 @@ public class EphemerisView extends AstrosoftView {
 			this.ephMode = ephMode;
 		}
 		this.selectedMonthRow = Math.max(0, Math.min(monthRow, 11));
-		this.uiMode = (mode != null) ? mode : UiMode.Basic;
-		if (this.uiMode == UiMode.Advanced) {
-			ensureAdvancedCardCreated();
-		}
+		this.uiMode = UiMode.Advanced;
+		ensureAdvancedCardCreated();
 
-		monthChooser.setSelectedDate(this.ephDate.getTime());
-		((CalendarSpinner) monthChooser).setDateFormat(
-				this.ephMode.isMonthly() ? CalendarSpinner.FMT_YEAR : CalendarSpinner.FMT_MONTH_YEAR);
-		if (basicDailyRadio != null && basicMonthlyRadio != null) {
-			basicDailyRadio.setSelected(this.ephMode.isDaily());
-			basicMonthlyRadio.setSelected(this.ephMode.isMonthly());
-		}
+		bodyCardLayout.show(bodyCardPanel, UiMode.Advanced.name());
+		syncAdvancedControls();
+		updateEphTable();
+	}
 
-		updateUiModeButtons();
-		bodyCardLayout.show(bodyCardPanel, this.uiMode.name());
-		updateTableViewportSize();
+	/** Resets the active Ephemeris date/time to the current wall-clock instant in the active timezone. */
+	public void resetToNow() {
+		if (!ephMode.isDaily()) {
+			return;
+		}
+		Calendar now = Calendar.getInstance(sessionPlace.astrosoftTimeZone().getTimeZone());
+		activeDateTime.set(Calendar.YEAR, now.get(Calendar.YEAR));
+		activeDateTime.set(Calendar.MONTH, now.get(Calendar.MONTH));
+		activeDateTime.set(Calendar.DAY_OF_MONTH, now.get(Calendar.DAY_OF_MONTH));
+		activeDateTime.set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY));
+		activeDateTime.set(Calendar.MINUTE, now.get(Calendar.MINUTE));
+		activeDateTime.set(Calendar.SECOND, 0);
+		ephDate = (Calendar) activeDateTime.clone();
+		selectedMonthRow = activeDateTime.get(Calendar.MONTH);
 		syncAdvancedControls();
 		updateEphTable();
 	}
@@ -914,7 +897,7 @@ public class EphemerisView extends AstrosoftView {
 	}
 
 	public AstrosoftTable getEphTable() {
-		return (uiMode == UiMode.Advanced) ? advTable : ephTable;
+		return advTable;
 	}
 
 	public AstrosoftTable getAdvTable() {
@@ -935,5 +918,17 @@ public class EphemerisView extends AstrosoftView {
 
 	public ModernButton getMinFwdBtn() {
 		return minFwdBtn;
+	}
+
+	public javax.swing.JSlider getDayScrubber() {
+		return dayScrubber;
+	}
+
+	public ModernButton getNowBtn() {
+		return nowBtn;
+	}
+
+	public JLabel getTimeRefLabel() {
+		return timeRefLabel;
 	}
 }

@@ -104,22 +104,22 @@ public class EphemerisAdvancedTest {
     }
 
     @Test
-    public void testEphemerisViewDefaultsToBasicAndSwitchesToAdvanced() {
+    public void testEphemerisViewDefaultsToAdvancedWithDayScrubber() {
         Ephemeris eph = new Ephemeris(new GregorianCalendar(2026, Calendar.NOVEMBER, 1), Mode.Daily);
         EphemerisView view = new EphemerisView(eph, new Point(10, 2));
 
-        assertEquals("EphemerisView must default to Basic", UiMode.Basic, view.getUiMode());
-        assertEquals(10, view.getEphTable().getColumnCount());
-
-        view.setUiMode(UiMode.Advanced);
-        assertEquals(UiMode.Advanced, view.getUiMode());
+        assertEquals("EphemerisView must default to Advanced", UiMode.Advanced, view.getUiMode());
         assertEquals(11, view.getEphTable().getColumnCount());
         assertTrue(view.getHrFwdBtn().isEnabled());
         assertTrue(view.getMinFwdBtn().isEnabled());
+        assertNotNull("Day scrubber must be present under D1 chart", view.getDayScrubber());
+        assertNotNull("Now reset button must be present under D1 chart", view.getNowBtn());
+        assertNotNull("Time reference label must be present under D1 chart", view.getTimeRefLabel());
+        assertFalse(view.getTimeRefLabel().getText().isEmpty());
 
-        view.setUiMode(UiMode.Basic);
-        assertEquals(UiMode.Basic, view.getUiMode());
-        assertEquals(10, view.getEphTable().getColumnCount());
+        view.getDayScrubber().setValue(9 * 60 + 30);
+        assertEquals(9, view.getActiveDateTime().get(Calendar.HOUR_OF_DAY));
+        assertEquals(30, view.getActiveDateTime().get(Calendar.MINUTE));
     }
 
     @Test

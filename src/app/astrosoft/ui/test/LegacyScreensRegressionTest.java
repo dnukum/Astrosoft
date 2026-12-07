@@ -287,22 +287,22 @@ public class LegacyScreensRegressionTest {
         renderOffscreen(view, 780, 480);
 
         // Exercise mode switching: Daily -> Monthly -> Daily
-        List<JRadioButton> radioButtons = findComponents(view, JRadioButton.class);
-        assertTrue("Must contain mode radio buttons", radioButtons.size() >= 2);
-        for (JRadioButton rb : radioButtons) {
-            if ("Monthly".equalsIgnoreCase(rb.getActionCommand())) {
-                rb.doClick();
-                break;
+        List<javax.swing.JButton> buttons = findComponents(view, javax.swing.JButton.class);
+        javax.swing.JButton monthlyBtn = null;
+        javax.swing.JButton dailyBtn = null;
+        for (javax.swing.JButton btn : buttons) {
+            if ("Monthly".equalsIgnoreCase(btn.getText())) {
+                monthlyBtn = btn;
+            } else if ("Daily".equalsIgnoreCase(btn.getText())) {
+                dailyBtn = btn;
             }
         }
+        assertNotNull("Must contain Monthly mode button", monthlyBtn);
+        assertNotNull("Must contain Daily mode button", dailyBtn);
+        monthlyBtn.doClick();
         renderOffscreen(view, 780, 480);
 
-        for (JRadioButton rb : radioButtons) {
-            if ("Daily".equalsIgnoreCase(rb.getActionCommand())) {
-                rb.doClick();
-                break;
-            }
-        }
+        dailyBtn.doClick();
         renderOffscreen(view, 780, 480);
     }
 

@@ -207,6 +207,10 @@ public class BalamCalendarPanel extends JPanel {
     private static final Color FAIL_FG = new Color(0xBE, 0x12, 0x3C);
     private static final Color FAIL_BG = new Color(0xFF, 0xF1, 0xF2);
     private static final Color FAIL_BORDER = new Color(0xFE, 0xCD, 0xD3);
+    private static final Color RAHU_KALA_COLOR = new Color(0x88, 0x13, 0x37);
+    private static final Color YAMA_KANDA_COLOR = new Color(0x64, 0x74, 0x8B);
+    private static final Color ABHIJIT_COLOR = new Color(0xEA, 0xB3, 0x08);
+    private static final Color BRAHMA_COLOR = new Color(0x4F, 0x46, 0xE5);
 
     private static Color blend(Color a, Color b, float bRatio) {
         float aRatio = 1f - bRatio;
@@ -422,6 +426,10 @@ public class BalamCalendarPanel extends JPanel {
         legendPanel.add(createLegendItem("Suitable", PASS_GREEN, false));
         legendPanel.add(createLegendItem("Tithi / Yoga Issue", FAIL_AMBER, true));
         legendPanel.add(createLegendItem("Excluded (Vara / Star)", FAIL_ROSE, false));
+        legendPanel.add(createLegendItem("Rahu Kala", RAHU_KALA_COLOR, false));
+        legendPanel.add(createLegendItem("Yama Kanda", YAMA_KANDA_COLOR, false));
+        legendPanel.add(createLegendItem("Abhijit", ABHIJIT_COLOR, false));
+        legendPanel.add(createLegendItem("Brahma Muhurta", BRAHMA_COLOR, false));
         ribbonHeader.add(legendPanel);
 
         ribbonContainer.add(ribbonHeader, BorderLayout.NORTH);
@@ -845,7 +853,7 @@ public class BalamCalendarPanel extends JPanel {
         if (ribbonSpanLabel != null) ribbonSpanLabel.setText("");
         if (sliceSummaryLabel != null) sliceSummaryLabel.setVisible(false);
         if (sliceListModel != null) sliceListModel.clear();
-        if (timeRibbon != null) timeRibbon.setData(0L, 0L, Collections.emptyList());
+        if (timeRibbon != null) timeRibbon.setData(0L, 0L, Collections.emptyList(), Collections.emptyList());
         if (verdictBanner != null) verdictBanner.setVisible(false);
         if (inspectorGridPanel != null) {
             inspectorGridPanel.removeAll();
@@ -966,7 +974,7 @@ public class BalamCalendarPanel extends JPanel {
         ribbonSpanLabel.setText(spanFmt.format(details.getStart()) + arrow + spanFmt.format(details.getEnd()));
 
         List<SubhaHoraSlice> slices = details.getSubhaHoraSlices();
-        timeRibbon.setData(details.getStart().getTime(), details.getEnd().getTime(), slices);
+        timeRibbon.setData(details.getStart().getTime(), details.getEnd().getTime(), slices, collectExtraRibbonWindows(details));
 
         int passCount = 0;
         for (SubhaHoraSlice s : slices) {
@@ -1234,12 +1242,33 @@ public class BalamCalendarPanel extends JPanel {
         return sb.toString();
     }
 
-    /** Horizontal visual strip of Subha Hora Timings across [rowStart, rowEnd) with tick labels. */
+    private static List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> collectExtraRibbonWindows(BalamWindowDetails details) {
+        if (details == null) return Collections.emptyList();
+        List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> out = new ArrayList<>();
+        if (details.getRahuYamaWindows() != null) {
+            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window w : details.getRahuYamaWindows()) {
+                if ("Rahu Kala".equals(w.kind) || "Yama Kanda".equals(w.kind)) {
+                    out.add(w);
+                }
+            }
+        }
+        if (details.getTimingWindows() != null) {
+            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window w : details.getTimingWindows()) {
+                if ("Abhijit Muhurta".equals(w.kind) || "Brahma Muhurta".equals(w.kind)) {
+                    out.add(w);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Horizontal visual strip of Subha Hora Timings and daily Kala/Muhurta windows across [rowStart, rowEnd). */
     private class TimeRibbonBar extends JComponent {
         private static final int BAR_TOP = 2;
         private final int barH;
         private long rowStart, rowEnd;
         private List<SubhaHoraSlice> slices = Collections.emptyList();
+        private List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> extraWindows = Collections.emptyList();
 
         TimeRibbonBar() {
             this.barH = UIUtil.scalePx(18);
@@ -1260,10 +1289,12 @@ public class BalamCalendarPanel extends JPanel {
             });
         }
 
-        void setData(long start, long end, List<SubhaHoraSlice> slices) {
+        void setData(long start, long end, List<SubhaHoraSlice> slices,
+                List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> extraWindows) {
             this.rowStart = start;
             this.rowEnd = end;
             this.slices = slices != null ? slices : Collections.emptyList();
+            this.extraWindows = extraWindows != null ? extraWindows : Collections.emptyList();
             repaint();
         }
 
@@ -1279,15 +1310,41 @@ public class BalamCalendarPanel extends JPanel {
             return -1;
         }
 
+        private List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> extraWindowsAt(int x) {
+            if (rowEnd <= rowStart || getWidth() <= 0 || extraWindows.isEmpty()) return Collections.emptyList();
+            long span = rowEnd - rowStart;
+            List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> hits = new ArrayList<>();
+            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window ew : extraWindows) {
+                int x1 = (int) ((ew.start - rowStart) * getWidth() / span);
+                int x2 = Math.max(x1 + 4, (int) ((ew.end - rowStart) * getWidth() / span));
+                if (x >= x1 && x <= x2) hits.add(ew);
+            }
+            return hits;
+        }
+
         @Override
         public String getToolTipText(MouseEvent e) {
+            if (currentDetails == null) return null;
             int idx = sliceIndexAt(e.getX());
-            if (idx < 0 || currentDetails == null) return null;
-            SubhaHoraSlice s = slices.get(idx);
+            List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> hits = extraWindowsAt(e.getX());
+            if (idx < 0 && hits.isEmpty()) return null;
+
             SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
             tf.setTimeZone(currentDetails.getTimeZone());
-            String range = tf.format(new Date(s.getStart())) + " - " + tf.format(new Date(s.getEnd()));
-            return s.isSuitable() ? range + " (Suitable)" : range + " (" + String.join(", ", s.getReasons()) + ")";
+            List<String> parts = new ArrayList<>();
+            if (idx >= 0) {
+                SubhaHoraSlice s = slices.get(idx);
+                String range = tf.format(new Date(s.getStart())) + " - " + tf.format(new Date(s.getEnd()));
+                parts.add(s.isSuitable()
+                        ? "Subha Hora: " + range + " (Suitable)"
+                        : "Subha Hora: " + range + " (" + String.join(", ", s.getReasons()) + ")");
+            }
+            for (app.astrosoft.core.MuhurtaWindowsCalculator.Window ew : hits) {
+                String range = tf.format(new Date(ew.start)) + " - " + tf.format(new Date(ew.end));
+                parts.add(ew.kind + ": " + range);
+            }
+            if (parts.size() == 1) return parts.get(0);
+            return "<html>" + String.join("<br>", parts) + "</html>";
         }
 
         @Override
@@ -1306,6 +1363,17 @@ public class BalamCalendarPanel extends JPanel {
                 int selIdx = sliceList != null ? sliceList.getSelectedIndex() : -1;
                 Shape oldClip = g2.getClip();
                 g2.clipRect(1, BAR_TOP + 1, Math.max(0, w - 2), barH - 2);
+
+                // 1. Inauspicious Kala windows (Rahu Kala, Yama Kanda) in background gaps
+                for (app.astrosoft.core.MuhurtaWindowsCalculator.Window ew : extraWindows) {
+                    if (!"Rahu Kala".equals(ew.kind) && !"Yama Kanda".equals(ew.kind)) continue;
+                    int x1 = Math.max(1, (int) ((ew.start - rowStart) * (w - 2) / span));
+                    int x2 = Math.min(w - 1, Math.max(x1 + 4, (int) ((ew.end - rowStart) * (w - 2) / span)));
+                    g2.setColor(extraWindowColor(ew.kind));
+                    g2.fillRect(x1, BAR_TOP + 1, x2 - x1, barH - 2);
+                }
+
+                // 2. Subha Hora slices
                 for (int i = 0; i < slices.size(); i++) {
                     SubhaHoraSlice s = slices.get(i);
                     int x1 = Math.max(1, (int) ((s.getStart() - rowStart) * (w - 2) / span));
@@ -1320,6 +1388,24 @@ public class BalamCalendarPanel extends JPanel {
                         }
                     }
                 }
+
+                // 3. Auspicious solar Muhurtas (Abhijit, Brahma); if overlapping a Subha Hora, draw as top band
+                for (app.astrosoft.core.MuhurtaWindowsCalculator.Window ew : extraWindows) {
+                    if (!"Abhijit Muhurta".equals(ew.kind) && !"Brahma Muhurta".equals(ew.kind)) continue;
+                    int x1 = Math.max(1, (int) ((ew.start - rowStart) * (w - 2) / span));
+                    int x2 = Math.min(w - 1, Math.max(x1 + 4, (int) ((ew.end - rowStart) * (w - 2) / span)));
+                    boolean overlapsSlice = false;
+                    for (SubhaHoraSlice s : slices) {
+                        if (ew.start < s.getEnd() && ew.end > s.getStart()) {
+                            overlapsSlice = true;
+                            break;
+                        }
+                    }
+                    int drawH = overlapsSlice ? Math.max(4, (barH - 2) * 2 / 5) : (barH - 2);
+                    g2.setColor(extraWindowColor(ew.kind));
+                    g2.fillRect(x1, BAR_TOP + 1, x2 - x1, drawH);
+                }
+
                 g2.setClip(oldClip);
 
                 if (selIdx >= 0 && selIdx < slices.size()) {
@@ -1354,6 +1440,13 @@ public class BalamCalendarPanel extends JPanel {
         private Color sliceColor(SubhaHoraSlice s) {
             if (s.isSuitable()) return PASS_GREEN;
             return hasVaraOrStarReason(s) ? FAIL_ROSE : FAIL_AMBER;
+        }
+
+        private Color extraWindowColor(String kind) {
+            if ("Rahu Kala".equals(kind)) return RAHU_KALA_COLOR;
+            if ("Yama Kanda".equals(kind)) return YAMA_KANDA_COLOR;
+            if ("Abhijit Muhurta".equals(kind)) return ABHIJIT_COLOR;
+            return BRAHMA_COLOR;
         }
     }
 
