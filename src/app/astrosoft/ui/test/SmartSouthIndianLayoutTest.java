@@ -139,6 +139,92 @@ public class SmartSouthIndianLayoutTest {
         assertTrue("House tooltip should contain HTML", houseTip.startsWith("<html>"));
     }
 
+    @Test
+    public void testClampedCompactChartThreePlanetHouseFontDoesNotCollapse() {
+        EnumMap<Planet, Integer> pos = new EnumMap<>(Planet.class);
+        EnumMap<Planet, Boolean> dir = new EnumMap<>(Planet.class);
+        EnumMap<Planet, Nakshathra> stars = new EnumMap<>(Planet.class);
+        EnumMap<Planet, Double> lons = new EnumMap<>(Planet.class);
+
+        // Spread other planets across houses so maxPlanets == 3 (in Dhanus)
+        int houseIdx = 1;
+        for (Planet p : Planet.planetsAsc()) {
+            pos.put(p, houseIdx);
+            houseIdx = (houseIdx % 8) + 1;
+        }
+        pos.put(Planet.Ascendant, 9);
+        pos.put(Planet.Sun, 9);
+        pos.put(Planet.Mercury, 9);
+        lons.put(Planet.Ascendant, 245.0);
+        lons.put(Planet.Sun, 250.0);
+        lons.put(Planet.Mercury, 255.0);
+
+        PlanetChartData pcd = new PlanetChartData(Varga.Rasi, pos, dir, stars, lons);
+
+        // Option A: clamped legacy houseTable at Muhurta chart sizes (272x200 and 348x296)
+        Chart compact = new Chart(pcd, new Dimension(272, 200));
+        compact.setClampFontToChartBounds(true);
+        javax.swing.JTable compactTable = findHouseTable(compact);
+        assertNotNull("Expected AstrosoftTable in 272x200 chart", compactTable);
+        assertTrue("3-planet house font in 272x200 chart should stay >= 8pt, was " + compactTable.getFont().getSize(),
+                compactTable.getFont().getSize() >= 8);
+
+        Chart regular = new Chart(pcd, new Dimension(348, 296));
+        regular.setClampFontToChartBounds(true);
+        javax.swing.JTable regularTable = findHouseTable(regular);
+        assertNotNull("Expected AstrosoftTable in 348x296 chart", regularTable);
+        assertTrue("3-planet house font in 348x296 chart should stay >= 10pt, was " + regularTable.getFont().getSize(),
+                regularTable.getFont().getSize() >= 10);
+
+        // Option B: smartPlanetLayout at compact 272x200 (68x50 house)
+        compact.setSmartPlanetLayout(true);
+        SmartSouthIndianHousePanel smartPanel = findSmartPanelWithCount(compact, 3);
+        assertNotNull("Expected 3-planet SmartSouthIndianHousePanel when smartPlanetLayout enabled", smartPanel);
+        assertEquals(3, smartPanel.getPlacedLabels().size());
+        assertTrue("Smart 3-planet house font in 272x200 chart should stay >= 9pt, was " + smartPanel.getResolvedFontSize(),
+                smartPanel.getResolvedFontSize() >= 9);
+        for (PlacedLabel pl : smartPanel.getPlacedLabels()) {
+            assertTrue("Label must fit inside 68px house width: " + pl.getText(),
+                    pl.getBounds().getMaxX() <= 68.0);
+        }
+    }
+
+    private static javax.swing.JTable findHouseTable(java.awt.Container root) {
+        for (java.awt.Component c : root.getComponents()) {
+            if (c instanceof javax.swing.JTable) {
+                javax.swing.JTable t = (javax.swing.JTable) c;
+                if (t.getRowCount() > 0 && t.getColumnCount() > 0) {
+                    for (int r = 0; r < t.getRowCount(); r++) {
+                        for (int col = 0; col < t.getColumnCount(); col++) {
+                            if (t.getValueAt(r, col) != null) {
+                                return t;
+                            }
+                        }
+                    }
+                }
+            } else if (c instanceof java.awt.Container) {
+                javax.swing.JTable found = findHouseTable((java.awt.Container) c);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static SmartSouthIndianHousePanel findSmartPanelWithCount(java.awt.Container root, int count) {
+        for (java.awt.Component c : root.getComponents()) {
+            if (c instanceof SmartSouthIndianHousePanel) {
+                SmartSouthIndianHousePanel p = (SmartSouthIndianHousePanel) c;
+                if (p.getPlacedLabels().size() == count) {
+                    return p;
+                }
+            } else if (c instanceof java.awt.Container) {
+                SmartSouthIndianHousePanel found = findSmartPanelWithCount((java.awt.Container) c, count);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private static SmartSouthIndianHousePanel findSmartPanel(java.awt.Container root) {
         for (java.awt.Component c : root.getComponents()) {
             if (c instanceof SmartSouthIndianHousePanel) {

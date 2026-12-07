@@ -843,6 +843,7 @@ public class MyMuhurtaView extends AstrosoftView {
             }
         }, currentChartDim);
         muhurtaRasiChart.setClampFontToChartBounds(true);
+        muhurtaRasiChart.setSmartPlanetLayout(true);
         chartsPanel.add(muhurtaRasiChart);
 
         boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
@@ -893,6 +894,7 @@ public class MyMuhurtaView extends AstrosoftView {
             }
         }, currentChartDim);
         personChart.setClampFontToChartBounds(true);
+        personChart.setSmartPlanetLayout(true);
         chartsPanel.add(personChart);
     }
 

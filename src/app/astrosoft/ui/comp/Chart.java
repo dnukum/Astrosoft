@@ -571,10 +571,11 @@ public class Chart extends JPanel{
 				panel.add(houseTable, getConstrains(houseNo));
 
 				int pCount = 0;
+				List<Planet> pList = null;
 				if (chartData instanceof PlanetChartData) {
 					PlanetChartData pcd = (PlanetChartData) chartData;
 					if (pcd.getPlanetsInRasi() != null && pcd.getPlanetsInRasi().containsKey(house)) {
-						List<Planet> pList = pcd.getPlanetsInRasi().get(house);
+						pList = pcd.getPlanetsInRasi().get(house);
 						if (pList != null) {
 							pCount = pList.size();
 						}
@@ -585,11 +586,20 @@ public class Chart extends JPanel{
 				if (clampFontToChartBounds || UIUtil.getUiScalePercent() > 100) {
 					int colCount = (pCount <= 1) ? 1 : (pCount == 2 ? 2 : 3);
 					int colW = Math.max(16, tableSize.width / colCount);
-					int floorPt = Math.min(minHousePt, 7);
+					int floorPt = minHousePt;
 					int pt = hFont.getSize();
 					while (pt > floorPt) {
 						Font candidate = hFont.deriveFont((float) pt);
-						if (houseTable.getFontMetrics(candidate).stringWidth("Asc") + 14 <= colW) {
+						FontMetrics cfm = houseTable.getFontMetrics(candidate);
+						int maxLabelW = 0;
+						if (pList != null && !pList.isEmpty()) {
+							for (Planet p : pList) {
+								maxLabelW = Math.max(maxLabelW, cfm.stringWidth(p.toString(app.astrosoft.consts.DisplayFormat.SYMBOL)));
+							}
+						} else {
+							maxLabelW = cfm.stringWidth("Asc");
+						}
+						if (maxLabelW + 2 <= colW) {
 							hFont = candidate;
 							break;
 						}
