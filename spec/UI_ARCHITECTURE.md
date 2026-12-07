@@ -57,7 +57,7 @@ All windows in Astrosoft strictly belong to one of three tiers:
 2. **File Pickers**: Must use `FileOps.openFileDialog(...)` (which handles both open and save `FileDialogMode`s) to guarantee that modal file choosers are elevated over floating cards.
 3. **Modeless Palettes Keep `alwaysOnTop = false`**: Floating cards act as reference heads-up displays (HUDs). They must never have `alwaysOnTop=true`, ensuring modal popups naturally take precedence.
 4. **Usable-Screen Bounds Clamping & Tier B Pinned-Footer Scroll**: Tier B modal dialogs (`AstrosoftDialog` subclasses and modal `JDialog` subclasses such as `EphemerisConfigDialog`, `AshtavargaGuideDialog`, `MuhurtaProfileDialog`, `MuhurtaSummaryDialog`, and `OptionDialog`) and Tier C floating palettes (`PlanetDetailsDialog`, `HouseDetailsDialog`, `AshtavargaDialog`, `DasaTimelineDialog`, `TransitChartDialog`, `floatingNotesDialog`) clamp their initial, expanded (`TransitChartDialog.setExpanded`), and restored (`AstroSoft.refreshChartFloatingDialogs()`) bounds—including `minimumSize`—within `0.92` width × `0.90` height of `UIUtil.getUsableScreenBounds(...)` via `UIUtil.clampDialogBounds(...)`, with `AS_NEEDED` `JScrollPane`s (`AstrosoftDialog.setScrollableBodyAndFooter(body, footer)` keeping action buttons pinned outside scroll areas) so clamped windows scroll cleanly.
-5. **Print & Export Scale Isolation**: `Options -> UI Scale` affects interactive Swing controls only; `PrintDialog` pagination, physical print paper metrics, and `ExportDialog` PDF/image dimensions remain invariant across `100%`–`200%`.
+5. **Print & Export Scale Isolation**: `Options -> UI Scale` affects interactive Swing controls only; `PrintDialog` pagination, physical print paper metrics, and `ExportDialog` PDF/image dimensions remain invariant across `100%` and `125%`.
 
 ---
 
@@ -126,7 +126,7 @@ Whenever any preference changes:
 
 > [!NOTE]
 > **Restart-Required Exception (`Options -> UI Scale`):**  
-> Unlike Language, Ayanamsa, Rahu Node, Theme, and Style, `Options -> UI Scale` (`100%`–`200%`) is latched once `AstroSoft.getPreferences() != null` via `UIUtil`'s startup scale snapshot (`STARTUP_UI_SCALE` in `UIUtil.getUiScalePercent()`) and prompts for restart rather than hot-reloading open Swing hierarchies mid-session. Headless tests isolate scale overrides via `UIUtil.withUiScaleOverrideForTest(int)`.
+> Unlike Language, Ayanamsa, Rahu Node, Theme, and Style, `Options -> UI Scale` (`100%` / `125%`) is latched once `AstroSoft.getPreferences() != null` via `UIUtil`'s startup scale snapshot (`STARTUP_UI_SCALE` in `UIUtil.getUiScalePercent()`) and prompts for restart rather than hot-reloading open Swing hierarchies mid-session. Headless tests isolate scale overrides via `UIUtil.withUiScaleOverrideForTest(int)`.
 
 ```java
 // Central dispatcher in AstroSoft.java
