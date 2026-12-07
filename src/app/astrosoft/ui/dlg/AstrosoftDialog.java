@@ -69,12 +69,13 @@ public abstract class AstrosoftDialog extends javax.swing.JDialog {
     
     public void setBackground(Color bgColor){
     	super.setBackground(bgColor);
+    	getContentPane().setBackground(bgColor);
         UIUtil.setPanelBackground(dlgPanel, bgColor);
     }
     
     // Sets background to theme color
     public void setBackground(){
-    	setBackground(UIConsts.THEME_CLR);
+    	setBackground(UIConsts.getChartBackground());
     }
     
     public void closeDialog(){

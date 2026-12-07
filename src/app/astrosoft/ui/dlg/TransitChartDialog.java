@@ -82,18 +82,21 @@ public class TransitChartDialog extends AstrosoftDialog {
         UIUtil.clampDialogBounds(this, UIUtil.scaleDim(BASE_DLG_SIZE), null);
 
         dlgPanel.setLayout(new BorderLayout(0, 0));
+        java.awt.Color bg = UIConsts.getChartBackground();
+        java.awt.Color borderClr = UIConsts.getChartBorderColor();
 
         // Center: vertical container for the chart and the expandable table
         JPanel contentPanel = new JPanel();
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
-        contentPanel.setBackground(UIConsts.THEME_CLR);
+        contentPanel.setBackground(bg);
 
         // Clean bounding border box around the chart (no text label on the border line)
         chartHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, UIUtil.scalePx(4)));
         chartHolder.setAlignmentX(Component.CENTER_ALIGNMENT);
+        chartHolder.setBackground(bg);
         chartHolder.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(UIUtil.scalePx(6), UIUtil.scalePx(8), UIUtil.scalePx(4), UIUtil.scalePx(8)),
-                BorderFactory.createLineBorder(new java.awt.Color(190, 185, 170), 1)
+                BorderFactory.createLineBorder(borderClr, 1)
         ));
         chartHolder.setPreferredSize(UIUtil.scaleDim(318, 318));
         chartHolder.setMaximumSize(new Dimension(Integer.MAX_VALUE, UIUtil.scalePx(318)));
@@ -104,7 +107,7 @@ public class TransitChartDialog extends AstrosoftDialog {
                 ? UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(18), UIUtil.scalePx(6))
                 : new FlowLayout(FlowLayout.CENTER, 18, 6));
         buttonBar.setAlignmentX(Component.CENTER_ALIGNMENT);
-        buttonBar.setBackground(UIConsts.THEME_CLR);
+        buttonBar.setBackground(bg);
 
         boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
 
@@ -196,7 +199,7 @@ public class TransitChartDialog extends AstrosoftDialog {
         detailsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         detailsScrollPane.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(4, 10, 8, 10),
-                BorderFactory.createLineBorder(new java.awt.Color(190, 185, 170), 1)
+                BorderFactory.createLineBorder(borderClr, 1)
         ));
         detailsScrollPane.setVisible(false);
         contentPanel.add(detailsScrollPane);
@@ -206,7 +209,7 @@ public class TransitChartDialog extends AstrosoftDialog {
                 ? UIUtil.createWrapFlowLayout(FlowLayout.CENTER, UIUtil.scalePx(8), UIUtil.scalePx(6))
                 : new FlowLayout(FlowLayout.CENTER, 8, 6));
         updateButtonBar.setAlignmentX(Component.CENTER_ALIGNMENT);
-        updateButtonBar.setBackground(UIConsts.THEME_CLR);
+        updateButtonBar.setBackground(bg);
 
         prevButton = new JButton("<<");
         prevButton.setEnabled(false);
@@ -231,11 +234,11 @@ public class TransitChartDialog extends AstrosoftDialog {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         contentScroll.setBorder(null);
-        contentScroll.getViewport().setBackground(UIConsts.THEME_CLR);
+        contentScroll.getViewport().setBackground(bg);
         dlgPanel.add(contentScroll, BorderLayout.CENTER);
 
         add(dlgPanel);
-        setBackground(UIConsts.THEME_CLR);
+        setBackground(bg);
 
         updateChart();
     }

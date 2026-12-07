@@ -37,6 +37,9 @@ public class PlaceSearchPanel extends JPanel {
 
     private final UIConsts.ChartTheme theme;
     private final Color primaryAccent;
+    private final Color bgColor;
+    private final Color borderColor;
+    private final Color textColor;
 
     private Place selectedPlace;
     private boolean confirmed = false;
@@ -57,6 +60,9 @@ public class PlaceSearchPanel extends JPanel {
     public PlaceSearchPanel(Place initialPlace) {
         this.theme = UIConsts.getChartTheme();
         this.primaryAccent = theme.getPrimaryAccentColor();
+        this.bgColor = theme.getBackground();
+        this.borderColor = theme.getBorderColor();
+        this.textColor = theme.getPlanetForeground();
 
         this.selectedPlace = (initialPlace != null) ? initialPlace : Place.getDefault();
 
@@ -107,7 +113,7 @@ public class PlaceSearchPanel extends JPanel {
 
     private void initComponents() {
         setLayout(new BorderLayout());
-        setBackground(Color.WHITE);
+        setBackground(bgColor);
 
         // 1. Top Header Banner
         JPanel headerPanel = new JPanel();
@@ -130,17 +136,17 @@ public class PlaceSearchPanel extends JPanel {
 
         // 2. Center Content: Search input + Results Table
         JPanel centerPanel = new JPanel(new BorderLayout(0, 8));
-        centerPanel.setBackground(Color.WHITE);
+        centerPanel.setBackground(bgColor);
         centerPanel.setBorder(BorderFactory.createEmptyBorder(10, 12, 8, 12));
 
         // Search Input Bar
         JPanel searchBar = new JPanel(new BorderLayout(8, 0));
-        searchBar.setBackground(Color.WHITE);
+        searchBar.setBackground(bgColor);
 
         searchField = new JTextField();
         searchField.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 14));
         searchField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createLineBorder(borderColor),
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)));
         searchField.addKeyListener(new KeyAdapter() {
             @Override
@@ -173,6 +179,8 @@ public class PlaceSearchPanel extends JPanel {
         UIUtil.scaleTableRowHeight(resultsTable, 24, 24);
         resultsTable.getTableHeader().setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 12));
         resultsTable.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 12));
+        resultsTable.setBackground(bgColor);
+        resultsTable.setForeground(textColor);
         resultsTable.setSelectionBackground(primaryAccent);
         resultsTable.setSelectionForeground(Color.WHITE);
 
@@ -202,7 +210,8 @@ public class PlaceSearchPanel extends JPanel {
         });
 
         JScrollPane tableScroll = new JScrollPane(resultsTable);
-        tableScroll.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        tableScroll.getViewport().setBackground(bgColor);
+        tableScroll.setBorder(BorderFactory.createLineBorder(borderColor));
         centerPanel.add(tableScroll, BorderLayout.CENTER);
 
         // Status Label
@@ -215,7 +224,7 @@ public class PlaceSearchPanel extends JPanel {
 
         // 3. Bottom Action Bar (Cancel, Select)
         bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
-        bottomBar.setBackground(Color.WHITE);
+        bottomBar.setBackground(bgColor);
         bottomBar.setBorder(BorderFactory.createEmptyBorder(4, 12, 10, 12));
 
         ModernButton cancelBtn = ModernButton.createSecondary("Cancel");

@@ -98,7 +98,7 @@ public class AshtavargaDialog extends JDialog {
 
 		JPanel content = (JPanel) getContentPane();
 		content.setLayout(new BorderLayout());
-		content.setBackground(UIConsts.CANVAS_BACKGROUND);
+		content.setBackground(UIConsts.getChartBackground());
 		content.setBorder(BorderFactory.createEmptyBorder(
 				UIUtil.scalePx(10), UIUtil.scalePx(14), UIUtil.scalePx(14), UIUtil.scalePx(14)));
 		content.add(scroll, BorderLayout.CENTER);

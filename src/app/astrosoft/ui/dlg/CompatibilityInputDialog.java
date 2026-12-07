@@ -154,7 +154,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 
 		dlgPanel.add(tabbedPane, BorderLayout.CENTER);
 		add(dlgPanel);
-		setBackground(UIConsts.THEME_CLR);
+		setBackground(UIConsts.getChartBackground());
 	}
 
 	private JPanel createHoroscopePanel(){
@@ -174,6 +174,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
 					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 			sp.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+			sp.getViewport().setBackground(UIConsts.getChartBackground());
 			sp.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
 			sp.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
 			p.add(sp, BorderLayout.CENTER);
@@ -185,7 +186,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		okButtonPanel.add(horOkButton);
 		p.add(okButtonPanel, BorderLayout.PAGE_END);
 
-		UIUtil.setPanelBackground(p, UIConsts.THEME_CLR);
+		UIUtil.setPanelBackground(p, UIConsts.getChartBackground());
 		return p;
 	}
 
@@ -233,6 +234,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 					javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
 					javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 			sp.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+			sp.getViewport().setBackground(UIConsts.getChartBackground());
 			sp.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
 			sp.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
 			p.add(sp, BorderLayout.CENTER);
@@ -243,7 +245,7 @@ public class CompatibilityInputDialog extends AstrosoftDialog {
 		JPanel okButtonPanel = new JPanel();
 		okButtonPanel.add(starOkButton);
 		p.add(okButtonPanel, BorderLayout.PAGE_END);
-		UIUtil.setPanelBackground(p, UIConsts.THEME_CLR);
+		UIUtil.setPanelBackground(p, UIConsts.getChartBackground());
 		return p;
 	}
 

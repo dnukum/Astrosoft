@@ -98,7 +98,7 @@ public class ModernBirthDataPanel extends JPanel {
     }
 
     public ModernBirthDataPanel(BirthData initialData) {
-        setBackground(UIConsts.THEME_CLR);
+        setBackground(UIConsts.getChartBackground());
         setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         this.selectedDate = LocalDate.now();
@@ -130,6 +130,7 @@ public class ModernBirthDataPanel extends JPanel {
         Font boldLabelFont = labelFont.deriveFont(Font.BOLD);
 
         UIConsts.ChartTheme theme = UIConsts.getChartTheme();
+        Color bg = theme.getBackground();
         Color primaryAccent = theme.getPrimaryAccentColor();
         Color textColor = theme.getPlanetForeground();
         Color borderColor = theme.getBorderColor();
@@ -168,23 +169,23 @@ public class ModernBirthDataPanel extends JPanel {
 
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         JPanel genderPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
-        genderPanel.setBackground(UIConsts.THEME_CLR);
+        genderPanel.setBackground(bg);
 
         maleRadio = new JRadioButton(isTamil ? "ஆண்" : "Male", true);
-        maleRadio.setBackground(UIConsts.THEME_CLR);
+        maleRadio.setBackground(bg);
         maleRadio.setForeground(textColor);
         maleRadio.setFont(labelFont);
         maleRadio.setFocusPainted(false);
 
         femaleRadio = new JRadioButton(isTamil ? "பெண்" : "Female", false);
-        femaleRadio.setBackground(UIConsts.THEME_CLR);
+        femaleRadio.setBackground(bg);
         femaleRadio.setForeground(textColor);
         femaleRadio.setFont(labelFont);
         femaleRadio.setFocusPainted(false);
 
-        ButtonGroup bg = new ButtonGroup();
-        bg.add(maleRadio);
-        bg.add(femaleRadio);
+        ButtonGroup bgGroup = new ButtonGroup();
+        bgGroup.add(maleRadio);
+        bgGroup.add(femaleRadio);
 
         genderPanel.add(maleRadio);
         genderPanel.add(femaleRadio);
@@ -235,7 +236,7 @@ public class ModernBirthDataPanel extends JPanel {
 
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         JPanel placePanel = new JPanel(new BorderLayout(4, 0));
-        placePanel.setBackground(UIConsts.THEME_CLR);
+        placePanel.setBackground(bg);
 
         placeCombo = new JComboBox<>();
         placeCombo.setEditable(true);
@@ -288,7 +289,7 @@ public class ModernBirthDataPanel extends JPanel {
         // Manual Coordinates Checkbox (placed below Place field, above coordinates divider)
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         manualCoordCheck = new JCheckBox(isTamil ? "கைமுறை ஆயத்தொலைவுகள்" : "Manual Coordinates");
-        manualCoordCheck.setBackground(UIConsts.THEME_CLR);
+        manualCoordCheck.setBackground(bg);
         manualCoordCheck.setForeground(textColor);
         manualCoordCheck.setFont(labelFont);
         manualCoordCheck.setFocusPainted(false);
@@ -312,7 +313,7 @@ public class ModernBirthDataPanel extends JPanel {
 
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         JPanel latPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-        latPanel.setBackground(UIConsts.THEME_CLR);
+        latPanel.setBackground(bg);
 
         latDegField = createReadOnlyField(4, theme);
         latMinField = createReadOnlyField(4, theme);
@@ -337,7 +338,7 @@ public class ModernBirthDataPanel extends JPanel {
 
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         JPanel lonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-        lonPanel.setBackground(UIConsts.THEME_CLR);
+        lonPanel.setBackground(bg);
 
         lonDegField = createReadOnlyField(4, theme);
         lonMinField = createReadOnlyField(4, theme);
@@ -362,7 +363,7 @@ public class ModernBirthDataPanel extends JPanel {
 
         gbc.gridx = 1; gbc.gridy = row; gbc.weightx = 1.0;
         JPanel tzContainer = new JPanel(new BorderLayout(0, 0));
-        tzContainer.setBackground(UIConsts.THEME_CLR);
+        tzContainer.setBackground(bg);
 
         timeZoneField = createReadOnlyField(22, theme);
         timeZoneField.setHorizontalAlignment(JTextField.LEFT);

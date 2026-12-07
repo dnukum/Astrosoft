@@ -70,20 +70,23 @@ public class EphemerisConfigDialog extends JDialog {
             dispose();
         });
 
+        Color bg = UIConsts.getChartBackground();
+        Color borderClr = UIConsts.getChartBorderColor();
+
         JPanel content = new JPanel(new BorderLayout(10, 0));
-        content.setBackground(Color.WHITE);
+        content.setBackground(bg);
         content.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
         content.add(timePickerPanel, BorderLayout.WEST);
 
         JPanel centerWrap = new JPanel(new BorderLayout(10, 0));
-        centerWrap.setBackground(Color.WHITE);
+        centerWrap.setBackground(bg);
         centerWrap.add(new JSeparator(SwingConstants.VERTICAL), BorderLayout.WEST);
         centerWrap.add(placeSearchPanel, BorderLayout.CENTER);
         content.add(centerWrap, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        footer.setBackground(Color.WHITE);
-        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(225, 225, 225)));
+        footer.setBackground(bg);
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, borderClr));
 
         ModernButton cancelBtn = ModernButton.createSecondary("Cancel");
         if (UIUtil.getUiScalePercent() <= 100) {
@@ -108,12 +111,14 @@ public class EphemerisConfigDialog extends JDialog {
         footer.add(applyBtn);
 
         setLayout(new BorderLayout());
+        getContentPane().setBackground(bg);
         if (UIUtil.getUiScalePercent() > 100) {
             JScrollPane scroll = new JScrollPane(
                     content,
                     JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                     JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
             scroll.setBorder(BorderFactory.createEmptyBorder());
+            scroll.getViewport().setBackground(bg);
             scroll.getVerticalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
             scroll.getHorizontalScrollBar().setUnitIncrement(UIUtil.scalePx(16));
             add(scroll, BorderLayout.CENTER);

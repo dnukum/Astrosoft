@@ -34,14 +34,21 @@ public class MuhurtaSummaryDialog extends JDialog {
         super(owner, "Muhurta Summary", ModalityType.APPLICATION_MODAL);
 
         String summaryText = buildSummaryText(muhurta, place, person1, person2);
+        java.awt.Color bg = app.astrosoft.ui.util.UIConsts.getChartBackground();
+        java.awt.Color borderClr = app.astrosoft.ui.util.UIConsts.getChartBorderColor();
+        java.awt.Color textClr = app.astrosoft.ui.util.UIConsts.getChartTheme().getPlanetForeground();
 
         textArea = new JTextArea(summaryText);
         textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, app.astrosoft.ui.util.UIUtil.scaleFontSize(12)));
+        textArea.setBackground(bg);
+        textArea.setForeground(textClr);
         textArea.setEditable(false);
         textArea.setCaretPosition(0);
         textArea.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JScrollPane scrollPane = new JScrollPane(textArea);
+        scrollPane.getViewport().setBackground(bg);
+        scrollPane.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borderClr));
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
@@ -63,10 +70,12 @@ public class MuhurtaSummaryDialog extends JDialog {
         closeBtn.addActionListener(e -> dispose());
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
+        buttonPanel.setBackground(bg);
         buttonPanel.add(copyBtn);
         buttonPanel.add(closeBtn);
 
         setLayout(new BorderLayout());
+        getContentPane().setBackground(bg);
         add(scrollPane, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
 

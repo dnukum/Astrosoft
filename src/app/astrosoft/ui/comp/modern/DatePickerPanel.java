@@ -113,7 +113,7 @@ public class DatePickerPanel extends JPanel {
 
     private void initComponents() {
         setLayout(new BorderLayout());
-        setBackground(Color.WHITE);
+        setBackground(cellBg);
 
         // 1. Top Header Banner styled with theme primary accent
         JPanel headerPanel = new JPanel();
@@ -136,12 +136,12 @@ public class DatePickerPanel extends JPanel {
 
         // 2. Center Content (Navigation bar + Day Headers + Compact Grid)
         JPanel centerPanel = new JPanel(new BorderLayout(0, 4));
-        centerPanel.setBackground(Color.WHITE);
+        centerPanel.setBackground(cellBg);
         centerPanel.setBorder(BorderFactory.createEmptyBorder(6, 10, 4, 10));
 
         // Month / Year Navigation Bar (Sleek controls)
         JPanel navBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 2));
-        navBar.setBackground(Color.WHITE);
+        navBar.setBackground(cellBg);
 
         JButton prevBtn = createNavArrow("<");
         prevBtn.addActionListener(e -> navigateMonth(-1));
@@ -217,11 +217,11 @@ public class DatePickerPanel extends JPanel {
 
         // Calendar Container
         JPanel calendarContainer = new JPanel(new BorderLayout(0, 4));
-        calendarContainer.setBackground(Color.WHITE);
+        calendarContainer.setBackground(cellBg);
 
         // Day of Week Header row
         JPanel dowPanel = new JPanel(new GridLayout(1, 7, 3, 0));
-        dowPanel.setBackground(Color.WHITE);
+        dowPanel.setBackground(cellBg);
         DayOfWeek[] daysOfWeek = {DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                 DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY};
         for (DayOfWeek dow : daysOfWeek) {
@@ -234,7 +234,7 @@ public class DatePickerPanel extends JPanel {
 
         // Days Grid (6 rows x 7 cols = 42 slots, tight square cells)
         daysGridPanel = new JPanel(new GridLayout(6, 7, 3, 3));
-        daysGridPanel.setBackground(Color.WHITE);
+        daysGridPanel.setBackground(cellBg);
         for (int i = 0; i < 42; i++) {
             final int slot = i;
             DayButton dayBtn = new DayButton();
@@ -258,7 +258,7 @@ public class DatePickerPanel extends JPanel {
 
         // 3. Bottom Action Bar (Today, Cancel, OK) styled with ModernButton
         JPanel bottomBar = new JPanel(new BorderLayout());
-        bottomBar.setBackground(Color.WHITE);
+        bottomBar.setBackground(cellBg);
         bottomBar.setBorder(BorderFactory.createEmptyBorder(6, 10, 10, 10));
 
         ModernButton todayBtn = ModernButton.createSecondary("Today");
@@ -272,7 +272,7 @@ public class DatePickerPanel extends JPanel {
         bottomBar.add(todayBtn, BorderLayout.WEST);
 
         JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actionsPanel.setBackground(Color.WHITE);
+        actionsPanel.setBackground(cellBg);
 
         ModernButton cancelBtn = ModernButton.createSecondary("Cancel");
         cancelBtn.setPreferredSize(new Dimension(72, 28));

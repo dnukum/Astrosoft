@@ -181,4 +181,93 @@ public class ModernInputDialogsTest {
 
         dlg.dispose();
     }
+
+    @Test
+    public void testAllModernScreenDialogsInheritActiveChartTheme() {
+        app.astrosoft.ui.util.UIConsts.ChartTheme savedTheme = app.astrosoft.ui.util.UIConsts.getChartTheme();
+        try {
+            for (app.astrosoft.ui.util.UIConsts.ChartTheme theme : new app.astrosoft.ui.util.UIConsts.ChartTheme[]{
+                    app.astrosoft.ui.util.UIConsts.ChartTheme.WARM_IVORY,
+                    app.astrosoft.ui.util.UIConsts.ChartTheme.CALM_SAGE}) {
+                app.astrosoft.ui.AstroSoft.getPreferences().setChartTheme(theme);
+                app.astrosoft.ui.util.UIConsts.setChartTheme(theme);
+                java.awt.Color expectedBg = app.astrosoft.ui.util.UIConsts.getChartBackground();
+
+                // 1. Modern Picker Panels
+                app.astrosoft.ui.comp.modern.DatePickerPanel datePicker =
+                        new app.astrosoft.ui.comp.modern.DatePickerPanel(LocalDate.of(2026, 11, 2));
+                assertEquals("DatePickerPanel background for " + theme, expectedBg, datePicker.getBackground());
+
+                app.astrosoft.ui.comp.modern.TimePickerPanel timePicker =
+                        new app.astrosoft.ui.comp.modern.TimePickerPanel(LocalTime.of(10, 30, 0));
+                assertEquals("TimePickerPanel background for " + theme, expectedBg, timePicker.getBackground());
+
+                app.astrosoft.ui.comp.modern.PlaceSearchPanel placeSearch =
+                        new app.astrosoft.ui.comp.modern.PlaceSearchPanel(Place.getDefault());
+                assertEquals("PlaceSearchPanel background for " + theme, expectedBg, placeSearch.getBackground());
+
+                // 2. ModernBirthDataPanel
+                app.astrosoft.ui.comp.modern.ModernBirthDataPanel birthPanel =
+                        new app.astrosoft.ui.comp.modern.ModernBirthDataPanel();
+                assertEquals("ModernBirthDataPanel background for " + theme, expectedBg, birthPanel.getBackground());
+
+                if (!GraphicsEnvironment.isHeadless()) {
+                    // 3. EphemerisConfigDialog
+                    app.astrosoft.ui.dlg.EphemerisConfigDialog ephDlg =
+                            new app.astrosoft.ui.dlg.EphemerisConfigDialog(null, LocalTime.NOON, Place.getDefault());
+                    assertEquals("EphemerisConfigDialog background for " + theme, expectedBg, ephDlg.getContentPane().getBackground());
+                    ephDlg.dispose();
+
+                    // 4. MuhurtaSummaryDialog
+                    app.astrosoft.ui.dlg.MuhurtaSummaryDialog sumDlg =
+                            new app.astrosoft.ui.dlg.MuhurtaSummaryDialog(null, null, Place.getDefault(), null, null);
+                    assertEquals("MuhurtaSummaryDialog background for " + theme, expectedBg, sumDlg.getContentPane().getBackground());
+                    sumDlg.dispose();
+
+                    // 5. MuhurtaConfigDialog
+                    MuhurtaConfigDialog muhCfgDlg = new MuhurtaConfigDialog(null, new Date(), new Date(), Place.getDefault(), null, false);
+                    assertEquals("MuhurtaConfigDialog background for " + theme, expectedBg, muhCfgDlg.getBackground());
+                    muhCfgDlg.dispose();
+
+                    // 6. ModernBirthInputDialog
+                    app.astrosoft.ui.dlg.ModernBirthInputDialog birthDlg =
+                            new app.astrosoft.ui.dlg.ModernBirthInputDialog(null, null, false);
+                    assertEquals("ModernBirthInputDialog background for " + theme, expectedBg, birthDlg.getBackground());
+                    birthDlg.dispose();
+
+                    // 7. CompatibilityInputDialog
+                    CompatibilityInputDialog compDlg = new CompatibilityInputDialog(null, false, false);
+                    assertEquals("CompatibilityInputDialog background for " + theme, expectedBg, compDlg.getBackground());
+                    compDlg.dispose();
+
+                    // 8. TransitChartDialog
+                    app.astrosoft.ui.dlg.TransitChartDialog transitDlg =
+                            new app.astrosoft.ui.dlg.TransitChartDialog(null, new Date(), Place.getDefault());
+                    assertEquals("TransitChartDialog background for " + theme, expectedBg, transitDlg.getBackground());
+                    transitDlg.dispose();
+
+                    // 9. HouseDetailsDialog, PlanetDetailsDialog, AshtavargaDialog
+                    BirthData sampleBd = new BirthData("Sample", Sex.Male, 10, 5, 1992, 10, 15, 0, Place.getDefault());
+                    app.astrosoft.core.Horoscope sampleHoroscope = new app.astrosoft.core.Horoscope(sampleBd);
+                    app.astrosoft.ui.dlg.HouseDetailsDialog houseDlg =
+                            new app.astrosoft.ui.dlg.HouseDetailsDialog(null, sampleHoroscope, null);
+                    assertEquals("HouseDetailsDialog background for " + theme, expectedBg, houseDlg.getContentPane().getBackground());
+                    houseDlg.dispose();
+
+                    app.astrosoft.ui.dlg.PlanetDetailsDialog planetDlg =
+                            new app.astrosoft.ui.dlg.PlanetDetailsDialog(null, sampleHoroscope, null);
+                    assertEquals("PlanetDetailsDialog background for " + theme, expectedBg, planetDlg.getContentPane().getBackground());
+                    planetDlg.dispose();
+
+                    app.astrosoft.ui.dlg.AshtavargaDialog ashtaDlg =
+                            new app.astrosoft.ui.dlg.AshtavargaDialog(null, sampleHoroscope, null);
+                    assertEquals("AshtavargaDialog background for " + theme, expectedBg, ashtaDlg.getContentPane().getBackground());
+                    ashtaDlg.dispose();
+                }
+            }
+        } finally {
+            app.astrosoft.ui.AstroSoft.getPreferences().setChartTheme(savedTheme);
+            app.astrosoft.ui.util.UIConsts.setChartTheme(savedTheme);
+        }
+    }
 }

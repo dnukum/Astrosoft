@@ -86,7 +86,7 @@ public class HouseDetailsDialog extends JDialog {
 		scroll.getViewport().setOpaque(false);
 
 		getContentPane().setLayout(new BorderLayout());
-		getContentPane().setBackground(UIConsts.CANVAS_BACKGROUND);
+		getContentPane().setBackground(UIConsts.getChartBackground());
 		getContentPane().add(scroll, BorderLayout.CENTER);
 
 		Dimension desiredSize = UIUtil.scaleDim(BASE_DEFAULT_SIZE);

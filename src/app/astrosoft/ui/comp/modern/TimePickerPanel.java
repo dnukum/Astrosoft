@@ -106,7 +106,7 @@ public class TimePickerPanel extends JPanel {
 
     private void initComponents() {
         setLayout(new BorderLayout());
-        setBackground(Color.WHITE);
+        setBackground(cellBg);
 
         // 1. Top Header Banner styled with active theme primary accent
         JPanel headerPanel = new JPanel();
@@ -129,7 +129,7 @@ public class TimePickerPanel extends JPanel {
 
         // 2. Center: 4 Column Pickers
         JPanel columnsPanel = new JPanel(new GridLayout(1, 4, 8, 0));
-        columnsPanel.setBackground(Color.WHITE);
+        columnsPanel.setBackground(cellBg);
         columnsPanel.setBorder(BorderFactory.createEmptyBorder(12, 14, 10, 14));
 
         // Hours Column (01 - 12)
@@ -173,7 +173,7 @@ public class TimePickerPanel extends JPanel {
 
         // 3. Bottom Action Bar (Now, Cancel, Ok) with ModernButton (non-boxy)
         JPanel bottomBar = new JPanel(new BorderLayout());
-        bottomBar.setBackground(Color.WHITE);
+        bottomBar.setBackground(cellBg);
         bottomBar.setBorder(BorderFactory.createEmptyBorder(6, 12, 10, 12));
 
         ModernButton nowBtn = ModernButton.createSecondary("Now");
@@ -182,7 +182,7 @@ public class TimePickerPanel extends JPanel {
         bottomBar.add(nowBtn, BorderLayout.WEST);
 
         actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actionsPanel.setBackground(Color.WHITE);
+        actionsPanel.setBackground(cellBg);
 
         ModernButton cancelBtn = ModernButton.createSecondary("Cancel");
         cancelBtn.setPreferredSize(new Dimension(72, 28));
@@ -238,7 +238,7 @@ public class TimePickerPanel extends JPanel {
 
     private JPanel createColumnCard(String title, JList<String> list) {
         JPanel card = new JPanel(new BorderLayout(0, 4));
-        card.setBackground(Color.WHITE);
+        card.setBackground(cellBg);
 
         JLabel label = new JLabel(title, SwingConstants.CENTER);
         label.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11));

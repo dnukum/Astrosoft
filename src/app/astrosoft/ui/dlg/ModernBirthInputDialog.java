@@ -54,15 +54,16 @@ public class ModernBirthInputDialog extends AstrosoftDialog {
     }
 
     private void initComponents(BirthData birthData) {
+        Color bg = UIConsts.getChartBackground();
         dlgPanel.setLayout(new BorderLayout(0, 0));
-        dlgPanel.setBackground(UIConsts.THEME_CLR);
+        dlgPanel.setBackground(bg);
 
         birthDataPanel = new ModernBirthDataPanel(birthData);
         birthDataPanel.setBorder(BorderFactory.createEmptyBorder(10, 16, 4, 16));
         dlgPanel.add(birthDataPanel, BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 10));
-        buttonPanel.setBackground(UIConsts.THEME_CLR);
+        buttonPanel.setBackground(bg);
         buttonPanel.setBorder(BorderFactory.createEmptyBorder(2, 16, 12, 16));
 
         Color primaryColor = UIConsts.getPrimaryAccentColor();
@@ -89,7 +90,7 @@ public class ModernBirthInputDialog extends AstrosoftDialog {
             dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
             add(dlgPanel);
         }
-        setBackground(UIConsts.THEME_CLR);
+        setBackground(bg);
         resetSize(DLG_SIZE);
 
         addWindowListener(new WindowAdapter() {

@@ -99,11 +99,12 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
     
     private void initComponents(final java.util.TimeZone zone, final Runnable refreshTimezoneLabels, final ConfigListener listener) {
         dlgPanel.setLayout(new BorderLayout());
+        Color bg = UIConsts.getChartBackground();
         
         JPanel inputPanel = new JPanel();
         inputPanel.setLayout(new BoxLayout(inputPanel, BoxLayout.Y_AXIS));
         inputPanel.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
-        inputPanel.setBackground(UIConsts.THEME_CLR);
+        inputPanel.setBackground(bg);
         
         Font labelFont = UIUtil.getFont();
         if (labelFont == null) labelFont = app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 12);
@@ -115,7 +116,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         );
 
         JPanel datePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        datePanel.setBackground(UIConsts.THEME_CLR);
+        datePanel.setBackground(bg);
         JLabel dateLabel = new JLabel("Date: ");
         dateLabel.setFont(boldFont);
         dateLabel.setForeground(textColor);
@@ -144,7 +145,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         datePanel.add(dateButton);
 
         JPanel timePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        timePanel.setBackground(UIConsts.THEME_CLR);
+        timePanel.setBackground(bg);
         JLabel timeLabel = new JLabel("Time: ");
         timeLabel.setFont(boldFont);
         timeLabel.setForeground(textColor);
@@ -175,9 +176,10 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
         inputPanel.add(datePanel);
         inputPanel.add(timePanel);
         inputPanel.add(placeChooser);
+        UIUtil.setPanelBackground(inputPanel, bg);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
-        buttonPanel.setBackground(UIConsts.THEME_CLR);
+        buttonPanel.setBackground(bg);
 
         okButton = ModernButton.createPrimary("OK", UIConsts.getPrimaryAccentColor());
         if (UIUtil.getUiScalePercent() <= 100) {
@@ -199,7 +201,7 @@ public class MuhurtaConfigDialog extends AstrosoftDialog {
             dlgPanel.add(buttonPanel, BorderLayout.SOUTH);
             add(dlgPanel);
         }
-        setBackground(UIConsts.THEME_CLR);
+        setBackground(bg);
 
         okButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
