@@ -11,7 +11,7 @@ Never duplicate rules across `AGENTS.md`, `spec/*.md`, and `.agents/skills/*/SKI
 | [spec/DOMAIN_BASELINE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/DOMAIN_BASELINE.md) | Canonical B.V. Raman astrological rules (whole-sign dignity, Moolatrikona, combustion orbs, Vargottama) and BPHS/PyJHora comparisons. |
 | [spec/UI_ARCHITECTURE.md](file:///Users/mukunds100/Dev/Astrosoft2/spec/UI_ARCHITECTURE.md) | All Swing UI rules: 13 legacy screens preservation, window tiers/modality, floating palettes, preference propagation, Tamil fonts, and Swing HTML/multiline policy. |
 | [.agents/skills/astrosoft-regression-guardian/SKILL.md](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-regression-guardian/SKILL.md) | UI verification & test-runner playbook (`run_legacy_regression.sh`, `run_ui_smoke.sh`, headless test gates). |
-| [.agents/skills/astrosoft-release-publisher/SKILL.md](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-release-publisher/SKILL.md) | Build, `bin/AstroSoft.jar` packaging, and GitHub release playbook (`verify_and_package.sh`, `publish_release.sh`, 2-release retention). |
+| [.agents/skills/astrosoft-release-publisher/SKILL.md](file:///Users/mukunds100/Dev/Astrosoft2/.agents/skills/astrosoft-release-publisher/SKILL.md) | Build, `bin/AstroSoft.jar` packaging, and GitHub release playbook (`verify_and_package.sh`, `publish_release.sh`, 4-release retention). |
 
 ## Git & Version Control Policy
 

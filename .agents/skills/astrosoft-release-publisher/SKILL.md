@@ -3,7 +3,7 @@ name: astrosoft-release-publisher
 description: >-
   Packages, verifies, and publishes Astrosoft distribution packages and release tags to GitHub.
   Enforces pre-flight compilation, bytecode verification of bin/AstroSoft.jar, headless smoke tests,
-  version timestamp consistency, and 2-release retention policies.
+  version timestamp consistency, and 4-release retention policies (latest + 3 archived drops).
 ---
 
 # Astrosoft Release Publisher
@@ -53,7 +53,7 @@ This triggers the GitHub Actions pipeline ([.github/workflows/release.yml](../..
 1. Run headless regression tests in CI.
 2. Build `release/Astrosoft.zip` from source.
 3. Create the GitHub Release and upload the asset.
-4. Automatically enforce the **2-release retention policy** (pruning older releases and tags).
+4. Automatically enforce the **4-release retention policy** (latest + last 3 archived drops, pruning older releases and tags).
 
 ---
 
@@ -65,4 +65,4 @@ Before pushing any commits or tags to `origin/master`, verify:
 - [ ] **Pre-Flight Verified**: `./.agents/skills/astrosoft-release-publisher/scripts/verify_and_package.sh` passes completely with zero errors.
 - [ ] **Bytecode Freshness**: `bin/AstroSoft.jar` is rebuilt from current `src/` and included in the approved commit.
 - [ ] **Version Parity**: `unzip -p bin/AstroSoft.jar resources/version.properties` matches `resources/version.properties`.
-- [ ] **Release Retention**: When tagging releases, only the last 2 versions exist on GitHub (enforced by `.github/workflows/release.yml`).
+- [ ] **Release Retention**: When tagging releases, only the latest + last 3 archived versions (4 total) exist on GitHub (enforced by `.github/workflows/release.yml`).

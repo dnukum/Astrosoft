@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build & Publish Release (Retain Last 2)
+    name: Build & Publish Release (Retain Latest + 3 Archived)
     runs-on: ubuntu-latest
 
     steps:
@@ -82,18 +82,18 @@ jobs:
             --notes "$NOTES" \
             --latest
 
-      - name: Enforce Retention Policy (Retain Last 2 Distributions)
+      - name: Enforce Retention Policy (Retain Latest + Last 3 Archived Drops)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Checking releases to enforce 2-distribution archive limit..."
+          echo "Checking releases to enforce 4-distribution archive limit (latest + 3 previous)..."
           # gh release list returns releases sorted newest first
           RELEASES=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
           
           COUNT=0
           for R_TAG in $RELEASES; do
             COUNT=$((COUNT + 1))
-            if [ "$COUNT" -gt 2 ]; then
+            if [ "$COUNT" -gt 4 ]; then
               echo "Pruning older release: $R_TAG"
               gh release delete "$R_TAG" --yes --cleanup-tag || true
             else
