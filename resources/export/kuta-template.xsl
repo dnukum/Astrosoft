@@ -5,23 +5,29 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 
 	<xsl:template match="Kuta-Analysis">
 		
-		<fo:table width="500pt" margin-top="40" table-layout="fixed" padding-left="40pt">
-			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
+		<fo:table width="490pt" margin-top="40pt" table-layout="fixed" keep-with-next.within-page="always">
+			<fo:table-column column-width="490pt"/>
+			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5pt" padding-after="5pt" >
 				<fo:block text-align="center">
 					 Kuta Analysis
 				</fo:block>
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 		
-		<fo:table width="500pt" margin-top="10" table-layout="fixed" padding-left="20pt">
-			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" width="100pt" >
+		<fo:table width="490pt" margin-top="10pt" table-layout="fixed">
+			<fo:table-column column-width="95pt"/>
+			<fo:table-column column-width="395pt"/>
+			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5pt" padding-after="5pt" >
 				<fo:block />
 			</fo:table-cell>
 			
 			<fo:table-cell>
 				<fo:block>
 				
-					<fo:table width="300pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid" margin-left="5pt"  >
+					<fo:table width="300pt" margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid" margin-left="5pt"  >
+						<fo:table-column column-width="140pt"/>
+						<fo:table-column column-width="80pt"/>
+						<fo:table-column column-width="80pt"/>
 			
 				<fo:table-header> <fo:table-row >
 		

@@ -21,7 +21,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 	
 	<xsl:template match="Horoscope">
 
-		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" font-family="sans-serif">
 
 			<xsl:call-template name="page-layouts" />
 
@@ -36,9 +36,9 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 						
 					</fo:block>
 
-					<fo:table width="500pt" table-layout="fixed" margin-top="25pt">
-						<fo:table-column column-width="250pt"/>
-						<fo:table-column column-width="250pt"/>
+					<fo:table width="490pt" table-layout="fixed" margin-top="25pt">
+						<fo:table-column column-width="245pt"/>
+						<fo:table-column column-width="245pt"/>
 						<fo:table-body>
 							<fo:table-row keep-together.within-page="always">
 								<fo:table-cell>
@@ -84,7 +84,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 			</fo:page-sequence> 
 	
 			
-			<fo:page-sequence master-reference="FourColumnPage">
+			<fo:page-sequence master-reference="SimplePage">
 			
 				<xsl:call-template name="header-footer" />
 				
@@ -117,9 +117,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 				<xsl:call-template name="header-footer" />
 				<fo:flow flow-name="xsl-region-body">
 					
-					<fo:block>
-						<xsl:apply-templates select="Vimshottari-Dasas" />
-					</fo:block>
+					<xsl:apply-templates select="Vimshottari-Dasas" />
 
 				</fo:flow>
 

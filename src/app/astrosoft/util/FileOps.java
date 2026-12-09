@@ -189,7 +189,7 @@ public class FileOps {
         	
         	if (returnVal == JFileChooser.APPROVE_OPTION){
         		
-        		String selectedFile = getSelectedFile(fd);
+        		String selectedFile = sanitizeFilePath(getSelectedFile(fd));
 
                 if (new File(selectedFile).exists()){
                 	int option = OptionDialog.showDialog(selectedFile + " already exists. \n Do you want to overwrite it ? " , JOptionPane.QUESTION_MESSAGE);
@@ -232,6 +232,31 @@ public class FileOps {
 	    	}
     	}
     	return null;
+    }
+
+    /**
+     * Replaces macOS/Windows reserved filename characters (including ':' which macOS Finder
+     * displays as '/') with '-'.
+     */
+    public static String sanitizeFileName(String name) {
+        if (name == null) {
+            return "chart";
+        }
+        String sanitized = name.trim().replaceAll("[:/\\\\*?\"<>|]", "-").trim();
+        return sanitized.isEmpty() ? "chart" : sanitized;
+    }
+
+    /**
+     * Sanitizes only the file's basename while preserving its parent directory path.
+     */
+    public static String sanitizeFilePath(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return path;
+        }
+        File f = new File(path);
+        String sanitizedName = sanitizeFileName(f.getName());
+        File parentDir = f.getParentFile();
+        return (parentDir != null) ? new File(parentDir, sanitizedName).getPath() : sanitizedName;
     }
 
     private static String getSelectedFile(JFileChooser fd){

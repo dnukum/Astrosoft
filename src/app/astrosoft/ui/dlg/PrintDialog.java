@@ -329,7 +329,7 @@ public class PrintDialog extends AstrosoftDialog {
 			return;
 		}
 
-		String basePath = outputFile.replaceAll("(?i)\\.(pdf|md|xml)$", "");
+		String basePath = FileOps.sanitizeFilePath(outputFile).replaceAll("(?i)\\.(pdf|md|xml)$", "");
 		String targetExt = getPreferredExtension();
 		outputFile = basePath + targetExt;
 		outputFileField.setText(outputFile);
@@ -521,9 +521,9 @@ public class PrintDialog extends AstrosoftDialog {
 			if (doc != null) {
 				if (doc.getFilePath() != null) {
 					String name = new File(doc.getFilePath()).getName().replaceAll("(?i)\\.(asm|ash|xml)$", "");
-					return baseDir + name + "_Muhurta.pdf";
+					return baseDir + FileOps.sanitizeFileName(name) + "_Muhurta.pdf";
 				} else if (doc.getName() != null && !doc.getName().trim().isEmpty()) {
-					return baseDir + doc.getName().trim().replaceAll("\\s+", "_") + "_Muhurta.pdf";
+					return baseDir + FileOps.sanitizeFileName(doc.getName().trim().replaceAll("\\s+", "_")) + "_Muhurta.pdf";
 				}
 			}
 		}

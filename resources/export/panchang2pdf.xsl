@@ -10,7 +10,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 	
 	<xsl:template match="Panchang">
 
-		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" font-family="sans-serif">
 
 			<xsl:call-template name="page-layouts" />
 			<xsl:call-template name="panchang-template" />

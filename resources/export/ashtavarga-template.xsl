@@ -3,167 +3,64 @@
 xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-result-prefixes="fo">	
 
 	<xsl:template match="Ashtavargas">
-		
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Sun']/av:Chart[1]" />
+		<fo:block font-weight="700" font-size="12pt" text-align="center" space-after="10pt" keep-with-next.within-page="always">
+			Ashtavarga
 		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Moon']/av:Chart[1]" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mars']/av:Chart[1]" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mercury']/av:Chart[1]" />
-		</fo:block>
-		
-		<!-- ASHTAVARGA TITLE -->
-		<fo:table width="220pt" padding-top="35pt" table-layout="fixed">	<fo:table-body>
-				<fo:table-row>
-					<fo:table-cell>
-						<fo:block font-weight="700" text-align="center"> 
-							Ashtavarga
-						</fo:block>
-					</fo:table-cell>
-				</fo:table-row>
-		</fo:table-body></fo:table>
-
-		<fo:block margin-top="15pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Sun']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Moon']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mars']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mercury']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Sun']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Moon']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mars']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mercury']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Sun']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Moon']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mars']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Mercury']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Jupiter']/av:Chart[1]" />
-		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Venus']/av:Chart[1]" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Saturn']/av:Chart[1]" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='SarvaAshtavarga']/av:Chart[1]" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Jupiter']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Venus']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Saturn']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='SarvaAshtavarga']/av:Chart[@Name='Trikona']" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Jupiter']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-		
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Venus']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Saturn']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='SarvaAshtavarga']/av:Chart[@Name='Ekathipathya']" />
-		</fo:block>
-
-		<fo:block margin-top="64pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Jupiter']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Venus']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='Saturn']/Gunaharas" />
-		</fo:block>
-
-		<fo:block margin-top="43pt" margin-bottom="43pt" >
-			<xsl:apply-templates select="Ashtavarga[@Name='SarvaAshtavarga']/Gunaharas" />
-		</fo:block>
-
+		<fo:table width="490pt" table-layout="fixed">
+			<fo:table-column column-width="122pt"/>
+			<fo:table-column column-width="122pt"/>
+			<fo:table-column column-width="122pt"/>
+			<fo:table-column column-width="124pt"/>
+			<fo:table-body>
+				<xsl:for-each select="Ashtavarga">
+					<fo:table-row keep-together.within-page="always">
+						<fo:table-cell padding-bottom="14pt">
+							<xsl:apply-templates select="av:Chart[1]" />
+						</fo:table-cell>
+						<fo:table-cell padding-bottom="14pt">
+							<xsl:apply-templates select="av:Chart[@Name='Trikona']" />
+						</fo:table-cell>
+						<fo:table-cell padding-bottom="14pt">
+							<xsl:apply-templates select="av:Chart[@Name='Ekathipathya']" />
+						</fo:table-cell>
+						<fo:table-cell padding-bottom="14pt" padding-left="6pt">
+							<xsl:choose>
+								<xsl:when test="Gunaharas">
+									<xsl:apply-templates select="Gunaharas" />
+								</xsl:when>
+								<xsl:otherwise>
+									<fo:block />
+								</xsl:otherwise>
+							</xsl:choose>
+						</fo:table-cell>
+					</fo:table-row>
+				</xsl:for-each>
+			</fo:table-body>
+		</fo:table>
 	</xsl:template>
 
 	<xsl:template match="Gunaharas" >
 
-		<fo:table width="135pt" padding-top="30pt" padding-bottom="27pt" table-layout="fixed"> <fo:table-body>
+		<fo:table width="118pt" space-before="8pt" space-after="8pt" table-layout="fixed">
+			<fo:table-column column-width="78pt"/>
+			<fo:table-column column-width="40pt"/>
+			<fo:table-body>
 		
 			<xsl:for-each select="Gunahara" >
 
 				<fo:table-row>
 
-					<fo:table-cell width="90pt" >
+					<fo:table-cell>
 
-						<fo:block   font-size="10pt" font-family="sans-serif">
+						<fo:block font-size="8.5pt" font-family="sans-serif">
 							<xsl:value-of select="@Name" />
 						</fo:block>
 
 					</fo:table-cell>
 
-					<fo:table-cell width="43pt">
+					<fo:table-cell>
 
-						<fo:block   font-size="10pt" font-family="sans-serif">
+						<fo:block font-size="8.5pt" font-family="sans-serif">
 							<xsl:value-of select="." />
 						</fo:block>
 
@@ -178,7 +75,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 
 	<xsl:template match="av:Chart" >
 
-		<fo:table  width="120pt" border-separation="1pt" table-layout="fixed">
+		<fo:table width="116pt" border-separation="1pt" table-layout="fixed">
+			<fo:table-column column-width="29pt"/>
+			<fo:table-column column-width="29pt"/>
+			<fo:table-column column-width="29pt"/>
+			<fo:table-column column-width="29pt"/>
 
 			<fo:table-body >
 
@@ -192,8 +93,8 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 				<fo:table-row> 
 					<xsl:apply-templates select="av:House[@No = 11]" />
 
-					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" height="43pt" width="60pt" > 
-						<fo:block padding-top="25" text-align="center"  font-size="10pt" font-family="sans-serif" font-weight="700"> 
+					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" > 
+						<fo:block padding-top="14pt" text-align="center" font-size="6.5pt" font-family="sans-serif" font-weight="700"> 
 							<xsl:value-of select="@Name" /> 
 						</fo:block> 
 					</fo:table-cell>
@@ -221,8 +122,8 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  xmlns:av="Ashtavarga" exclude-resu
 
 	<xsl:template match="av:House" >
 
-		<fo:table-cell  border-width="0.3pt" border-style="solid" height="21pt" width="30pt" padding-top="7pt"  padding-left="13pt" >
-			<fo:block  font-size="10pt" font-family="sans-serif" >
+		<fo:table-cell border-width="0.3pt" border-style="solid" width="29pt" padding-top="5pt" padding-bottom="5pt" >
+			<fo:block text-align="center" font-size="10pt" font-family="sans-serif" >
 				<xsl:value-of select="." />
 			</fo:block>
 		</fo:table-cell>

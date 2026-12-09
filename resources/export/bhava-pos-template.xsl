@@ -5,15 +5,22 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 
 	<xsl:template match="Bhava-Positions">
 		
-		<fo:table width="500pt" margin-top="40" table-layout="fixed" >
-			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5" >
+		<fo:table width="490pt" margin-top="40pt" table-layout="fixed" keep-with-next.within-page="always">
+			<fo:table-column column-width="490pt"/>
+			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5pt" padding-after="5pt" >
 				<fo:block text-align="center">
 					 Bhava Position
 				</fo:block>
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 	
-		<fo:table width="500pt" margin-top="10" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
+		<fo:table width="490pt" margin-top="10pt" table-layout="fixed" border-color="lightgray" border-left-style="solid" border-top-style="solid">
+			<fo:table-column column-width="50pt"/>
+			<fo:table-column column-width="85pt"/>
+			<fo:table-column column-width="90pt"/>
+			<fo:table-column column-width="90pt"/>
+			<fo:table-column column-width="90pt"/>
+			<fo:table-column column-width="85pt"/>
 	
 			<fo:table-header> <fo:table-row >
 	

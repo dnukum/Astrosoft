@@ -9,8 +9,9 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<xsl:param name="title"  />
 
 
-		<fo:table width="200pt" table-layout="fixed" margin-top="20pt">
-			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5">
+		<fo:table width="200pt" table-layout="fixed" margin-top="20pt" keep-with-next.within-page="always">
+			<fo:table-column column-width="200pt"/>
+			<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5pt" padding-after="5pt">
 				<fo:block text-align="center">
 				
 						<xsl:value-of select="$title" /> Information
@@ -19,10 +20,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 			</fo:table-cell></fo:table-row></fo:table-body>
 		</fo:table>
 		
-		<fo:table width="200pt" table-layout="fixed">
+		<fo:table width="220pt" table-layout="fixed">
+			<fo:table-column column-width="220pt"/>
 			<fo:table-body>
 				<fo:table-row>
-					<fo:table-cell width="200pt" padding-left="20pt">
+					<fo:table-cell padding-left="10pt">
 							
 						<xsl:call-template name="info-template" >
 							<xsl:with-param name="info-of" select="'Compactibility'" />

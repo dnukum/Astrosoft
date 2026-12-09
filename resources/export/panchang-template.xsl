@@ -112,27 +112,27 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 <xsl:param name="start"  />
 <xsl:param name="end"  />
 
-	<fo:table width="785pt" margin-top="25" table-layout="fixed" border-color="lightgray" >
+	<fo:table width="760pt" margin-top="25pt" table-layout="fixed" border-color="lightgray" >
 	
-			<fo:table-column column-width="45pt"/>
-			<fo:table-column column-width="50pt"/>
-			<fo:table-column column-width="95pt"/>
-			<fo:table-column column-width="75pt"/>
-			<fo:table-column column-width="45pt"/>
-			<fo:table-column column-width="75pt"/>
-			<fo:table-column column-width="75pt"/>
-			<fo:table-column column-width="45pt"/>
-			<fo:table-column column-width="45pt"/>
-			<fo:table-column column-width="75pt"/>
-			<fo:table-column column-width="80pt"/>
-			<fo:table-column column-width="80pt"/>
+			<fo:table-column column-width="46pt"/>
+			<fo:table-column column-width="51pt"/>
+			<fo:table-column column-width="83pt"/>
+			<fo:table-column column-width="73pt"/>
+			<fo:table-column column-width="43pt"/>
+			<fo:table-column column-width="73pt"/>
+			<fo:table-column column-width="73pt"/>
+			<fo:table-column column-width="43pt"/>
+			<fo:table-column column-width="43pt"/>
+			<fo:table-column column-width="76pt"/>
+			<fo:table-column column-width="78pt"/>
+			<fo:table-column column-width="78pt"/>
 
 
 		<fo:table-header> <fo:table-row >
 
 			<xsl:for-each select="Panchang-Information[$start]/Information" >
 
-				<fo:table-cell padding-left="5pt" padding-top="5pt"    border-color="lightgray" border-before-style="solid" border-after-style="solid" >
+				<fo:table-cell padding-left="3pt" padding-right="2pt" padding-top="5pt" border-color="lightgray" border-before-style="solid" border-after-style="solid" >
 					<fo:block  font-size="8pt" font-family="sans-serif" font-weight="700">
 						<xsl:value-of select="@Name" />
 					</fo:block>
@@ -150,7 +150,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 					<xsl:for-each select="Information" >
 		
-						<fo:table-cell padding-left="5pt" padding-top="5pt" border-color="lightgray" border-after-style="solid" >
+						<fo:table-cell padding-left="3pt" padding-right="2pt" padding-top="5pt" border-color="lightgray" border-after-style="solid" >
 							<fo:block  font-size="8pt" font-family="sans-serif" >
 								<xsl:value-of select="." />
 							</fo:block>

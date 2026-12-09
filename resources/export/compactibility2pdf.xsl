@@ -18,7 +18,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 	
 	<xsl:template match="Compatibility | Compactibility">
 
-		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+		<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" font-family="sans-serif">
 
 			<xsl:call-template name="page-layouts" />
 			
@@ -31,8 +31,10 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 					<fo:block>
 					
 							
-							<fo:table width="500pt" table-layout="fixed" >
-								<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5" padding-after="5">
+							<fo:table width="490pt" table-layout="fixed" >
+								<fo:table-column column-width="245pt"/>
+								<fo:table-column column-width="245pt"/>
+								<fo:table-body> <fo:table-row> <fo:table-cell padding-top="5pt" padding-after="5pt">
 									<fo:block text-align="center">
 							
 											<xsl:apply-templates select="Boy/Horoscope-Information"  > 
@@ -101,10 +103,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 				<fo:page-sequence master-reference="SimplePage">
 					<xsl:call-template name="header-footer" />
 					<fo:flow flow-name="xsl-region-body">
-						<fo:table width="500pt" margin-top="40" table-layout="fixed">
+						<fo:table width="490pt" margin-top="40pt" table-layout="fixed" keep-with-next.within-page="always">
+							<fo:table-column column-width="490pt"/>
 							<fo:table-body>
 								<fo:table-row>
-									<fo:table-cell padding-top="5" padding-after="5">
+									<fo:table-cell padding-top="5pt" padding-after="5pt">
 										<fo:block text-align="center">
 											Notes
 										</fo:block>
@@ -113,10 +116,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format" exclude-result-prefixes="fo">
 							</fo:table-body>
 						</fo:table>
 
-						<fo:table width="500pt" margin-top="10" table-layout="fixed" padding-left="20pt">
+						<fo:table width="490pt" margin-top="10pt" table-layout="fixed">
+							<fo:table-column column-width="490pt"/>
 							<fo:table-body>
 								<fo:table-row>
-									<fo:table-cell padding-top="5" padding-after="5">
+									<fo:table-cell padding-left="20pt" padding-top="5pt" padding-after="5pt">
 										<fo:block font-size="10pt" line-height="15pt">
 											<xsl:for-each select="Note-Line">
 												<fo:block space-after="6pt">

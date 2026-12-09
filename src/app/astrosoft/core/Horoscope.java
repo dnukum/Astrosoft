@@ -53,6 +53,7 @@ import app.astrosoft.ui.table.Table;
 import app.astrosoft.ui.table.TableData;
 import app.astrosoft.ui.table.TableDataFactory;
 import app.astrosoft.util.AstroUtil;
+import app.astrosoft.util.FileOps;
 import app.astrosoft.util.SwissHelper;
 import app.astrosoft.xps.yoga.YogaFinder;
 import app.astrosoft.xps.yoga.YogaResults;
@@ -763,7 +764,7 @@ public class Horoscope implements PreferenceChangeListener, Exportable, NotesOwn
 
 	public String createDocumentName() {
 
-		return AstroSoft.getPreferences().getAstrosoftFilesDir() + birthData.name() + "_Horoscope.pdf";
+		return AstroSoft.getPreferences().getAstrosoftFilesDir() + FileOps.sanitizeFileName(birthData.name()) + "_Horoscope.pdf";
 	}
 
 

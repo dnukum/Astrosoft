@@ -9,7 +9,11 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 	<xsl:template match="Chart">
 	
-		<fo:table width="180pt" border-separation="1pt" table-layout="fixed">
+		<fo:table width="224pt" border-separation="1pt" table-layout="fixed" keep-together.within-column="always">
+			<fo:table-column column-width="56pt"/>
+			<fo:table-column column-width="56pt"/>
+			<fo:table-column column-width="56pt"/>
+			<fo:table-column column-width="56pt"/>
 
 			<fo:table-body >
 
@@ -23,8 +27,8 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				<fo:table-row> 
 					<xsl:apply-templates select="House[@No = 11]" />
 
-					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" height="50pt" width="60pt" > 
-						<fo:block padding-top="40" text-align="center"  font-size="12pt" font-family="sans-serif" font-weight="700"> 
+					<fo:table-cell number-columns-spanned="2" number-rows-spanned="2" > 
+						<fo:block padding-top="40pt" text-align="center" font-size="9.5pt" font-family="sans-serif" font-weight="700"> 
 							<xsl:value-of select="@Name" /> 
 						</fo:block> 
 					</fo:table-cell>
@@ -56,11 +60,21 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 	<!-- ******************************************************************** -->
 
     <xsl:template match="House" >
-	<fo:table-cell  border-width="0.3pt" border-style="solid" height="50pt" width="60pt" >
+	<fo:table-cell  border-width="0.3pt" border-style="solid" height="48pt" width="56pt" >
 
-		<fo:table height="50pt" width="60pt" table-layout="fixed"> <fo:table-body>
+		<fo:table width="55pt" table-layout="fixed">
+			<fo:table-column column-width="18pt"/>
+			<fo:table-column column-width="19pt"/>
+			<fo:table-column column-width="18pt"/>
+			<fo:table-body>
 		
 			<xsl:choose>
+
+				<xsl:when test="count(Planet) = 0">
+					<fo:table-row>
+						<fo:table-cell number-columns-spanned="3"><fo:block/></fo:table-cell>
+					</fo:table-row>
+				</xsl:when>
 
 				<xsl:when test="count(Planet) = 1">
 
@@ -260,13 +274,27 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 				<xsl:otherwise>
 
-					<fo:table-row> <fo:table-cell>
-
-						<fo:block  font-size="10pt" font-family="sans-serif">
-							 <xsl:value-of select="." /> 
-						</fo:block>
-
-					</fo:table-cell></fo:table-row>
+					<xsl:for-each select="Planet[position() mod 3 = 1]">
+						<fo:table-row>
+							<xsl:apply-templates select="." mode="compact" />
+							<xsl:choose>
+								<xsl:when test="following-sibling::Planet[1]">
+									<xsl:apply-templates select="following-sibling::Planet[1]" mode="compact" />
+								</xsl:when>
+								<xsl:otherwise>
+									<fo:table-cell><fo:block/></fo:table-cell>
+								</xsl:otherwise>
+							</xsl:choose>
+							<xsl:choose>
+								<xsl:when test="following-sibling::Planet[2]">
+									<xsl:apply-templates select="following-sibling::Planet[2]" mode="compact" />
+								</xsl:when>
+								<xsl:otherwise>
+									<fo:table-cell><fo:block/></fo:table-cell>
+								</xsl:otherwise>
+							</xsl:choose>
+						</fo:table-row>
+					</xsl:for-each>
 
 				</xsl:otherwise>
 
@@ -291,7 +319,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 				<xsl:when test=". ='Asc' ">
 				
-					<fo:block text-align="center" font-family="Courier" font-size="10pt" font-weight="bold" font-style="italic">
+					<fo:block text-align="center" font-family="Courier" font-size="9pt" font-weight="bold" font-style="italic">
 						<xsl:value-of select="." />
 					</fo:block>
 				
@@ -299,7 +327,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 				<xsl:when test=". ='Mo' ">
 				
-					<fo:block text-align="center" font-family="Courier" font-size="10pt"  font-style="italic">
+					<fo:block text-align="center" font-family="Courier" font-size="9pt"  font-style="italic">
 						<xsl:value-of select="." />
 					</fo:block>
 				
@@ -307,7 +335,7 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 				
 				<xsl:otherwise>
 				
-					<fo:block text-align="center" font-family="sans-serif" font-size="10pt">
+					<fo:block text-align="center" font-family="sans-serif" font-size="9pt">
 						<xsl:value-of select="." />
 					</fo:block>
 			
@@ -320,6 +348,28 @@ xmlns:fo="http://www.w3.org/1999/XSL/Format"  exclude-result-prefixes="fo">
 
 		</fo:table-cell>
 
+	</xsl:template>
+
+	<xsl:template match="Planet" mode="compact">
+		<fo:table-cell padding-top="1pt">
+			<xsl:choose>
+				<xsl:when test=". ='Asc' ">
+					<fo:block text-align="center" font-family="Courier" font-size="6.5pt" font-weight="bold" font-style="italic">
+						<xsl:value-of select="." />
+					</fo:block>
+				</xsl:when>
+				<xsl:when test=". ='Mo' ">
+					<fo:block text-align="center" font-family="Courier" font-size="6.5pt" font-style="italic">
+						<xsl:value-of select="." />
+					</fo:block>
+				</xsl:when>
+				<xsl:otherwise>
+					<fo:block text-align="center" font-family="sans-serif" font-size="6.5pt">
+						<xsl:value-of select="." />
+					</fo:block>
+				</xsl:otherwise>
+			</xsl:choose>
+		</fo:table-cell>
 	</xsl:template>
 
 	<!-- ******************************************************************** -->

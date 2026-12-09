@@ -187,9 +187,28 @@ build.date=${tstamp.default}
 		</java>
 	</target>
 
-	<property name="testcase" value="app.astrosoft.ui.test.LegacyScreensRegressionTest" />
+	<target name="test-init">
+		<condition property="has.custom.testcase">
+			<isset property="testcase" />
+		</condition>
+		<property name="testcase" value="app.astrosoft.ui.test.LegacyScreensRegressionTest" />
+	</target>
 
-	<target name="test" description="Runs JUnit tests" depends="build">
+	<target name="test-pdf" depends="build,test-init" unless="has.custom.testcase">
+		<java fork="true" classname="org.junit.runner.JUnitCore" failonerror="true">
+			<classpath refid="classpath" />
+			<jvmarg value="-Dastrosoft.test.unattended=true" />
+			<jvmarg value="--add-exports=java.desktop/sun.awt=ALL-UNNAMED" />
+			<jvmarg value="--add-opens=java.desktop/sun.awt=ALL-UNNAMED" />
+			<jvmarg value="--add-exports=java.desktop/sun.awt.shell=ALL-UNNAMED" />
+			<jvmarg value="-Djava.util.logging.config.file=${log_prop}" />
+			<jvmarg value="-Djava.util.prefs.PreferencesFactory=app.astrosoft.pref.UserPreferencesFactory" />
+			<arg value="app.astrosoft.export.test.PdfExportRegressionTest" />
+			<arg value="app.astrosoft.core.test.FileNameSanitizationTest" />
+		</java>
+	</target>
+
+	<target name="test" description="Runs JUnit tests" depends="build,test-init,test-pdf">
 		<java fork="true" classname="org.junit.runner.JUnitCore" failonerror="true">
 			<classpath refid="classpath" />
 			<jvmarg value="-Dastrosoft.test.unattended=true" />
