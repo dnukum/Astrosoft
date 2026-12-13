@@ -73,12 +73,4 @@ public abstract class AstrosoftView extends JPanel {
 		setSize(panelSize);
 		setPreferredSize(panelSize);
 	}
-	
-	/*public AstrosoftView(Dimension viewSize, Point loc) {
-		this(viewSize, loc);
-		JPanel header = new JPanel();
-		header.add(table);
-		header.setPreferredSize(new Dimension(viewSize.width, headerHeight));
-		add(header, BorderLayout.PAGE_START);
-	}*/
 }

@@ -266,9 +266,10 @@ public class BalamCalendarFilterTest extends TestCase {
         Date refDate = istDate(2026, 10, 15, 10, 0);
         MyMuhurta muhurta = new MyMuhurta(refDate, refDate, CHENNAI, PERSON_1);
 
-        final List<Date[]> updates = new ArrayList<>();
+        final List<SubhaHoraSlice> boundSlices = new ArrayList<>();
         BalamCalendarPanel panel = new BalamCalendarPanel(
-            muhurta, (s, e) -> updates.add(new Date[] { s, e }), PERSON_1, PERSON_2);
+            muhurta, (s, e) -> {}, PERSON_1, PERSON_2);
+        panel.setSliceSelectionListener(boundSlices::add);
         try {
             JTable table = findTable(panel);
             assertNotNull(table);
@@ -282,19 +283,17 @@ public class BalamCalendarFilterTest extends TestCase {
             }
             assertTrue("Subha Hora Timings list must be populated", sliceList.getModel().getSize() > 0);
 
+            boundSlices.clear();
             if (sliceList.getModel().getSize() > 1) {
                 sliceList.setSelectedIndex(1);
+            } else {
+                sliceList.setSelectedIndex(0);
             }
             SubhaHoraSlice chosen = sliceList.getSelectedValue();
             assertNotNull(chosen);
-
-            JButton updateBtn = findButton(panel, "Update");
-            assertNotNull(updateBtn);
-            assertTrue(updateBtn.isEnabled());
-            updateBtn.doClick();
-
-            assertEquals(1, updates.size());
-            assertEquals("Update action received chosen Subha Hora Timing start", chosen.getStart(), updates.get(0)[0].getTime());
+            assertFalse("Selecting a Subha Hora slice must trigger sliceSelectionListener", boundSlices.isEmpty());
+            assertEquals("Bound slice must match selected Subha Hora Timing",
+                chosen.getStart(), boundSlices.get(boundSlices.size() - 1).getStart());
         } finally {
             panel.removeNotify();
         }

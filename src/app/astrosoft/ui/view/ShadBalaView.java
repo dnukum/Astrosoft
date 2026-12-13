@@ -35,17 +35,10 @@ public class ShadBalaView extends AstrosoftView {
 
 	private static final Dimension planetBalaTableSize = new Dimension(710, 222);
 	private static final Dimension bhavaBalaTableSize = new Dimension(630, 288);
-	private static final Dimension tabbedPaneSize = new Dimension(750, 380);
-	private static final Dimension panelSize = new Dimension(
-			tabbedPaneSize.width, tabbedPaneSize.height + 20);
 	
-	/*
-	 * Creates a new instance of EphPanel
-	 * 
-	 */
 	public ShadBalaView(String title, ShadBala shadBala, Point loc) {
 
-		super(title, panelSize, loc);
+		super(title, new Dimension(750, 400), loc);
 		this.shadBala = shadBala;
 
 		TitledTable shadBalaTablePanel = makeFittedTitledTable(makePlanetBalaTable(), planetBalaTableSize);

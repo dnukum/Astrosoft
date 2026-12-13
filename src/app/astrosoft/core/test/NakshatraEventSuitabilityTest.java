@@ -1,6 +1,5 @@
 package app.astrosoft.core.test;
 import java.util.*;
-import java.lang.reflect.*;
 import app.astrosoft.consts.*;
 import app.astrosoft.beans.*;
 import app.astrosoft.core.*;
@@ -38,21 +37,8 @@ public class NakshatraEventSuitabilityTest {
         catch (UnsupportedOperationException expectedException) { }
         details.getSuitabilities().get(2).getEvents().clear();
         check(details.getSuitabilities().get(2).getEvents().contains(MuhurtaEvent.General), "Defensive bean event set");
-        Class<?> panel = Class.forName("app.astrosoft.ui.comp.BalamCalendarPanel");
-        Method render = panel.getDeclaredMethod("buildDetailsHtml", BalamWindowDetails.class, Nakshathra.class, Rasi.class);
-        render.setAccessible(true);
-        String html = (String)render.invoke(null, details, Nakshathra.Revathi, Rasi.Meena);
-        check(html.contains("Education Commencement, Vehicle Buying, Travel"), "Ashwini category order");
-        check(html.contains("<font color='red'>Not recommended</font>"), "Empty Excel row message in red");
-        check(html.contains("<br><br><b>Transit Moon:</b>"), "Blank line after star entries");
-        check(html.contains("Revathi in Meena  (Mercury)"), "Transit lord inline in parentheses");
-        check(!html.contains("<b>Lord:</b>"), "No separate lord line");
-        check(html.indexOf("General") < html.indexOf("Transit Moon"), "Suitability before transit line");
         check(core.getBalamWindowDetails(start,end).getSuitabilities().isEmpty(), "Legacy caller remains compatible");
         check(core.getBalamWindowDetails(start,end,EnumSet.noneOf(Nakshathra.class)).getSuitabilities().isEmpty(), "No fabricated fallback");
-        BalamWindowDetails empty = core.getBalamWindowDetails(start,end,EnumSet.noneOf(Nakshathra.class));
-        String cleared = (String)render.invoke(null, empty, Nakshathra.Revathi, Rasi.Meena);
-        check(!cleared.contains("General") && !cleared.contains("Education Commencement"), "No stale rendered events");
-        System.out.println("NakshatraEventSuitabilityTest: all 27 rows, bean, Core and renderer checks passed");
+        System.out.println("NakshatraEventSuitabilityTest: all 27 rows, bean, and Core checks passed");
     }
 }

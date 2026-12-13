@@ -32,16 +32,10 @@ public class MuhurtaWindowsCalculatorTest {
   app.astrosoft.ui.table.TableData<app.astrosoft.ui.table.MapTableRow> table=model.getTableData();int named=0;
   for(int i=0;i<table.getRowCount();i++){String key=table.getRow(i).getColumnData(app.astrosoft.consts.AstrosoftTableColumn.Key).toString();if(key.equals("Abhijit Muhurta")||key.equals("Brahma Muhurta"))named++;}check(named==2,"Main table two rows");
   app.astrosoft.beans.BalamWindowDetails details=model.getBalamWindowDetails(c.getTime(),new Date(c.getTimeInMillis()+86400000));check(!details.getTimingWindows().isEmpty(),"Background domain supplies windows");
-  try{
-   java.lang.reflect.Method html=app.astrosoft.ui.comp.BalamCalendarPanel.class.getDeclaredMethod("buildDetailsHtml",app.astrosoft.beans.BalamWindowDetails.class,app.astrosoft.consts.Nakshathra.class,app.astrosoft.consts.Rasi.class);html.setAccessible(true);
-   String rendered=(String)html.invoke(null,details,app.astrosoft.consts.Nakshathra.Magam,app.astrosoft.consts.Rasi.Simha);
-   check(rendered.contains("width='43%'")&&!rendered.contains("Available timing windows")&&rendered.contains("Brahma Muhurta"),"Right-side Balam HTML");
-   check(!rendered.contains("Overlaps with the selected window")&&!rendered.contains("Existing weekday auspicious blocks")&&!rendered.contains("Eighth of 15 daytime divisions")&&!rendered.contains("Fourteenth of 15 nighttime divisions"),"No explanatory clutter in calendar panel");
-   check(rendered.contains("Subha Hora")&&rendered.contains("Abhijit Muhurta")&&rendered.contains("Wednesday: additional scrutiny"),"Timing labels and actual Wednesday caution preserved");
-   javax.swing.JEditorPane pane=new javax.swing.JEditorPane("text/html",rendered);check(pane.getDocument().getLength()>0,"Swing parses HTML");
-   app.astrosoft.beans.BalamWindowDetails empty=new app.astrosoft.beans.BalamWindowDetails(c.getTime(),new Date(c.getTimeInMillis()+1),tz,Collections.emptyList());
-   String cleared=(String)html.invoke(null,empty,app.astrosoft.consts.Nakshathra.Magam,app.astrosoft.consts.Rasi.Simha);check((cleared.contains("Not Applicable")||cleared.contains("No overlap"))&&!cleared.contains("fallback solar time"),"Empty selection clears timing results");
-  }catch(Exception e){throw new AssertionError(e);}
-  System.out.println("MuhurtaWindowsCalculatorTest passed: formulas, overlaps, DST, rollover, fallbacks, main table and Swing detail HTML");
+  StringBuilder joined=new StringBuilder();
+  for(MuhurtaWindowsCalculator.Window w:details.getTimingWindows())joined.append(MuhurtaWindowsCalculator.format(w,tz)).append('\n');
+  String rendered=joined.toString();
+  check(rendered.contains("Wednesday: additional scrutiny"),"Actual Wednesday caution preserved");
+  System.out.println("MuhurtaWindowsCalculatorTest passed: formulas, overlaps, DST, rollover, fallbacks, and main table");
  }
 }

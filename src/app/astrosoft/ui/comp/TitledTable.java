@@ -38,17 +38,10 @@ public class TitledTable extends JPanel {
 		this();
 		this.table = table;
 		JPanel labelPanel = new JPanel();
-		//JPanel tablePanel = new JPanel();
 		
 		Dimension scaledSize = UIUtil.scaleDim(tableSize);
 		scrollPane = new JScrollPane(table);
 		scrollPane.setPreferredSize(scaledSize);
-		
-		/*tablePanel.setLayout(new BorderLayout());
-		
-		tablePanel.setPreferredSize(tableSize);
-		tablePanel.add(table.getTableHeader(), BorderLayout.PAGE_START);
-		tablePanel.add(table, BorderLayout.PAGE_END);*/
 		
 		if (title != null){
 			labelPanel.add(title);
@@ -71,8 +64,6 @@ public class TitledTable extends JPanel {
 			add(footer, BorderLayout.PAGE_END);
 		}
 		scrollPaneBorder = scrollPane.getBorder();
-		//setBorder(UIConsts.getTitleBorder("abc"));
-		
 	}
 	
 	public TitledTable(AstrosoftTable table, Dimension tableSize){

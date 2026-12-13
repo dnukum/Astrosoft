@@ -545,7 +545,7 @@ public class PrintDialog extends AstrosoftDialog {
 
 					if (exportXml && doc != null) {
 						doc.saveToFile(xmlFile);
-						log.info("Saved Muhurta XML to: " + xmlFile);
+						log.fine("Saved Muhurta XML to: " + xmlFile);
 					}
 
 					if (exportMd && muhurta != null) {
@@ -563,7 +563,7 @@ public class PrintDialog extends AstrosoftDialog {
 						try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(mdFile), java.nio.charset.StandardCharsets.UTF_8))) {
 							w.write(sb.toString());
 						}
-						log.info("Saved Muhurta Markdown to: " + mdFile);
+						log.fine("Saved Muhurta Markdown to: " + mdFile);
 					}
 
 					if (exportPdf && muhurta != null) {
@@ -576,7 +576,7 @@ public class PrintDialog extends AstrosoftDialog {
 						try {
 							AstrosoftExporter.export2Xml(AstrosoftExporter.Type.Horosocope, eventH, tempXml.getAbsolutePath());
 							FOPTransformer.exportToPDF(tempXml.getAbsolutePath(), AstrosoftExporter.Type.Horosocope.getTemplate(), pdfFile);
-							log.info("Exported Muhurta PDF to: " + pdfFile);
+							log.fine("Exported Muhurta PDF to: " + pdfFile);
 						} finally {
 							if (tempXml.exists()) tempXml.delete();
 						}

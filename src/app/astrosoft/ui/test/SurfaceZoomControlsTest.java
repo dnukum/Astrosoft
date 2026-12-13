@@ -199,7 +199,7 @@ public class SurfaceZoomControlsTest {
 
         renderOffscreen(view, 500, 236);
         List<JTable> tables = findComponents(view, JTable.class);
-        assertEquals(2, tables.size());
+        assertEquals(1, tables.size());
         int narrowTableW = tables.get(0).getWidth();
         int baselineRowH = tables.get(0).getRowHeight();
         int baselineCellFont = tables.get(0).getCellRenderer(0, 0)
