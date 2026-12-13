@@ -18,8 +18,6 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
-import java.util.GregorianCalendar;
-import java.util.TimeZone;
 
 import static org.junit.Assert.*;
 
@@ -192,9 +190,13 @@ public class MyMuhurtaSliderUiTest {
             BoundedHoraSlider slider = findComponent(view, BoundedHoraSlider.class, null);
             JCheckBox balamCb = findComponent(view, JCheckBox.class, "Balam Calendar");
             assertNotNull(slider);
-            assertNotNull(balamCb);
             assertTrue("Slider slot must remain visible even when no person is loaded", slider.isVisible());
-            assertFalse("Balam Calendar checkbox must be disabled when no person is loaded", balamCb.isEnabled());
+            assertNull("Balam Calendar checkbox must be hidden when no person is loaded", balamCb);
+            Container slot1 = slider.getParent();
+            assertNotNull(slot1);
+            Container chartsPanel = slot1.getParent();
+            assertNotNull(chartsPanel);
+            assertEquals("chartsPanel must contain only slot1 (no empty slot2 white box)", 1, chartsPanel.getComponentCount());
         });
         System.out.println("\n--- PASS: testZeroPersonStateKeepsSliderVisible (0.00s)\ntestZeroPersonStateKeepsSliderVisible ... ok");
     }

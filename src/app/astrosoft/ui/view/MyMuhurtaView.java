@@ -23,7 +23,6 @@ import app.astrosoft.consts.Language;
 import app.astrosoft.consts.RahuNode;
 import app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice;
 import app.astrosoft.core.Horoscope;
-import app.astrosoft.core.Panchang;
 import app.astrosoft.core.MyMuhurta;
 import app.astrosoft.core.MuhurtaDocument;
 import app.astrosoft.core.SignTransitionWindowFinder;
@@ -31,10 +30,7 @@ import app.astrosoft.beans.Place;
 import app.astrosoft.beans.PlanetaryInfo;
 import app.astrosoft.beans.SignTransition;
 import app.astrosoft.ui.AstroSoft;
-import app.astrosoft.ui.comp.CalendarChooser;
-import app.astrosoft.ui.comp.CalendarSpinner;
 import app.astrosoft.ui.comp.Chart;
-import app.astrosoft.ui.comp.DateListener;
 import app.astrosoft.ui.table.MapTableRow;
 import app.astrosoft.ui.table.TableData;
 import app.astrosoft.ui.util.UIConsts;
@@ -44,8 +40,6 @@ import app.astrosoft.beans.MuhurtaProfile;
 import app.astrosoft.ui.dlg.MuhurtaProfileDialog;
 import app.astrosoft.ui.dlg.OptionDialog;
 import app.astrosoft.consts.Varga;
-import java.util.EnumMap;
-import app.astrosoft.consts.Planet;
 import app.astrosoft.consts.Rasi;
 import java.awt.Color;
 import java.awt.Font;
@@ -1112,36 +1106,64 @@ public class MyMuhurtaView extends AstrosoftView {
         }
 
         int footerH = UIUtil.scalePx(26);
+        boolean isTamil = AstroSoft.getPreferences() == null ? false : AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
+        Horoscope p1Horo = person1Profile != null ? person1Profile.getHoroscope() : null;
+        Horoscope p2Horo = person2Profile != null ? person2Profile.getHoroscope() : null;
+        boolean hasAnyPerson = (person1Profile != null || person2Profile != null);
+        boolean balamPlaced = false;
+
         JPanel slot1 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
         slot1.setOpaque(false);
         slot1.add(muhurtaRasiChart, BorderLayout.CENTER);
         horaSlider.setPreferredSize(new Dimension(currentChartDim.width, footerH));
-        slot1.add(horaSlider, BorderLayout.SOUTH);
+        if (p1Horo == null && p2Horo == null && hasAnyPerson) {
+            JPanel slot1South = new JPanel(new BorderLayout(0, UIUtil.scalePx(2)));
+            slot1South.setOpaque(false);
+            slot1South.add(horaSlider, BorderLayout.NORTH);
+            JPanel balamCheckWrap = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 0));
+            balamCheckWrap.setOpaque(false);
+            balamCheckWrap.setPreferredSize(new Dimension(currentChartDim.width, footerH));
+            balamCheckWrap.add(balamCheckBox);
+            slot1South.add(balamCheckWrap, BorderLayout.SOUTH);
+            slot1.add(slot1South, BorderLayout.SOUTH);
+            balamPlaced = true;
+        } else {
+            slot1.add(horaSlider, BorderLayout.SOUTH);
+        }
         chartsPanel.add(slot1);
 
-        boolean isTamil = AstroSoft.getPreferences() == null ? false : AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
-        Horoscope p1Horo = person1Profile != null ? person1Profile.getHoroscope() : null;
-        JPanel slot2 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
-        slot2.setOpaque(false);
         if (p1Horo != null) {
+            JPanel slot2 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
+            slot2.setOpaque(false);
             slot2.add(createPersonChart(isTamil ? "நபர் 1" : "Person 1", p1Horo), BorderLayout.CENTER);
-        } else {
-            slot2.add(Box.createRigidArea(currentChartDim), BorderLayout.CENTER);
+            JPanel balamCheckWrap = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 0));
+            balamCheckWrap.setOpaque(false);
+            balamCheckWrap.setPreferredSize(new Dimension(currentChartDim.width, footerH));
+            balamCheckWrap.add(balamCheckBox);
+            slot2.add(balamCheckWrap, BorderLayout.SOUTH);
+            chartsPanel.add(slot2);
+            balamPlaced = true;
         }
-        JPanel balamCheckWrap = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 0));
-        balamCheckWrap.setOpaque(false);
-        balamCheckWrap.setPreferredSize(new Dimension(currentChartDim.width, footerH));
-        balamCheckWrap.add(balamCheckBox);
-        slot2.add(balamCheckWrap, BorderLayout.SOUTH);
-        chartsPanel.add(slot2);
 
-        Horoscope p2Horo = person2Profile != null ? person2Profile.getHoroscope() : null;
         if (p2Horo != null) {
             JPanel slot3 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
             slot3.setOpaque(false);
             slot3.add(createPersonChart(isTamil ? "நபர் 2" : "Person 2", p2Horo), BorderLayout.CENTER);
-            slot3.add(Box.createRigidArea(new Dimension(currentChartDim.width, footerH)), BorderLayout.SOUTH);
+            if (!balamPlaced) {
+                JPanel balamCheckWrap = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 0));
+                balamCheckWrap.setOpaque(false);
+                balamCheckWrap.setPreferredSize(new Dimension(currentChartDim.width, footerH));
+                balamCheckWrap.add(balamCheckBox);
+                slot3.add(balamCheckWrap, BorderLayout.SOUTH);
+                balamPlaced = true;
+            } else {
+                slot3.add(Box.createRigidArea(new Dimension(currentChartDim.width, footerH)), BorderLayout.SOUTH);
+            }
             chartsPanel.add(slot3);
+        }
+
+        if (!balamPlaced && balamCheckBox.isSelected()) {
+            hideBalamFlyout();
         }
 
         resizeChartViewport();
