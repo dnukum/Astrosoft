@@ -16,7 +16,6 @@ import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
@@ -163,9 +162,10 @@ public class MyMuhurtaUiScaleTest {
         }
         assertTrue("Expected Scrollable inspectorContent in BalamCalendarPanel", foundBalamInspector);
 
-        JList<?> sliceList = balam.getSliceList();
-        assertNotNull(sliceList);
-        assertTrue("SliceList fixedCellHeight should be positive", sliceList.getFixedCellHeight() > 0);
+        assertNotNull("Slice pill list must not be null", balam.getSliceButtons());
+        for (javax.swing.JToggleButton pill : balam.getSliceButtons()) {
+            assertTrue("Slice pill preferred height should be positive", pill.getPreferredSize().height > 0);
+        }
 
         List<JScrollPane> scrolls = findAll(balam, JScrollPane.class);
         assertFalse("BalamCalendarPanel should have scroll panes", scrolls.isEmpty());

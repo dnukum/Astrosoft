@@ -143,7 +143,7 @@ public enum AstrosoftTableColumn {
 	},
     Match {
         @Override
-        public String toString() { return "Match"; }
+        public String toString() { return "Star/Nakshatra"; }
     },
 	TaraBalam {
 		public String toString() { return "Self: Tara"; }
@@ -221,13 +221,5 @@ public enum AstrosoftTableColumn {
 	public String toString(Language lang) {
 
 		return Internalization.getString(lang, this.name());
-	}
-
-	public static void main(String[] args) {
-		AstrosoftTableColumn col = AstrosoftTableColumn.Sun;
-
-		System.out.println(House);
-		System.out.println(Bhava);
-		
 	}
 }

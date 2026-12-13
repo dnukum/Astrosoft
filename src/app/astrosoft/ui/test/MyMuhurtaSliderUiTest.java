@@ -226,8 +226,6 @@ public class MyMuhurtaSliderUiTest {
                     balam = findComponent(view, app.astrosoft.ui.comp.BalamCalendarPanel.class, null);
                 }
                 assertNotNull("balam panel", balam);
-                JList<app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice> sliceList = balam.getSliceList();
-                assertNotNull("sliceList", sliceList);
 
                 // Bind slice on a different day (10 days later) already at index 0
                 Date newStart = new Date(now.getTime() + 10L * 24 * 60 * 60_000L + 3 * 60 * 60_000L);
@@ -238,22 +236,11 @@ public class MyMuhurtaSliderUiTest {
                                 app.astrosoft.consts.WeekDay.Thursday, app.astrosoft.consts.Paksha.Krishna,
                                 null, null,
                                 "Brahma", "Taitula", "Thu, 24 Dec 2026");
-                DefaultListModel<app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice> model = new DefaultListModel<>();
-                model.addElement(slice);
-                sliceList.setModel(model);
-                sliceList.setSelectedIndex(0);
-                sliceList.setSize(300, 80);
-                sliceList.getPreferredSize();
-                sliceList.doLayout();
+                balam.setSlicesForTest(java.util.Collections.singletonList(slice));
+                assertEquals("slice pill count", 1, balam.getSliceButtons().size());
 
-                // Simulate user clicking the already-selected slice at index 0
-                Rectangle bounds = sliceList.getCellBounds(0, 0);
-                assertNotNull("cellBounds(0,0)", bounds);
-                MouseEvent click = new MouseEvent(sliceList, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0,
-                        bounds.x + 5, bounds.y + 5, 1, false);
-                for (java.awt.event.MouseListener ml : sliceList.getMouseListeners()) {
-                    ml.mouseClicked(click);
-                }
+                // Simulate user clicking the already-selected slice pill at index 0
+                balam.getSliceButtons().get(0).doClick();
 
                 assertEquals("Clicking already-selected slice must bind its start instant", newStart, view.getEffectiveInstant());
                 assertFalse("Clicking slice must not dirty MuhurtaDocument", doc.isModified());
@@ -412,5 +399,64 @@ public class MyMuhurtaSliderUiTest {
                     chart.getChartData().getAscendant());
         });
         System.out.println("\n--- PASS: testRefreshChartsPreservesPreviewPlanets (0.00s)\ntestRefreshChartsPreservesPreviewPlanets ... ok");
+    }
+
+    private static JLabel findLabelStartingWith(Container root, String prefix) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JLabel && ((JLabel) c).getText() != null && ((JLabel) c).getText().startsWith(prefix)) {
+                return (JLabel) c;
+            }
+            if (c instanceof Container) {
+                JLabel found = findLabelStartingWith((Container) c, prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void testMuhurtaChartCheckHiddenForNoneAndPersonalBalam() throws Exception {
+        runOnEdt(() -> {
+            MyMuhurtaView view = new MyMuhurtaView(new Point(0, 0), sampleProfile());
+            Date now = new Date(1797040020000L);
+            MuhurtaDocument doc = new MuhurtaDocument("Test", now, now, samplePlace(), sampleProfile(), null);
+            view.loadDocument(doc);
+
+            app.astrosoft.ui.comp.BalamCalendarPanel balam =
+                    findComponent(view, app.astrosoft.ui.comp.BalamCalendarPanel.class, null);
+            if (balam == null) {
+                JCheckBox balamCb = findComponent(view, JCheckBox.class, "Balam Calendar");
+                assertNotNull("Balam Calendar checkbox must exist", balamCb);
+                balamCb.doClick();
+                balam = findComponent(view, app.astrosoft.ui.comp.BalamCalendarPanel.class, null);
+            }
+            assertNotNull("BalamCalendarPanel must be present", balam);
+
+            JLabel checkTitle = findLabelStartingWith(balam, "Muhurta Chart Check");
+            assertNotNull("Muhurta Chart Check title label must exist", checkTitle);
+            Container checkCallout = checkTitle.getParent();
+            assertNotNull("Muhurta Chart Check callout container must exist", checkCallout);
+
+            JComboBox<app.astrosoft.core.BalamFilterMode> filterCombo = balam.getFilterCombo();
+            assertNotNull("Event Rule JComboBox must exist", filterCombo);
+
+            // Default NONE -> hidden
+            assertFalse("Muhurta Chart Check must be hidden for NONE", checkCallout.isVisible());
+
+            // PERSONAL_BALAM -> hidden
+            filterCombo.setSelectedItem(app.astrosoft.core.BalamFilterMode.PERSONAL_BALAM);
+            assertFalse("Muhurta Chart Check must be hidden for PERSONAL_BALAM", checkCallout.isVisible());
+
+            // Event category (MARRIAGE) -> visible
+            filterCombo.setSelectedItem(app.astrosoft.core.BalamFilterMode.MARRIAGE);
+            assertTrue("Muhurta Chart Check must be visible for event category MARRIAGE", checkCallout.isVisible());
+            assertTrue("Title must reflect Marriage", checkTitle.getText().contains("Marriage"));
+
+            // Back to NONE -> hidden again
+            filterCombo.setSelectedItem(app.astrosoft.core.BalamFilterMode.NONE);
+            assertFalse("Muhurta Chart Check must be hidden when switched back to NONE", checkCallout.isVisible());
+        });
+        System.out.println("\n--- PASS: testMuhurtaChartCheckHiddenForNoneAndPersonalBalam (0.00s)\ntestMuhurtaChartCheckHiddenForNoneAndPersonalBalam ... ok");
     }
 }

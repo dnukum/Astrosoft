@@ -11,12 +11,10 @@ import java.util.TimeZone;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JList;
 import javax.swing.JTable;
 
 import junit.framework.TestCase;
 
-import app.astrosoft.beans.BalamDateCell;
 import app.astrosoft.beans.BalamRowBean;
 import app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice;
 import app.astrosoft.beans.ChandraBalamResult;
@@ -276,20 +274,15 @@ public class BalamCalendarFilterTest extends TestCase {
             table.setRowSelectionInterval(10, 10);
 
             long start = System.currentTimeMillis();
-            JList<SubhaHoraSlice> sliceList = panel.getSliceList();
-            assertNotNull("Subha Hora Timings list must be present", sliceList);
-            while (sliceList.getModel().getSize() == 0 && System.currentTimeMillis() - start < 3000) {
+            while (panel.getSlices().isEmpty() && System.currentTimeMillis() - start < 3000) {
                 Thread.sleep(50);
             }
-            assertTrue("Subha Hora Timings list must be populated", sliceList.getModel().getSize() > 0);
+            assertTrue("Subha Hora Timings must be populated", !panel.getSlices().isEmpty());
 
             boundSlices.clear();
-            if (sliceList.getModel().getSize() > 1) {
-                sliceList.setSelectedIndex(1);
-            } else {
-                sliceList.setSelectedIndex(0);
-            }
-            SubhaHoraSlice chosen = sliceList.getSelectedValue();
+            int targetIdx = panel.getSlices().size() > 1 ? 1 : 0;
+            panel.getSliceButtons().get(targetIdx).doClick();
+            SubhaHoraSlice chosen = panel.getSelectedSlice();
             assertNotNull(chosen);
             assertFalse("Selecting a Subha Hora slice must trigger sliceSelectionListener", boundSlices.isEmpty());
             assertEquals("Bound slice must match selected Subha Hora Timing",
