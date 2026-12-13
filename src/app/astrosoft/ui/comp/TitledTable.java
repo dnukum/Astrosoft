@@ -86,6 +86,17 @@ public class TitledTable extends JPanel {
 	public void setScrollPaneSize(Dimension size){
 		scrollPane.setPreferredSize(UIUtil.scaleDim(size));
 	}
+
+	/** Sets the scroll pane preferred size using already-scaled pixel dimensions. */
+	public void setScrollPanePreferredSizeRaw(Dimension rawSize) {
+		if (scrollPane != null && rawSize != null) {
+			scrollPane.setPreferredSize(rawSize);
+		}
+	}
+
+	public JScrollPane getScrollPane() {
+		return scrollPane;
+	}
 	
 	public void removeScrollPaneBorder(){
 		scrollPane.setBorder(BorderFactory.createEmptyBorder());

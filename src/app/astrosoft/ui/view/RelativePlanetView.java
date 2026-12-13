@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -280,9 +281,10 @@ public class RelativePlanetView extends JPanel {
 		// Build the 2 clean perspective panels
 		JPanel positionsPanel = createPositionsPanel(planetaryInfo, sortedPlanets, planetRasi, planetPos, ascRasi);
 		shadbalaBarPanel = new ShadbalaBarPanel(shadBala);
+		JPanel shadbalaTabContent = shadbalaBarPanel.buildTabContainer();
 
 		positionsScroll = wrapBorderlessScroll(positionsPanel);
-		shadbalaScroll = wrapBorderlessScroll(shadbalaBarPanel);
+		shadbalaScroll = wrapBorderlessScroll(shadbalaTabContent);
 
 		contentCards.add(positionsScroll, TAB_POSITIONS);
 		contentCards.add(shadbalaScroll, TAB_SHADBALA);
@@ -427,6 +429,7 @@ public class RelativePlanetView extends JPanel {
 		}
 		if (popoutBtn != null) {
 			popoutBtn.setBounds(btnX, btnY, btnW, btnH);
+			btnX += btnW + UIUtil.scalePx(4);
 		}
 		int padX = UIUtil.scalePx(18);
 		int topInset = UIUtil.scalePx(30);
@@ -435,10 +438,12 @@ public class RelativePlanetView extends JPanel {
 				Math.max(UIUtil.scalePx(40), currentH - bottomInset));
 		if (pillBar != null) {
 			Dimension pillPref = pillBar.getPreferredSize();
-			int pillW = Math.max(UIUtil.scalePx(232), pillPref != null ? pillPref.width : UIUtil.scalePx(232));
+			int pillW = pillPref != null ? pillPref.width : UIUtil.scalePx(160);
 			int pillH = Math.max(UIUtil.scalePx(24), pillPref != null ? pillPref.height : UIUtil.scalePx(24));
-			pillBar.setBounds(Math.max(titleX + titleW + UIUtil.scalePx(8), currentW - pillW - UIUtil.scalePx(13)),
-					topY, pillW, pillH);
+			int minPillX = (floatingMode ? titleX + titleW : btnX) + UIUtil.scalePx(8);
+			int centeredX = (currentW - pillW) / 2;
+			int pillX = Math.max(minPillX, Math.min(centeredX, currentW - pillW - UIUtil.scalePx(13)));
+			pillBar.setBounds(pillX, topY, pillW, pillH);
 			pillBar.doLayout();
 		}
 		contentCards.validate();
@@ -828,21 +833,26 @@ public class RelativePlanetView extends JPanel {
 	// Tab 4: Shadbala Colored Horizontal Bar Panel
 	// -------------------------------------------------------------------------
 	private class ShadbalaBarPanel extends JPanel {
+		private final ShadBala shadBala;
 		private final List<ShadBalaBarView.PlanetBalaItem> items = new ArrayList<>();
 		private double scaleMax = 100.0;
 		private int hoveredIndex = -1;
+		private Planet selectedPlanet = Planet.Sun;
+		private boolean sortByScore = false;
+		private final JButton sortBtn;
+		private final ShadbalaDetailStrip detailStrip;
 
 		private static final int TRACK_X = 66;
 		private static final int PCT_WIDTH = 55;
-		private static final int START_Y = 14;
-		private static final int ROW_HEIGHT = 18;
+		private static final int START_Y = 28;
+		private static final int ROW_HEIGHT = 20;
 		private static final int BAR_HEIGHT = 12;
 
 		private final DecimalFormat pctFmt = new DecimalFormat("0.0'%'");
-		private final DecimalFormat valFmt = new DecimalFormat("0.00");
-		private final DecimalFormat rupaFmt = new DecimalFormat("0.00");
 
 		public ShadbalaBarPanel(ShadBala shadBala) {
+			this.shadBala = shadBala;
+			setLayout(null);
 			setOpaque(false);
 			if (shadBala != null) {
 				List<ShadBalaBarView.PlanetBalaItem> extracted = ShadBalaBarView.extractItems(shadBala);
@@ -853,10 +863,29 @@ public class RelativePlanetView extends JPanel {
 						maxP = item.balaPercent;
 					}
 				}
-				// Traditional astrological order: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn
-				Collections.sort(items, Comparator.comparingInt(o -> o.planet.ordinal()));
+				applySortOrder();
 				scaleMax = Math.max(100.0, maxP);
 			}
+
+			sortBtn = new JButton("Sort") {
+				@Override
+				protected void paintComponent(Graphics g) {
+					paintPillButton(g, this, sortByScore);
+				}
+			};
+			sortBtn.setFont(UIUtil.getFont(Font.BOLD, 10));
+			sortBtn.setMargin(new java.awt.Insets(0, 0, 0, 0));
+			sortBtn.setFocusPainted(false);
+			sortBtn.setBorderPainted(false);
+			sortBtn.setContentAreaFilled(false);
+			sortBtn.setOpaque(false);
+			sortBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			sortBtn.setToolTipText("Rank planets by Shadbala score (High to Low)");
+			sortBtn.addActionListener(e -> setSortByScore(!sortByScore));
+			add(sortBtn);
+
+			detailStrip = new ShadbalaDetailStrip();
+			updateDetailStrip();
 
 			ToolTipManager.sharedInstance().registerComponent(this);
 
@@ -865,11 +894,111 @@ public class RelativePlanetView extends JPanel {
 				public void mouseMoved(MouseEvent e) {
 					int prev = hoveredIndex;
 					hoveredIndex = getRowAt(e.getPoint());
+					setCursor(Cursor.getPredefinedCursor(hoveredIndex >= 0 ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
 					if (prev != hoveredIndex) {
 						repaint();
 					}
 				}
 			});
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					int idx = getRowAt(e.getPoint());
+					if (idx >= 0 && idx < items.size()) {
+						selectPlanet(items.get(idx).planet);
+					}
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e) {
+					if (hoveredIndex != -1) {
+						hoveredIndex = -1;
+						setCursor(Cursor.getDefaultCursor());
+						repaint();
+					}
+				}
+			});
+		}
+
+		public JPanel buildTabContainer() {
+			JPanel inner = new JPanel(new BorderLayout(0, UIUtil.scalePx(8)));
+			inner.setOpaque(false);
+			inner.add(this, BorderLayout.NORTH);
+			if (!items.isEmpty()) {
+				inner.add(detailStrip, BorderLayout.CENTER);
+			}
+			return new ScrollableNorthPanel(inner);
+		}
+
+		public Planet getSelectedPlanet() {
+			return selectedPlanet;
+		}
+
+		public void selectPlanet(Planet planet) {
+			if (planet == null) return;
+			this.selectedPlanet = planet;
+			updateDetailStrip();
+			repaint();
+		}
+
+		private void updateDetailStrip() {
+			if (detailStrip == null || items.isEmpty()) return;
+			ShadBalaBarView.PlanetBalaItem match = items.get(0);
+			for (ShadBalaBarView.PlanetBalaItem item : items) {
+				if (item.planet == selectedPlanet) {
+					match = item;
+					break;
+				}
+			}
+			selectedPlanet = match.planet;
+			detailStrip.update(shadBala, match);
+		}
+
+		public boolean isSortByScore() {
+			return sortByScore;
+		}
+
+		public void setSortByScore(boolean sortByScore) {
+			this.sortByScore = sortByScore;
+			applySortOrder();
+			hoveredIndex = -1;
+			sortBtn.repaint();
+			repaint();
+		}
+
+		public List<ShadBalaBarView.PlanetBalaItem> getItems() {
+			return Collections.unmodifiableList(items);
+		}
+
+		private void applySortOrder() {
+			if (sortByScore) {
+				Collections.sort(items, (a, b) -> {
+					int cmp = Double.compare(b.balaPercent, a.balaPercent);
+					return cmp != 0 ? cmp : Integer.compare(a.planet.ordinal(), b.planet.ordinal());
+				});
+			} else {
+				// Traditional astrological order: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn
+				Collections.sort(items, Comparator.comparingInt(o -> o.planet.ordinal()));
+			}
+		}
+
+		@Override
+		public void doLayout() {
+			super.doLayout();
+			if (sortBtn != null) {
+				int currentW = getWidth();
+				if (currentW <= 0) currentW = UIUtil.scalePx(494);
+				FontMetrics fm = sortBtn.getFontMetrics(sortBtn.getFont());
+				int btnW = fm.stringWidth(sortBtn.getText()) + UIUtil.scalePx(16);
+				int btnH = UIUtil.scalePx(19);
+				int tx = trackX();
+				int pw = pctWidth();
+				int trackWidth = Math.max(UIUtil.scalePx(80), currentW - tx - pw);
+				FontMetrics fmPct = getFontMetrics(UIUtil.getFont(Font.BOLD, 10));
+				int pctCenterX = tx + trackWidth + UIUtil.scalePx(8) + fmPct.stringWidth("100.0%") / 2;
+				int btnX = Math.max(0, Math.min(pctCenterX - btnW / 2, currentW - btnW));
+				sortBtn.setBounds(btnX, UIUtil.scalePx(2), btnW, btnH);
+			}
 		}
 
 		private int trackX() { return UIUtil.scalePx(TRACK_X); }
@@ -897,25 +1026,7 @@ public class RelativePlanetView extends JPanel {
 		public String getToolTipText(MouseEvent e) {
 			int index = getRowAt(e.getPoint());
 			if (index >= 0 && index < items.size()) {
-				ShadBalaBarView.PlanetBalaItem item = items.get(index);
-				String rankStr = item.rank > 0 ? Roman.of(item.rank).toString() : "-";
-				String minRupaStr = rupaFmt.format(item.minVirupas / 60.0);
-				String statusColor = item.balaPercent >= 100.0 ? "#006400" : "#B22222";
-
-				StringBuilder sb = new StringBuilder();
-				sb.append("<html><div style='padding:4px; font-family:" + UIUtil.getHtmlFontFamily() + "; font-size:11px;'>");
-				sb.append("<b style='color:#00008C; font-size:12px;'>").append(item.planet.name()).append("</b>");
-				sb.append("&nbsp;<span style='color:#800000;'>(").append(rankStr).append(")</span>");
-				sb.append("<hr style='border:0; border-top:1px solid #CCC; margin:4px 0;'>");
-				sb.append("<table cellpadding='1' cellspacing='0'>");
-				sb.append("<tr><td><b>Shadbala:</b>&nbsp;</td><td>").append(valFmt.format(item.virupas)).append(" Virupas</td></tr>");
-				sb.append("<tr><td><b>Rupa:</b>&nbsp;</td><td>").append(rupaFmt.format(item.rupa)).append("</td></tr>");
-				sb.append("<tr><td><b>Bala %:</b>&nbsp;</td><td><b style='color:").append(statusColor).append(";'>")
-				  .append(pctFmt.format(item.balaPercent)).append("</b></td></tr>");
-				sb.append("<tr><td><b>Required:</b>&nbsp;</td><td>").append(valFmt.format(item.minVirupas)).append(" Virupas (")
-				  .append(minRupaStr).append(" Rupa)</td></tr>");
-				sb.append("</table></div></html>");
-				return sb.toString();
+				return ShadBalaBarView.buildTooltipHtml(items.get(index));
 			}
 			return null;
 		}
@@ -943,25 +1054,10 @@ public class RelativePlanetView extends JPanel {
 			int bh = barHeight();
 			int trackWidth = Math.max(UIUtil.scalePx(80), currentW - tx - pw);
 
-			// 100% reference line X
+			// 100% reference line X & Y bounds
 			int x100 = tx + (int) Math.round((100.0 / scaleMax) * trackWidth);
 			int lineTop = sy - UIUtil.scalePx(2);
 			int lineBottom = sy + items.size() * rh;
-
-			// Draw 100% dashed reference guideline
-			Stroke origStroke = g2.getStroke();
-			Stroke dashed = new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.0f, new float[]{3.0f, 3.0f}, 0.0f);
-			g2.setStroke(dashed);
-			g2.setColor(new Color(185, 170, 150));
-			g2.drawLine(x100, lineTop, x100, lineBottom);
-			g2.setStroke(origStroke);
-
-			// 100% Min marker label
-			g2.setFont(UIUtil.getFont(Font.PLAIN, 9));
-			g2.setColor(new Color(140, 120, 100));
-			String markStr = "100% Min";
-			FontMetrics fmMark = g2.getFontMetrics();
-			g2.drawString(markStr, x100 - fmMark.stringWidth(markStr) / 2, lineTop - 2);
 
 			Font labelFont = UIUtil.getFont(Font.BOLD, 10);
 			Font pctFont = UIUtil.getFont(Font.BOLD, 10);
@@ -972,10 +1068,16 @@ public class RelativePlanetView extends JPanel {
 				int rowY = sy + i * rh;
 				int barY = rowY + (rh - bh) / 2;
 
-				// Subtle hover background highlight
-				if (i == hoveredIndex) {
+				// Selected or hover background highlight
+				boolean isSel = (item.planet == selectedPlanet);
+				if (isSel) {
+					g2.setColor(new Color(219, 234, 254, 185));
+					g2.fillRoundRect(2, rowY, currentW - 4, rh, 5, 5);
+					g2.setColor(new Color(147, 180, 220));
+					g2.drawRoundRect(2, rowY, currentW - 5, rh - 1, 5, 5);
+				} else if (i == hoveredIndex) {
 					g2.setColor(new Color(230, 240, 255, 120));
-					g2.fillRoundRect(2, rowY, currentW - 4, rh, 4, 4);
+					g2.fillRoundRect(2, rowY, currentW - 4, rh, 5, 5);
 				}
 
 				// Planet Name (Right-aligned at tx - 6)
@@ -1013,7 +1115,111 @@ public class RelativePlanetView extends JPanel {
 				g2.drawString(pctStr, tx + trackWidth + UIUtil.scalePx(8), barY + bh - UIUtil.scalePx(2));
 			}
 
+			ShadBalaBarView.drawMinGuideline(g2, x100, lineTop, lineBottom);
+
 			g2.dispose();
+		}
+	}
+
+	/** Compact 6-Bala breakdown strip rendered below the Shadbala bars for the selected planet. */
+	private static class ShadbalaDetailStrip extends JPanel {
+		private final JLabel headerTitle = new JLabel();
+		private final JLabel headerHint = new JLabel("Click any planet bar to inspect");
+		private final JLabel[] balaVals = new JLabel[6];
+		private final JLabel resLabel = new JLabel();
+		private final JLabel ishtaLabel = new JLabel();
+		private final JLabel kashtaLabel = new JLabel();
+
+		private final DecimalFormat valFmt = new DecimalFormat("0.00");
+		private final DecimalFormat pctFmt = new DecimalFormat("0.0'%'");
+
+		private static final ShadBala.Bala[] SIX_BALAS = {
+			ShadBala.Bala.SthanaBala,
+			ShadBala.Bala.DigBala,
+			ShadBala.Bala.KalaBala,
+			ShadBala.Bala.ChestaBala,
+			ShadBala.Bala.DrikBala,
+			ShadBala.Bala.NaisargikaBala
+		};
+		private static final String[] SIX_LABELS = {
+			"Sthana", "Dig", "Kala", "Chesta", "Drik", "Naisargika"
+		};
+
+		ShadbalaDetailStrip() {
+			setLayout(new BorderLayout(0, UIUtil.scalePx(8)));
+			setOpaque(false);
+			setBorder(BorderFactory.createCompoundBorder(
+					BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(226, 213, 189)),
+					BorderFactory.createEmptyBorder(UIUtil.scalePx(10), UIUtil.scalePx(4),
+							UIUtil.scalePx(4), UIUtil.scalePx(4))));
+
+			JPanel top = new JPanel(new BorderLayout(UIUtil.scalePx(8), 0));
+			top.setOpaque(false);
+			headerTitle.setFont(UIUtil.getFont(Font.BOLD, 11));
+			headerTitle.setForeground(new Color(27, 40, 56));
+			headerHint.setFont(UIUtil.getFont(Font.PLAIN, 10));
+			headerHint.setForeground(new Color(90, 102, 118));
+			top.add(headerTitle, BorderLayout.WEST);
+			top.add(headerHint, BorderLayout.EAST);
+			add(top, BorderLayout.NORTH);
+
+			JPanel grid = new JPanel(new java.awt.GridLayout(1, 6, UIUtil.scalePx(6), 0));
+			grid.setOpaque(false);
+			Font lblFont = UIUtil.getFont(Font.BOLD, 10);
+			Font valFont = UIUtil.getFont(Font.BOLD, 11);
+			for (int i = 0; i < 6; i++) {
+				JPanel tile = new JPanel(new java.awt.GridLayout(2, 1, 0, UIUtil.scalePx(2)));
+				tile.setBackground(new Color(249, 246, 238));
+				tile.setBorder(BorderFactory.createCompoundBorder(
+						BorderFactory.createLineBorder(new Color(229, 220, 201), 1),
+						BorderFactory.createEmptyBorder(UIUtil.scalePx(5), UIUtil.scalePx(4),
+								UIUtil.scalePx(5), UIUtil.scalePx(4))));
+				JLabel lbl = new JLabel(SIX_LABELS[i], SwingConstants.CENTER);
+				lbl.setFont(lblFont);
+				lbl.setForeground(new Color(30, 78, 140));
+				JLabel val = new JLabel("-", SwingConstants.CENTER);
+				val.setFont(valFont);
+				val.setForeground(new Color(31, 41, 55));
+				balaVals[i] = val;
+				tile.add(lbl);
+				tile.add(val);
+				grid.add(tile);
+			}
+			add(grid, BorderLayout.CENTER);
+
+			JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, UIUtil.scalePx(16), 0));
+			footer.setOpaque(false);
+			Font footFont = UIUtil.getFont(Font.BOLD, 10);
+			resLabel.setFont(footFont);
+			resLabel.setForeground(new Color(55, 65, 81));
+			ishtaLabel.setFont(footFont);
+			ishtaLabel.setForeground(new Color(0, 100, 0));
+			kashtaLabel.setFont(footFont);
+			kashtaLabel.setForeground(new Color(178, 34, 34));
+			footer.add(resLabel);
+			footer.add(ishtaLabel);
+			footer.add(kashtaLabel);
+			add(footer, BorderLayout.SOUTH);
+		}
+
+		void update(ShadBala shadBala, ShadBalaBarView.PlanetBalaItem item) {
+			if (shadBala == null || item == null) {
+				return;
+			}
+			String rankStr = item.rank > 0 ? Roman.of(item.rank).toString() : "-";
+			headerTitle.setText(item.planet.name() + " (Rank " + rankStr + ")  \u00B7  "
+					+ pctFmt.format(item.balaPercent) + "  (" + valFmt.format(item.virupas)
+					+ " Virupas / " + valFmt.format(item.rupa) + " Rupa  \u00B7  Req: "
+					+ valFmt.format(item.minVirupas) + ")");
+
+			for (int i = 0; i < 6; i++) {
+				Double v = shadBala.getPlanetBala(SIX_BALAS[i], item.planet);
+				balaVals[i].setText(v != null ? valFmt.format(v) : "-");
+			}
+			Double res = shadBala.getPlanetBala(ShadBala.Bala.ResidentialStrength, item.planet);
+			resLabel.setText("Residential Strength: " + (res != null ? pctFmt.format(res) : "-"));
+			ishtaLabel.setText("Ishta: " + valFmt.format(item.ishtaBala));
+			kashtaLabel.setText("Kashta: " + valFmt.format(item.kashtaBala));
 		}
 	}
 
@@ -1259,6 +1465,47 @@ public class RelativePlanetView extends JPanel {
 	// -------------------------------------------------------------------------
 	// Subtle Rounded Pill Tabs Header Component
 	// -------------------------------------------------------------------------
+	private static void paintPillButton(Graphics g, JButton btn, boolean isSelected) {
+		Graphics2D g2 = (Graphics2D) g.create();
+		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		boolean isHover = btn.getModel().isRollover();
+
+		int w = btn.getWidth();
+		int h = btn.getHeight();
+		int arc = UIUtil.scalePx(12);
+
+		Color textColor;
+		if (isSelected) {
+			g2.setColor(new Color(44, 82, 130));
+			g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
+			g2.setColor(new Color(30, 60, 95));
+			g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
+			textColor = Color.WHITE;
+		} else if (isHover) {
+			g2.setColor(new Color(228, 238, 250));
+			g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
+			g2.setColor(new Color(110, 140, 175));
+			g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
+			textColor = new Color(25, 45, 75);
+		} else {
+			g2.setColor(Color.WHITE);
+			g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
+			g2.setColor(new Color(145, 165, 188));
+			g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
+			textColor = new Color(30, 50, 80);
+		}
+
+		FontMetrics fm = g2.getFontMetrics(btn.getFont());
+		int textW = fm.stringWidth(btn.getText());
+		int textX = (w - textW) / 2;
+		int textY = (h + fm.getAscent() - fm.getDescent()) / 2;
+
+		g2.setColor(textColor);
+		g2.setFont(btn.getFont());
+		g2.drawString(btn.getText(), textX, textY);
+		g2.dispose();
+	}
+
 	private class PillTabBar extends JPanel {
 		private final String[] tabs = {"Overview", "Shadbala"};
 		private int selectedTab = 0;
@@ -1267,7 +1514,7 @@ public class RelativePlanetView extends JPanel {
 
 		public PillTabBar(Consumer<Integer> onTabSelected) {
 			this.onTabSelected = onTabSelected;
-			setLayout(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+			setLayout(new FlowLayout(FlowLayout.CENTER, UIUtil.scalePx(4), 0));
 			setOpaque(false);
 
 			for (int i = 0; i < tabs.length; i++) {
@@ -1275,47 +1522,7 @@ public class RelativePlanetView extends JPanel {
 				JButton btn = new JButton(tabs[i]) {
 					@Override
 					protected void paintComponent(Graphics g) {
-						Graphics2D g2 = (Graphics2D) g.create();
-						g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-						boolean isSelected = (idx == selectedTab);
-						boolean isHover = getModel().isRollover();
-
-						int w = getWidth();
-						int h = getHeight();
-						int arc = 12;
-
-						if (isSelected) {
-							// Active pill: solid deep navy with subtle dark border
-							g2.setColor(new Color(44, 82, 130));
-							g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
-							g2.setColor(new Color(30, 60, 95));
-							g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
-							setForeground(Color.WHITE);
-						} else if (isHover) {
-							// Hover pill: soft sky-blue fill with defined navy border
-							g2.setColor(new Color(228, 238, 250));
-							g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
-							g2.setColor(new Color(110, 140, 175));
-							g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
-							setForeground(new Color(25, 45, 75));
-						} else {
-							// Inactive pill: crisp solid white fill with defined steel-slate border & high-contrast dark text
-							g2.setColor(Color.WHITE);
-							g2.fillRoundRect(1, 1, w - 2, h - 2, arc, arc);
-							g2.setColor(new Color(145, 165, 188));
-							g2.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
-							setForeground(new Color(30, 50, 80));
-						}
-
-						FontMetrics fm = g2.getFontMetrics(getFont());
-						int textW = fm.stringWidth(getText());
-						int textX = (w - textW) / 2;
-						int textY = (h + fm.getAscent() - fm.getDescent()) / 2;
-
-						g2.setColor(getForeground());
-						g2.setFont(getFont());
-						g2.drawString(getText(), textX, textY);
-						g2.dispose();
+						paintPillButton(g, this, idx == selectedTab);
 					}
 				};
 
@@ -1328,7 +1535,7 @@ public class RelativePlanetView extends JPanel {
 				btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 				FontMetrics fm = btn.getFontMetrics(btn.getFont());
 				int textW = fm.stringWidth(tabs[i]);
-				btn.setPreferredSize(new Dimension(textW + 16, 22));
+				btn.setPreferredSize(new Dimension(textW + UIUtil.scalePx(16), UIUtil.scalePx(22)));
 
 				btn.addActionListener(e -> {
 					selectedTab = idx;

@@ -20,6 +20,7 @@ public abstract class AstrosoftView extends JPanel {
 	
 	protected Dimension viewSize;
 	private int headerHeight = 50;
+	private JPanel header;
 	private static Point defaultLoc =  new Point(100, 20);
 	
 	public AstrosoftView(String title, Dimension viewSize) {
@@ -29,7 +30,7 @@ public abstract class AstrosoftView extends JPanel {
 	public AstrosoftView(String title, Dimension viewSize, Point loc){
 		this(viewSize, loc);
 		Dimension effectiveSize = app.astrosoft.ui.util.UIUtil.scaleDim(viewSize);
-		JPanel header = new JPanel();
+		header = new JPanel();
 		JLabel label = new TitleLabel(title);
 		label.setFont(app.astrosoft.ui.util.UIUtil.getFont("Verdana", Font.BOLD, 16));
 		header.add(label);
@@ -53,6 +54,22 @@ public abstract class AstrosoftView extends JPanel {
 		Dimension panelSize = new Dimension(effectiveSize.width, effectiveSize.height + app.astrosoft.ui.util.UIUtil.scalePx(40));
 		setLayout(new BorderLayout());
 		setLocation(loc);
+		setSize(panelSize);
+		setPreferredSize(panelSize);
+	}
+
+	/** Updates view and header dimensions from already-scaled content size without re-scaling. */
+	protected void setRawContentSize(Dimension rawContentSize) {
+		if (rawContentSize == null) {
+			return;
+		}
+		int hdrH = header != null ? header.getPreferredSize().height : app.astrosoft.ui.util.UIUtil.scalePx(headerHeight);
+		int hdrW = header != null ? header.getPreferredSize().width : 0;
+		int w = Math.max(rawContentSize.width, hdrW);
+		if (header != null) {
+			header.setPreferredSize(new Dimension(w, hdrH));
+		}
+		Dimension panelSize = new Dimension(w, rawContentSize.height + hdrH);
 		setSize(panelSize);
 		setPreferredSize(panelSize);
 	}

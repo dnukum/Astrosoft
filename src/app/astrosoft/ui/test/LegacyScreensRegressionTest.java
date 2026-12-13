@@ -235,23 +235,93 @@ public class LegacyScreensRegressionTest {
     }
 
     @Test
-    public void testLegacyShadbalaView() {
-        ShadBalaView view = new ShadBalaView(h.getTitle(), h.getShadBala(), new Point(30, 20));
-        assertNotNull("ShadBalaView created", view);
+    public void testLegacyShadbalaView() throws Exception {
+        for (int scale : new int[] { 100, 125 }) {
+            try (AutoCloseable ignored = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(scale)) {
+                ShadBalaView view = new ShadBalaView(h.getTitle(), h.getShadBala(), new Point(30, 20));
+                assertNotNull("ShadBalaView created at " + scale + "%", view);
 
-        List<AstrosoftTabbedPane> tabbedPanes = findComponents(view, AstrosoftTabbedPane.class);
-        assertEquals("Must contain Shadbala tabbed pane", 1, tabbedPanes.size());
-        assertEquals("Must contain 4 tabs: ShadBala, SthanaBala, KalaBala, and BhavaBala", 4, tabbedPanes.get(0).getTabCount());
+                List<AstrosoftTabbedPane> tabbedPanes = findComponents(view, AstrosoftTabbedPane.class);
+                assertEquals("Must contain Shadbala tabbed pane", 1, tabbedPanes.size());
+                AstrosoftTabbedPane tabs = tabbedPanes.get(0);
+                assertEquals("Must contain 4 tabs: ShadBala, SthanaBala, KalaBala, and BhavaBala", 4, tabs.getTabCount());
 
-        List<AstrosoftTable> tables = findComponents(view, AstrosoftTable.class);
-        assertTrue("Must contain tables for Shadbala data", tables.size() >= 2);
+                List<AstrosoftTable> tables = findComponents(view, AstrosoftTable.class);
+                assertEquals("Must contain 4 tables for Shadbala tabs", 4, tables.size());
 
-        renderOffscreen(view, 750, 400);
+                Dimension pref = view.getPreferredSize();
+                renderOffscreen(view, pref.width, pref.height);
+
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    tabs.setSelectedIndex(i);
+                    view.doLayout();
+                    renderOffscreen(view, pref.width, pref.height);
+                    javax.swing.JScrollPane sp = findComponents(
+                            (java.awt.Container) tabs.getComponentAt(i), javax.swing.JScrollPane.class).get(0);
+                    AstrosoftTable t = (AstrosoftTable) sp.getViewport().getView();
+                    Dimension vp = sp.getViewport().getExtentSize();
+                    Dimension tp = t.getPreferredSize();
+                    assertTrue("Tab " + i + " width at " + scale + "% (" + vp.width + " < " + tp.width + ")",
+                            vp.width >= tp.width);
+                    assertTrue("Tab " + i + " height at " + scale + "% (" + vp.height + " < " + tp.height + ")",
+                            vp.height >= tp.height);
+                }
+            }
+        }
 
         // Also test ShadBalaBarView
         ShadBalaBarView barView = new ShadBalaBarView(h.getShadBala());
         assertNotNull("ShadBalaBarView created", barView);
         renderOffscreen(barView, 530, 218);
+    }
+
+    @Test
+    public void testShadbalaBarSortAndIshtaKashtaTooltip() {
+        List<ShadBalaBarView.PlanetBalaItem> extracted = ShadBalaBarView.extractItems(h.getShadBala());
+        assertEquals(7, extracted.size());
+        String tip = ShadBalaBarView.buildTooltipHtml(extracted.get(0));
+        assertNotNull(tip);
+        assertTrue("Tooltip must include Ishta", tip.contains("Ishta:"));
+        assertTrue("Tooltip must include Kashta", tip.contains("Kashta:"));
+
+        app.astrosoft.ui.view.RelativePlanetView rpv = new app.astrosoft.ui.view.RelativePlanetView(
+                h.getPlanetaryInfo(), h.getAscendant(), h.getShadBala());
+        rpv.switchToTab(1);
+        renderOffscreen(rpv, 680, 340);
+
+        List<javax.swing.JLabel> labels = findComponents(rpv, javax.swing.JLabel.class);
+        boolean hasSthana = false, hasResidential = false, hasSunHeader = false;
+        for (javax.swing.JLabel lbl : labels) {
+            String txt = lbl.getText();
+            if ("Sthana".equals(txt)) hasSthana = true;
+            if (txt != null && txt.startsWith("Residential Strength:")) hasResidential = true;
+            if (txt != null && txt.startsWith("Sun (Rank")) hasSunHeader = true;
+        }
+        assertTrue("6-Bala detail strip must show Sthana", hasSthana);
+        assertTrue("Detail strip must show Residential Strength", hasResidential);
+        assertTrue("Detail strip defaults to Sun", hasSunHeader);
+
+        List<javax.swing.JButton> btns = findComponents(rpv, javax.swing.JButton.class);
+        javax.swing.JButton sortBtn = null;
+        for (javax.swing.JButton b : btns) {
+            if ("Sort".equals(b.getText())) {
+                sortBtn = b;
+                break;
+            }
+        }
+        assertNotNull("Sort button must be present in ShadbalaBarPanel", sortBtn);
+        assertTrue("Sort button must sit on the right side above % values", sortBtn.getX() > rpv.getWidth() / 2);
+
+        sortBtn.doClick();
+        renderOffscreen(rpv, 680, 340);
+        boolean stillSunHeader = false;
+        for (javax.swing.JLabel lbl : findComponents(rpv, javax.swing.JLabel.class)) {
+            if (lbl.getText() != null && lbl.getText().startsWith("Sun (Rank")) {
+                stillSunHeader = true;
+                break;
+            }
+        }
+        assertTrue("Selected planet must remain Sun after Sort toggle", stillSunHeader);
     }
 
     @Test

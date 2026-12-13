@@ -63,14 +63,23 @@ public class ShadBalaBarView extends JPanel {
 		public final double rupa;
 		public final int rank;
 		public final double minVirupas;
+		public final double ishtaBala;
+		public final double kashtaBala;
 
 		public PlanetBalaItem(Planet planet, double balaPercent, double virupas, double rupa, int rank, double minVirupas) {
+			this(planet, balaPercent, virupas, rupa, rank, minVirupas, 0.0, 0.0);
+		}
+
+		public PlanetBalaItem(Planet planet, double balaPercent, double virupas, double rupa, int rank,
+				double minVirupas, double ishtaBala, double kashtaBala) {
 			this.planet = planet;
 			this.balaPercent = balaPercent;
 			this.virupas = virupas;
 			this.rupa = rupa;
 			this.rank = rank;
 			this.minVirupas = minVirupas;
+			this.ishtaBala = ishtaBala;
+			this.kashtaBala = kashtaBala;
 		}
 	}
 
@@ -118,8 +127,11 @@ public class ShadBalaBarView extends JPanel {
 			Integer rank = shadBala.getShadBalaRank(p);
 			if (rank == null) rank = 0;
 			double minVirupas = ShadBala.getMinStrength(p);
+			Double ishta = shadBala.getPlanetBala(ShadBala.Bala.IshtaBala, p);
+			Double kashta = shadBala.getPlanetBala(ShadBala.Bala.KashtaBala, p);
 
-			list.add(new PlanetBalaItem(p, pct, virupas, rupa, rank, minVirupas));
+			list.add(new PlanetBalaItem(p, pct, virupas, rupa, rank, minVirupas,
+					ishta != null ? ishta : 0.0, kashta != null ? kashta : 0.0));
 		}
 		return list;
 	}
@@ -203,29 +215,53 @@ public class ShadBalaBarView extends JPanel {
 		}
 	}
 
+	public static String buildTooltipHtml(PlanetBalaItem item) {
+		if (item == null) {
+			return null;
+		}
+		String rankStr = item.rank > 0 ? Roman.of(item.rank).toString() : "-";
+		String minRupaStr = RUPA_FMT.format(item.minVirupas / 60.0);
+		String statusColor = item.balaPercent >= 100.0 ? "#006400" : "#B22222";
+
+		StringBuilder sb = new StringBuilder();
+		sb.append("<html><div style='padding:4px; font-family:" + app.astrosoft.ui.util.UIUtil.getHtmlFontFamily() + "; font-size:11px;'>");
+		sb.append("<b style='color:#00008C; font-size:12px;'>").append(item.planet.name()).append("</b>");
+		sb.append("&nbsp;<span style='color:#800000;'>(").append(rankStr).append(")</span>");
+		sb.append("<hr style='border:0; border-top:1px solid #CCC; margin:4px 0;'>");
+		sb.append("<table cellpadding='1' cellspacing='0'>");
+		sb.append("<tr><td><b>Shadbala:</b>&nbsp;</td><td>").append(VAL_FMT.format(item.virupas)).append(" Virupas</td></tr>");
+		sb.append("<tr><td><b>Rupa:</b>&nbsp;</td><td>").append(RUPA_FMT.format(item.rupa)).append("</td></tr>");
+		sb.append("<tr><td><b>Bala %:</b>&nbsp;</td><td><b style='color:").append(statusColor).append(";'>")
+		  .append(PCT_FMT.format(item.balaPercent)).append("</b></td></tr>");
+		sb.append("<tr><td><b>Required:</b>&nbsp;</td><td>").append(VAL_FMT.format(item.minVirupas)).append(" Virupas (")
+		  .append(minRupaStr).append(" Rupa)</td></tr>");
+		sb.append("<tr><td><b>Ishta:</b>&nbsp;</td><td><b style='color:#006400;'>").append(VAL_FMT.format(item.ishtaBala)).append("</b></td></tr>");
+		sb.append("<tr><td><b>Kashta:</b>&nbsp;</td><td><b style='color:#B22222;'>").append(VAL_FMT.format(item.kashtaBala)).append("</b></td></tr>");
+		sb.append("</table></div></html>");
+		return sb.toString();
+	}
+
+	public static void drawMinGuideline(Graphics2D g2, int x100, int lineTop, int lineBottom) {
+		Stroke origStroke = g2.getStroke();
+		Stroke dashed = new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+				10.0f, new float[]{4.0f, 3.0f}, 0.0f);
+		g2.setStroke(dashed);
+		g2.setColor(new Color(165, 55, 45, 210));
+		g2.drawLine(x100, lineTop, x100, lineBottom);
+		g2.setStroke(origStroke);
+
+		g2.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 10));
+		g2.setColor(new Color(165, 55, 45));
+		String markStr = "100% Min";
+		FontMetrics fmMark = g2.getFontMetrics();
+		g2.drawString(markStr, x100 - fmMark.stringWidth(markStr) / 2, lineTop - 3);
+	}
+
 	@Override
 	public String getToolTipText(MouseEvent e) {
 		int index = getRowAt(e.getPoint());
 		if (index >= 0 && index < items.size()) {
-			PlanetBalaItem item = items.get(index);
-			String rankStr = item.rank > 0 ? Roman.of(item.rank).toString() : "-";
-			String minRupaStr = RUPA_FMT.format(item.minVirupas / 60.0);
-			String statusColor = item.balaPercent >= 100.0 ? "#006400" : "#B22222";
-
-			StringBuilder sb = new StringBuilder();
-			sb.append("<html><div style='padding:4px; font-family:" + app.astrosoft.ui.util.UIUtil.getHtmlFontFamily() + "; font-size:11px;'>");
-			sb.append("<b style='color:#00008C; font-size:12px;'>").append(item.planet.name()).append("</b>");
-			sb.append("&nbsp;<span style='color:#800000;'>(").append(rankStr).append(")</span>");
-			sb.append("<hr style='border:0; border-top:1px solid #CCC; margin:4px 0;'>");
-			sb.append("<table cellpadding='1' cellspacing='0'>");
-			sb.append("<tr><td><b>Shadbala:</b>&nbsp;</td><td>").append(VAL_FMT.format(item.virupas)).append(" Virupas</td></tr>");
-			sb.append("<tr><td><b>Rupa:</b>&nbsp;</td><td>").append(RUPA_FMT.format(item.rupa)).append("</td></tr>");
-			sb.append("<tr><td><b>Bala %:</b>&nbsp;</td><td><b style='color:").append(statusColor).append(";'>")
-			  .append(PCT_FMT.format(item.balaPercent)).append("</b></td></tr>");
-			sb.append("<tr><td><b>Required:</b>&nbsp;</td><td>").append(VAL_FMT.format(item.minVirupas)).append(" Virupas (")
-			  .append(minRupaStr).append(" Rupa)</td></tr>");
-			sb.append("</table></div></html>");
-			return sb.toString();
+			return buildTooltipHtml(items.get(index));
 		}
 		return null;
 	}
@@ -257,28 +293,13 @@ public class ShadBalaBarView extends JPanel {
 		// Draw bounded border matching RelativePlanetView
 		drawCardBorder(g2, boxLeft, boxRight, boxTop, boxBottom);
 
-		// Calculate 100% reference line X
+		// Calculate 100% reference line X & Y bounds
 		int x100 = trackX + (int) Math.round((100.0 / scaleMax) * trackWidth);
-
-		// Draw 100% reference dashed line & label
 		int barTopY = START_Y + (ROW_HEIGHT - BAR_HEIGHT) / 2;
 		int barBottomY = START_Y + (items.size() - 1) * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2 + BAR_HEIGHT;
 		int lineTop = barTopY - 2;
 		int lineBottom = barBottomY + 2;
-
 		Stroke origStroke = g2.getStroke();
-		Stroke dashed = new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.0f, new float[]{4.0f, 4.0f}, 0.0f);
-		g2.setStroke(dashed);
-		g2.setColor(new Color(185, 170, 150));
-		g2.drawLine(x100, lineTop, x100, lineBottom);
-		g2.setStroke(origStroke);
-
-		// 100% marker label
-		g2.setFont(app.astrosoft.ui.util.UIUtil.getFont(Font.PLAIN, 9));
-		g2.setColor(new Color(140, 120, 100));
-		String markStr = "100% Min";
-		FontMetrics fmMark = g2.getFontMetrics();
-		g2.drawString(markStr, x100 - fmMark.stringWidth(markStr) / 2, lineTop - 3);
 
 		// Fonts
 		Font labelFont = app.astrosoft.ui.util.UIUtil.getFont(Font.BOLD, 11);
@@ -325,6 +346,8 @@ public class ShadBalaBarView extends JPanel {
 			String pctStr = PCT_FMT.format(item.balaPercent);
 			g2.drawString(pctStr, trackX + trackWidth + 6, barY + BAR_HEIGHT - 3);
 		}
+
+		drawMinGuideline(g2, x100, lineTop, lineBottom);
 
 		g2.dispose();
 	}

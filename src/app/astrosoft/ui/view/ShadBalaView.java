@@ -10,29 +10,24 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Insets;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.text.DecimalFormat;
-import java.text.Format;
 
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTable;
-import javax.swing.border.EtchedBorder;
-import javax.swing.border.LineBorder;
+import javax.swing.JScrollPane;
 
 import app.astrosoft.consts.AstrosoftTableColumn;
-import app.astrosoft.consts.Language;
 import app.astrosoft.consts.TableStyle;
 import app.astrosoft.core.ShadBala;
 import app.astrosoft.ui.comp.AstrosoftTabbedPane;
 import app.astrosoft.ui.comp.TitledTable;
 import app.astrosoft.ui.table.AstrosoftTable;
-import app.astrosoft.ui.util.UIUtil;
 import app.astrosoft.ui.table.AstrosoftTableModel;
 import app.astrosoft.ui.table.SortableTable;
 import app.astrosoft.ui.table.SortableTableModel;
 import app.astrosoft.ui.util.UIConsts;
+import app.astrosoft.ui.util.UIUtil;
 
 public class ShadBalaView extends AstrosoftView {
 
@@ -52,21 +47,13 @@ public class ShadBalaView extends AstrosoftView {
 
 		super(title, panelSize, loc);
 		this.shadBala = shadBala;
-		JLabel emptyTitle = new JLabel();
 
-		TitledTable shadBalaTablePanel = new TitledTable(emptyTitle, makePlanetBalaTable(),
-				planetBalaTableSize);
+		TitledTable shadBalaTablePanel = makeFittedTitledTable(makePlanetBalaTable(), planetBalaTableSize);
+		TitledTable sthanaBalaTablePanel = makeFittedTitledTable(makeSthanaBalaTable(), planetBalaTableSize);
+		TitledTable kalaBalaTablePanel = makeFittedTitledTable(makeKalaBalaTable(), planetBalaTableSize);
+		TitledTable bhavaBalaTablePanel = makeFittedTitledTable(makeBhavaBalaTable(), bhavaBalaTableSize);
 
-		TitledTable bhavaBalaTablePanel = new TitledTable(emptyTitle, makeBhavaBalaTable(),
-				bhavaBalaTableSize);
-
-		TitledTable sthanaBalaTablePanel = new TitledTable(emptyTitle, makeSthanaBalaTable(),
-				planetBalaTableSize);
-		
-		TitledTable kalaBalaTablePanel = new TitledTable(emptyTitle, makeKalaBalaTable(),
-				planetBalaTableSize);
-
-		AstrosoftTabbedPane tabbedPane = new AstrosoftTabbedPane(tabbedPaneSize);
+		AstrosoftTabbedPane tabbedPane = new AstrosoftTabbedPane();
 		tabbedPane.setFont(UIUtil.getFont(Font.BOLD, 12));
 
 		tabbedPane.addTab(AstrosoftTableColumn.ShadBala.toString(),
@@ -79,9 +66,28 @@ public class ShadBalaView extends AstrosoftView {
 				bhavaBalaTablePanel);
 
 		add(tabbedPane, BorderLayout.CENTER);
-		
+		setRawContentSize(tabbedPane.getPreferredSize());
 
 		this.setVisible(true);
+	}
+
+	private TitledTable makeFittedTitledTable(AstrosoftTable table, Dimension fallbackSize) {
+		TitledTable titled = new TitledTable(table, fallbackSize);
+		JScrollPane sp = titled.getScrollPane();
+		if (sp != null && table != null) {
+			Insets insets = sp.getInsets();
+			int prefColW = table.getPreferredSize().width;
+			int headerH = table.getTableHeader() != null
+					? table.getTableHeader().getPreferredSize().height
+					: UIUtil.scalePx(22);
+			int rowsH = table.getRowCount() * table.getRowHeight();
+			int rawW = prefColW + insets.left + insets.right + 2;
+			int rawH = headerH + rowsH + insets.top + insets.bottom + 2;
+			Rectangle screen = UIUtil.getUsableScreenBounds(this);
+			int maxW = Math.max(UIUtil.scalePx(fallbackSize.width), screen.width - UIUtil.scalePx(120));
+			titled.setScrollPanePreferredSizeRaw(new Dimension(Math.min(rawW, maxW), rawH));
+		}
+		return titled;
 	}
 
 	private AstrosoftTable makeKalaBalaTable() {
