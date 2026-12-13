@@ -122,44 +122,57 @@ public class AstrosoftMarkdownExporter {
                 w.write("## " + (sectionNum++) + ". Planetary Positions\n\n");
                 boolean hasExtendedProps = findElement(planets.get(0), "Dignity") != null;
                 boolean hasHouseCols = findElement(planets.get(0), "House") != null;
-                if (hasExtendedProps && hasHouseCols) {
-                    w.write("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects | House | House From Moon | Vargottama |\n");
-                    w.write("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
-                } else if (hasExtendedProps) {
-                    w.write("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects |\n");
-                    w.write("|---|---|---|---|---|---|---|---|---|---|\n");
-                } else {
-                    w.write("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka |\n|---|---|---|---|---|\n");
+                boolean hasNavamsaCols = findElement(planets.get(0), "Navamsa-Sign") != null;
+
+                List<String> headers = new ArrayList<>();
+                headers.add("Planet");
+                headers.add("Longitude");
+                headers.add("Rasi");
+                headers.add("NakshathraPada");
+                headers.add("JaiminiKaraka");
+                if (hasExtendedProps) {
+                    headers.add("Retrograde");
+                    headers.add("Combust");
+                    headers.add("Dignity");
+                    headers.add("Functional Status");
+                    headers.add("Aspects");
                 }
+                if (hasHouseCols) {
+                    headers.add("House");
+                    headers.add("House From Moon");
+                    headers.add("Vargottama");
+                }
+                if (hasNavamsaCols) {
+                    headers.add("Navamsa Sign");
+                    headers.add("Navamsa Dignity");
+                }
+
+                w.write("| " + String.join(" | ", headers) + " |\n");
+                w.write("|" + "---|".repeat(headers.size()) + "\n");
                 for (Element p : planets) {
-                    String planet = getTextChild(p, "Planet");
-                    String longitude = getTextChild(p, "Longitude");
-                    String rasi = getTextChild(p, "Rasi");
-                    String nak = getTextChild(p, "NakshathraPada");
-                    String jaimini = getTextChild(p, "JaiminiKaraka");
-                    if (hasExtendedProps && hasHouseCols) {
-                        String retro = getTextChild(p, "Retrograde");
-                        String combust = getTextChild(p, "Combust");
-                        String dignity = getTextChild(p, "Dignity");
-                        String funcStatus = getTextChild(p, "Functional-Status");
-                        String aspects = getTextChild(p, "Aspects");
-                        String house = getTextChild(p, "House");
-                        String houseMoon = getTextChild(p, "House-From-Moon");
-                        String vargottama = getTextChild(p, "Vargottama");
-                        w.write("| " + planet + " | " + longitude + " | " + rasi + " | " + nak + " | " + jaimini
-                                + " | " + retro + " | " + combust + " | " + dignity + " | " + funcStatus + " | " + aspects
-                                + " | " + house + " | " + houseMoon + " | " + vargottama + " |\n");
-                    } else if (hasExtendedProps) {
-                        String retro = getTextChild(p, "Retrograde");
-                        String combust = getTextChild(p, "Combust");
-                        String dignity = getTextChild(p, "Dignity");
-                        String funcStatus = getTextChild(p, "Functional-Status");
-                        String aspects = getTextChild(p, "Aspects");
-                        w.write("| " + planet + " | " + longitude + " | " + rasi + " | " + nak + " | " + jaimini
-                                + " | " + retro + " | " + combust + " | " + dignity + " | " + funcStatus + " | " + aspects + " |\n");
-                    } else {
-                        w.write("| " + planet + " | " + longitude + " | " + rasi + " | " + nak + " | " + jaimini + " |\n");
+                    List<String> cells = new ArrayList<>();
+                    cells.add(getTextChild(p, "Planet"));
+                    cells.add(getTextChild(p, "Longitude"));
+                    cells.add(getTextChild(p, "Rasi"));
+                    cells.add(getTextChild(p, "NakshathraPada"));
+                    cells.add(getTextChild(p, "JaiminiKaraka"));
+                    if (hasExtendedProps) {
+                        cells.add(getTextChild(p, "Retrograde"));
+                        cells.add(getTextChild(p, "Combust"));
+                        cells.add(getTextChild(p, "Dignity"));
+                        cells.add(getTextChild(p, "Functional-Status"));
+                        cells.add(getTextChild(p, "Aspects"));
                     }
+                    if (hasHouseCols) {
+                        cells.add(getTextChild(p, "House"));
+                        cells.add(getTextChild(p, "House-From-Moon"));
+                        cells.add(getTextChild(p, "Vargottama"));
+                    }
+                    if (hasNavamsaCols) {
+                        cells.add(getTextChild(p, "Navamsa-Sign"));
+                        cells.add(getTextChild(p, "Navamsa-Dignity"));
+                    }
+                    w.write("| " + String.join(" | ", cells) + " |\n");
                 }
                 w.write("\n");
             }
@@ -187,8 +200,14 @@ public class AstrosoftMarkdownExporter {
             List<Element> houses = getDirectChildren(houseAnalysisContainer, "House-PAC");
             if (!houses.isEmpty()) {
                 w.write("## " + (sectionNum++) + ". House Analysis (PAC)\n\n");
-                w.write("| House | Sign | Lord | Lord Placed | Lord Dignity | Occupants | Aspects | Classifications |\n");
-                w.write("|---|---|---|---|---|---|---|---|\n");
+                boolean hasSav = findElement(houses.get(0), "SAV") != null;
+                if (hasSav) {
+                    w.write("| House | Sign | Lord | Lord Placed | Lord Dignity | Occupants | Aspects | Classifications | SAV |\n");
+                    w.write("|---|---|---|---|---|---|---|---|---|\n");
+                } else {
+                    w.write("| House | Sign | Lord | Lord Placed | Lord Dignity | Occupants | Aspects | Classifications |\n");
+                    w.write("|---|---|---|---|---|---|---|---|\n");
+                }
                 for (Element h : houses) {
                     String houseNo = h.getAttribute("No").trim();
                     String sign = getTextChild(h, "Sign");
@@ -200,8 +219,36 @@ public class AstrosoftMarkdownExporter {
                     String occupants = getTextChild(h, "Occupants");
                     String aspects = getTextChild(h, "Aspects");
                     String classifications = getTextChild(h, "Classifications");
-                    w.write("| " + houseNo + " | " + sign + " | " + lord + " | " + lordPlaced + " | "
-                            + lordDignity + " | " + occupants + " | " + aspects + " | " + classifications + " |\n");
+                    if (hasSav) {
+                        String sav = getTextChild(h, "SAV");
+                        w.write("| " + houseNo + " | " + sign + " | " + lord + " | " + lordPlaced + " | "
+                                + lordDignity + " | " + occupants + " | " + aspects + " | " + classifications + " | " + sav + " |\n");
+                    } else {
+                        w.write("| " + houseNo + " | " + sign + " | " + lord + " | " + lordPlaced + " | "
+                                + lordDignity + " | " + occupants + " | " + aspects + " | " + classifications + " |\n");
+                    }
+                }
+                w.write("\n");
+            }
+        }
+
+        // 5. Chandra Lagna Reference (only rendered if present)
+        Element chandraContainer = findElement(horoscope, "Chandra-House-Analysis");
+        if (chandraContainer != null) {
+            List<Element> chandraHouses = getDirectChildren(chandraContainer, "Chandra-House");
+            if (!chandraHouses.isEmpty()) {
+                w.write("## " + (sectionNum++) + ". Chandra Lagna Reference\n\n");
+                w.write("| House from Moon | Rasi | Sign Lord | Occupants | Aspects Received | Corresponding Natal Lagna House |\n");
+                w.write("|---|---|---|---|---|---|\n");
+                for (Element ch : chandraHouses) {
+                    String houseFromMoon = ch.getAttribute("No").trim();
+                    String rasi = getTextChild(ch, "Sign");
+                    String lord = getTextChild(ch, "Lord");
+                    String occupants = getTextChild(ch, "Occupants");
+                    String aspects = getTextChild(ch, "Aspects");
+                    String natalHouse = getTextChild(ch, "Natal-House");
+                    w.write("| " + houseFromMoon + " | " + rasi + " | " + lord + " | "
+                            + occupants + " | " + aspects + " | " + natalHouse + " |\n");
                 }
                 w.write("\n");
             }

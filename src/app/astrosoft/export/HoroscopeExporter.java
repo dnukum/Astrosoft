@@ -159,6 +159,11 @@ public class HoroscopeExporter extends AbstractExporter {
 			if (sourceFile != null && !sourceFile.trim().isEmpty()) {
 				writeInfoRow("Source File", sourceFile.trim());
 			}
+			writeInfoRow("House System", "Whole Sign (Rasi)");
+			writeInfoRow("Chart Grid Convention", "South Indian (12-Sign Clockwise)");
+			Rasi moonRasi = resolveMoonRasi(horoscope);
+			writeInfoRow("Chandra Lagna", moonRasi != null ? moonRasi.toString() : "—");
+			writeInfoRow("Chandra Lagna Lord", (moonRasi != null && moonRasi.lord() != null) ? moonRasi.lord().toString() : "—");
 
 			xmlWriter.add(xmlef.createEndElement(XmlConsts.HOROSCOPE_INFO_TAG, null));
 		} catch (Exception e) {
@@ -228,6 +233,9 @@ public class HoroscopeExporter extends AbstractExporter {
 				writeElement(XmlConsts.HOUSE_TAG, (p == null || rasi == null || ascRasi == null) ? "—" : String.valueOf(rasi.bhava(ascRasi)));
 				writeElement(XmlConsts.HOUSE_FROM_MOON_TAG, (p == null || rasi == null || moonRasi == null) ? "—" : String.valueOf(rasi.bhava(moonRasi)));
 				writeElement(XmlConsts.VARGOTTAMA_TAG, formatVargottama(p, rasi, navChart));
+				Rasi navRasi = resolveNavamsaRasi(p, navChart);
+				writeElement(XmlConsts.NAVAMSA_SIGN_TAG, navRasi != null ? navRasi.toString() : "—");
+				writeElement(XmlConsts.NAVAMSA_DIGNITY_TAG, (p == null || p.isAsc()) ? "—" : formatDignity(p, navRasi));
 
 				xmlWriter.add(xmlef.createEndElement(XmlConsts.PLANET_POS_TAG, null));
 			}
@@ -239,16 +247,41 @@ public class HoroscopeExporter extends AbstractExporter {
 		}
 	}
 
-	private static String formatVargottama(Planet p, Rasi rasi, EnumMap<Planet, Integer> navChart) {
-		if (p == null || p.isAsc() || rasi == null || navChart == null) {
-			return "—";
+	private static Rasi resolveMoonRasi(Horoscope horoscope) {
+		if (horoscope == null || horoscope.getPlanetaryInfo() == null) {
+			return null;
+		}
+		EnumMap<Planet, Rasi> planetRasi = horoscope.getPlanetaryInfo().getPlanetRasi();
+		return (planetRasi != null) ? planetRasi.get(Planet.Moon) : null;
+	}
+
+	private static Rasi resolveNavamsaRasi(Planet p, EnumMap<Planet, Integer> navChart) {
+		if (p == null || navChart == null) {
+			return null;
 		}
 		Integer navSign = navChart.get(p);
 		if (navSign == null || navSign < 1 || navSign > 12) {
+			return null;
+		}
+		return Rasi.ofIndex(navSign - 1);
+	}
+
+	private static String formatVargottama(Planet p, Rasi rasi, EnumMap<Planet, Integer> navChart) {
+		if (p == null || p.isAsc() || rasi == null) {
 			return "—";
 		}
-		Rasi navRasi = Rasi.ofIndex(navSign - 1);
+		Rasi navRasi = resolveNavamsaRasi(p, navChart);
+		if (navRasi == null) {
+			return "—";
+		}
 		return (rasi == navRasi) ? "Yes" : "No";
+	}
+
+	private void writeCommonHousePacFields(HousePACData pac) throws XMLStreamException {
+		writeElement(XmlConsts.SIGN_TAG, pac.getRasi() != null ? pac.getRasi().toString() : "—");
+		writeElement(XmlConsts.LORD_TAG, pac.getLord() != null ? pac.getLord().toString() : "—");
+		writeElement(XmlConsts.OCCUPANTS_TAG, formatOccupants(pac.getOccupants()));
+		writeElement(XmlConsts.ASPECTS_TAG, formatAspectInfos(pac.getAspects()));
 	}
 
 	private void exportHouseAnalysis(Horoscope horoscope) {
@@ -257,22 +290,26 @@ public class HoroscopeExporter extends AbstractExporter {
 			if (pacList == null || pacList.isEmpty()) {
 				return;
 			}
+			EnumMap<Rasi, Integer> savMap = (horoscope.getAshtaVarga() != null)
+					? horoscope.getAshtaVarga().getAshtavarga(AshtavargaName.SarvaAshtavarga)
+					: null;
 			xmlWriter.add(xmlef.createStartElement(XmlConsts.HOUSE_ANALYSIS_TAG, null, null));
 			for (HousePACData pac : pacList) {
+				if (pac == null) {
+					continue;
+				}
 				xmlWriter.add(xmlef.createStartElement(XmlConsts.HOUSE_PAC_TAG, null, null));
 				xmlWriter.add(xmlef.createAttribute(XmlConsts.Number, String.valueOf(pac.getHouseNum())));
 
-				writeElement(XmlConsts.SIGN_TAG, pac.getRasi() != null ? pac.getRasi().toString() : "—");
-				writeElement(XmlConsts.LORD_TAG, pac.getLord() != null ? pac.getLord().toString() : "—");
+				writeCommonHousePacFields(pac);
 
 				HousePACData.LordPlacement lp = pac.getLordPlacement();
 				writeElement(XmlConsts.LORD_HOUSE_TAG, lp != null ? String.valueOf(lp.getHouse()) : "—");
 				writeElement(XmlConsts.LORD_SIGN_TAG, (lp != null && lp.getRasi() != null) ? lp.getRasi().toString() : "—");
 				writeElement(XmlConsts.LORD_DIGNITY_TAG, (lp != null) ? formatDignity(lp.getLord(), lp.getRasi()) : "—");
-
-				writeElement(XmlConsts.OCCUPANTS_TAG, formatOccupants(pac.getOccupants()));
-				writeElement(XmlConsts.ASPECTS_TAG, formatAspectInfos(pac.getAspects()));
 				writeElement(XmlConsts.CLASSIFICATIONS_TAG, formatStringList(pac.getClassifications()));
+				Integer savVal = (savMap != null && pac.getRasi() != null) ? savMap.get(pac.getRasi()) : null;
+				writeElement(XmlConsts.SAV_TAG, savVal != null ? String.valueOf(savVal) : "—");
 
 				xmlWriter.add(xmlef.createEndElement(XmlConsts.HOUSE_PAC_TAG, null));
 			}
@@ -280,6 +317,39 @@ public class HoroscopeExporter extends AbstractExporter {
 		} catch (Exception e) {
 			log.log(Level.SEVERE, "Exception in writing house analysis xml", e);
 			throw new RuntimeException("Failed to write house analysis XML: " + e.getMessage(), e);
+		}
+	}
+
+	private void exportChandraHouseAnalysis(Horoscope horoscope, Rasi moonRasi) {
+		try {
+			if (horoscope == null || horoscope.getPlanetaryInfo() == null || moonRasi == null) {
+				return;
+			}
+			List<HousePACData> chandraList = HousePACCalculator.calculateAll(horoscope.getPlanetaryInfo(), moonRasi);
+			if (chandraList == null || chandraList.isEmpty()) {
+				return;
+			}
+			Rasi natalAscRasi = horoscope.getAscendant();
+			xmlWriter.add(xmlef.createStartElement(XmlConsts.CHANDRA_HOUSE_ANALYSIS_TAG, null, null));
+			for (HousePACData pac : chandraList) {
+				if (pac == null) {
+					continue;
+				}
+				xmlWriter.add(xmlef.createStartElement(XmlConsts.CHANDRA_HOUSE_TAG, null, null));
+				xmlWriter.add(xmlef.createAttribute(XmlConsts.Number, String.valueOf(pac.getHouseNum())));
+
+				writeCommonHousePacFields(pac);
+				String natalHouse = (pac.getRasi() != null && natalAscRasi != null)
+						? String.valueOf(pac.getRasi().bhava(natalAscRasi))
+						: "—";
+				writeElement(XmlConsts.NATAL_HOUSE_TAG, natalHouse);
+
+				xmlWriter.add(xmlef.createEndElement(XmlConsts.CHANDRA_HOUSE_TAG, null));
+			}
+			xmlWriter.add(xmlef.createEndElement(XmlConsts.CHANDRA_HOUSE_ANALYSIS_TAG, null));
+		} catch (Exception e) {
+			log.log(Level.SEVERE, "Exception in writing chandra house analysis xml", e);
+			throw new RuntimeException("Failed to write chandra house analysis XML: " + e.getMessage(), e);
 		}
 	}
 
@@ -657,6 +727,7 @@ public class HoroscopeExporter extends AbstractExporter {
 			exportPlanetaryInfoWithProperties(horoscope.getPlanetaryInfo(), horoscope.getAscendant());
 			exportChartProperties(horoscope.getAscendant());
 			exportHouseAnalysis(horoscope);
+			exportChandraHouseAnalysis(horoscope, resolveMoonRasi(horoscope));
 			exportChartNotes(horoscope);
 
 			BirthData bd = horoscope.getBirthData();

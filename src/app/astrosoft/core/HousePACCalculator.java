@@ -44,6 +44,9 @@ public class HousePACCalculator {
 	 * Computes PAC analysis for all 12 houses given PlanetaryInfo and Ascendant.
 	 */
 	public static List<HousePACData> calculateAll(PlanetaryInfo pi, Rasi ascendant) {
+		if (pi == null || ascendant == null || pi.getPlanetRasi() == null) {
+			return Collections.emptyList();
+		}
 		List<HousePACData> result = new ArrayList<>(12);
 		for (int h = 1; h <= 12; h++) {
 			result.add(calculatePAC(pi, ascendant, h));

@@ -58,6 +58,12 @@ public class AstrosoftMarkdownExporterTest extends TestCase {
                 mdContent.contains("| 12 (Meena) |"));
         assertFalse("MD must not label Varga/Ashtavarga tables as House 1..12",
                 mdContent.contains("| House | 1 |"));
+        assertFalse("Legacy MD must not emit Navamsa Sign column",
+                mdContent.contains("| Navamsa Sign |"));
+        assertFalse("Legacy MD must not emit SAV column",
+                mdContent.contains("| SAV |"));
+        assertFalse("Legacy MD must not emit Chandra Lagna Reference",
+                mdContent.contains("Chandra Lagna Reference"));
 
         // Verify XML to Markdown equivalence
         verifyXmlEquivalence(xmlFile, mdContent);
@@ -89,10 +95,18 @@ public class AstrosoftMarkdownExporterTest extends TestCase {
                 assertTrue("Newly exported XML must contain Aspects", xmlContent.contains("<Aspects>"));
                 assertTrue("Newly exported XML must contain Retrograde", xmlContent.contains("<Retrograde>"));
                 assertTrue("Newly exported XML must contain Combust", xmlContent.contains("<Combust>"));
+                assertTrue("Newly exported XML must contain Navamsa-Sign", xmlContent.contains("<Navamsa-Sign>"));
+                assertTrue("Newly exported XML must contain Navamsa-Dignity", xmlContent.contains("<Navamsa-Dignity>"));
+                assertTrue("Newly exported XML must contain SAV", xmlContent.contains("<SAV>"));
+                assertTrue("Newly exported XML must contain Chandra-House-Analysis", xmlContent.contains("<Chandra-House-Analysis>"));
+                assertTrue("Newly exported XML must contain Chandra-House", xmlContent.contains("<Chandra-House "));
 
                 String mdContent = readEntireFile(md);
                 assertFalse("Newly exported MD must not contain Bhava Positions", mdContent.contains("Bhava Positions"));
+                assertTrue("Newly exported MD must contain Navamsa Sign column", mdContent.contains("| Navamsa Sign | Navamsa Dignity |"));
                 assertTrue("Newly exported MD must contain Chart Properties", mdContent.contains("## 3. Chart Properties"));
+                assertTrue("Newly exported MD must contain SAV column", mdContent.contains("| SAV |"));
+                assertTrue("Newly exported MD must contain Chandra Lagna Reference", mdContent.contains("## 5. Chandra Lagna Reference"));
                 assertTrue("Newly exported MD must contain Kendra Lords (1,4,7,10)", mdContent.contains("Kendra Lords (1,4,7,10)"));
                 assertTrue("Newly exported MD must contain Trikona Lords (1,5,9)", mdContent.contains("Trikona Lords (1,5,9)"));
                 assertTrue("Newly exported MD must contain Yogakaraka", mdContent.contains("Yogakaraka"));

@@ -218,7 +218,7 @@ public class BatchHoroscopeExporterTest extends TestCase {
             assertEquals(0, res.exitCode);
 
             String xml = Files.readString(outDir.resolve("sample_chart_1.xml"), StandardCharsets.UTF_8);
-            assertTrue("CLI default must use Lahari Ayanamsa", xml.contains(">Lahari<"));
+            assertTrue("CLI default must use Lahiri Ayanamsa", xml.contains(">Lahiri<"));
             assertTrue("CLI default must use Mean Node", xml.contains(">Mean Node<"));
 
             // Persisted desktop preferences must remain completely untouched
@@ -288,9 +288,18 @@ public class BatchHoroscopeExporterTest extends TestCase {
         assertTrue(md3.contains("| Chart ID | custom-id-9999 |"));
         assertTrue(md3.contains("| Birth DateTime ISO | 1980-12-11T01:44:00+05:30 |"));
         assertTrue(md3.contains("| Source File | " + chart3.toRealPath() + " |"));
-        assertTrue(md3.contains("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects | House | House From Moon | Vargottama |"));
+        assertTrue(md3.contains("| House System | Whole Sign (Rasi) |"));
+        assertTrue(md3.contains("| Chart Grid Convention | South Indian (12-Sign Clockwise) |"));
+        assertTrue(xml3.contains("<Information Name=\"Chandra Lagna\">"));
+        assertTrue(xml3.contains("<Information Name=\"Chandra Lagna Lord\">"));
+        assertTrue(md3.contains("| Chandra Lagna |"));
+        assertTrue(md3.contains("| Chandra Lagna Lord |"));
+        assertTrue(md3.contains("| Planet | Longitude | Rasi | NakshathraPada | JaiminiKaraka | Retrograde | Combust | Dignity | Functional Status | Aspects | House | House From Moon | Vargottama | Navamsa Sign | Navamsa Dignity |"));
         assertTrue(md3.contains("## 3. Chart Properties"));
         assertTrue(md3.contains("## 4. House Analysis (PAC)"));
+        assertTrue(md3.contains("| House | Sign | Lord | Lord Placed | Lord Dignity | Occupants | Aspects | Classifications | SAV |"));
+        assertTrue(md3.contains("## 5. Chandra Lagna Reference"));
+        assertTrue(md3.contains("| House from Moon | Rasi | Sign Lord | Occupants | Aspects Received | Corresponding Natal Lagna House |"));
         assertTrue(md3.contains("Chart Notes"));
         assertTrue(md3.contains("Research cohort: Physicians; notes & details"));
         // Verify Varga chart House (Whole Sign) row (sample_chart_1 has Kanya/6 Asc -> Mesha/1 is 8th, Simha/5 is 12th, Kanya/6 is 1st)
@@ -307,13 +316,28 @@ public class BatchHoroscopeExporterTest extends TestCase {
             assertTrue("House must be 1..12, got " + hNum, hNum >= 1 && hNum <= 12);
             if ("As".equals(planetName) || "Asc".equals(planetName) || "Ascendant".equals(planetName)) {
                 assertEquals(1, hNum);
+                String navSign = p.getElementsByTagName("Navamsa-Sign").item(0).getTextContent().trim();
+                String navDignity = p.getElementsByTagName("Navamsa-Dignity").item(0).getTextContent().trim();
+                assertFalse("Ascendant Navamsa-Sign must be populated", navSign.isEmpty() || "—".equals(navSign));
+                assertEquals("—", navDignity);
                 foundAsc = true;
             }
         }
         assertTrue("Ascendant row must exist", foundAsc);
 
-        // Verify 12 House-PAC nodes
-        assertEquals(12, doc1.getElementsByTagName("House-PAC").getLength());
+        // Verify 12 House-PAC nodes with SAV and 12 Chandra-House nodes with Natal-House
+        NodeList housePacNodes = doc1.getElementsByTagName("House-PAC");
+        assertEquals(12, housePacNodes.getLength());
+        for (int i = 0; i < housePacNodes.getLength(); i++) {
+            Element hp = (Element) housePacNodes.item(i);
+            assertEquals(1, hp.getElementsByTagName("SAV").getLength());
+        }
+        NodeList chandraHouseNodes = doc1.getElementsByTagName("Chandra-House");
+        assertEquals(12, chandraHouseNodes.getLength());
+        for (int i = 0; i < chandraHouseNodes.getLength(); i++) {
+            Element ch = (Element) chandraHouseNodes.item(i);
+            assertEquals(1, ch.getElementsByTagName("Natal-House").getLength());
+        }
 
         // Verify ISO dates on Major-Dasa and Sub-Dasa
         Element majorDasa = (Element) doc1.getElementsByTagName("Major-Dasa").item(0);

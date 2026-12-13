@@ -70,10 +70,16 @@ public interface XmlConsts {
 	public static final QName ASPECTS_TAG = new QName(XML_NS, "Aspects");
 	public static final QName HOUSE_FROM_MOON_TAG = new QName(XML_NS, "House-From-Moon");
 	public static final QName VARGOTTAMA_TAG = new QName(XML_NS, "Vargottama");
+	public static final QName NAVAMSA_SIGN_TAG = new QName(XML_NS, "Navamsa-Sign");
+	public static final QName NAVAMSA_DIGNITY_TAG = new QName(XML_NS, "Navamsa-Dignity");
 	public static final QName CHART_PROPERTIES_TAG = new QName(XML_NS, "Chart-Properties");
 	public static final QName PROPERTY_TAG = new QName(XML_NS, "Property");
 	public static final QName HOUSE_ANALYSIS_TAG = new QName(XML_NS, "House-Analysis");
 	public static final QName HOUSE_PAC_TAG = new QName(XML_NS, "House-PAC");
+	public static final QName SAV_TAG = new QName(XML_NS, "SAV");
+	public static final QName CHANDRA_HOUSE_ANALYSIS_TAG = new QName(XML_NS, "Chandra-House-Analysis");
+	public static final QName CHANDRA_HOUSE_TAG = new QName(XML_NS, "Chandra-House");
+	public static final QName NATAL_HOUSE_TAG = new QName(XML_NS, "Natal-House");
 	public static final QName SIGN_TAG = new QName(XML_NS, "Sign");
 	public static final QName LORD_TAG = new QName(XML_NS, "Lord");
 	public static final QName LORD_HOUSE_TAG = new QName(XML_NS, "Lord-House");

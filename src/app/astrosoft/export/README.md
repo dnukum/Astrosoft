@@ -11,6 +11,7 @@ XML, Markdown, and PDF (Apache FOP) export pipelines, privacy-preserving Chart I
 
 ## Invariants
 - **Preference Isolation:** `AbstractExporter.export2Xml` and `BatchHoroscopeExporter.export` apply in-memory `Language.ENGLISH` / calculation overrides and restore/unregister listeners in `finally` (`[AbstractExporter.java:export2Xml]`, `[BatchHoroscopeExporter.java:export]`).
+- **DOM Feature Detection:** `AstrosoftMarkdownExporter` feature-detects `<Navamsa-Sign>`, `<SAV>`, and `<Chandra-House-Analysis>` (`<Chandra-House>`) in the XML DOM so legacy XML files render without blank columns or broken tables (`[AstrosoftMarkdownExporter.java:exportHoroscope]`).
 - **Resource & XML Safety:** Exporters close writers in `finally` and strip illegal XML 1.0 control chars from notes (`[HoroscopeExporter.java:export]`); `AdbBatchExporter` and `AstroSeekBatchExporter` disable DTD/external entities on `XMLInputFactory` and filter to Rodden Rating `AA`.
 - **Batch Collision & Exit Codes:** `BatchHoroscopeExporter.discoverJobs` throws `OutputCollisionException` on duplicate normalized output paths (`[BatchHoroscopeExporter.java:discoverJobs]`); `BatchHoroscopeCli` returns `0` (`EXIT_OK`), `1` (`EXIT_PARTIAL_FAILURE`), or `2` (`EXIT_INVALID_ARGS`).
 - **Contiguous Transits:** `TransitTableGenerator.validateRows` rejects gaps, overlaps, or inverted dates with `IllegalStateException` (`[TransitTableGenerator.java:validateRows]`).
