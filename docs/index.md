@@ -36,12 +36,11 @@ Features:
 
 + Language:  Available in English and Tamil. 
 
-Development Setup:
--------------------
+User Guides:
+------------
 
-1. Install [JDK 21 LTS](https://adoptium.net/temurin/releases/?version=21), [Apache Ant](https://ant.apache.org/bindownload.cgi) and add to system PATH.
-2. cd to Astrosoft dir `cd Astrosoft`
-3. Run ant target to deploy and run astrosoft application `ant deploy-run`
++ [Installation Guide](INSTALLATION_GUIDE.md)
++ [My Muhurta User Guide](MUHURTA_USER_GUIDE.md)
 
 License:
 ---------

@@ -29,15 +29,15 @@ The interface is structured into three synchronized visual areas:
 1. **Top Section - Main Muhurta Charts & Panchanga Table**:
    * **Panchanga & Muhurta Table (Left Column)**: Displays Date, Time, Location, Ayanamsa, Thithi, Nakshatra, Yoga, Karana, Solar Vara, Auspicious Timings, and personal Balams. Below the table, **Edit Date/Time** adjusts the event instant/location, and **Summarize** opens a complete exportable text summary.
    * **Personal Horoscopes Toolbar (Right Column Top)**: Contains `[ Person 1: Select... ]` and `[ Person 2: Select... ]` buttons to load saved `.ash` horoscopes or use quick entry (Rasi & Nakshatra).
-   * **Rasi Charts Strip (Right Column Center)**: Displays the **Muhurta Rasi Chart** computed for the exact event instant and location, placed side-by-side with natal **Person 1 Rasi** and **Person 2 Rasi** charts (when loaded).
-   * **Calendar Toggle Button**: The **Show Balam Calendar** button directly below the Muhurta chart expands or collapses the Balam Calendar (enabled once Person 1 or Person 2 is selected).
+   * **Rasi Charts Strip (Right Column Center)**: Displays the **Muhurta Rasi Chart** computed for the exact event instant and location, placed side-by-side with natal **Person 1 Rasi** and **Person 2 Rasi** charts (when loaded). Directly below the **Muhurta Rasi Chart** is the **Subha Hora Time Slider** (with red dot markers for planetary D-1 sign/Ascendant boundary crossings), and centered below **Person 1 Rasi** is the **Balam Calendar** checkbox to show or hide the monthly Balam Calendar.
 2. **Middle Section - Monthly Balam Calendar Table**:
    * Displays transit Moon segments for the month with Tara and Chandra Balam scores for both partners.
    * Unlike a traditional Panchanga, this table is not organized on a daily (day-by-day) basis. Instead, it is organized by **transit segments of uniform Tara and Chandra Balam**. Within each segment, both the transit Moon's Nakshatra and Rasi remain unchanged, ensuring consistent Balam throughout. Consequently, you will see time segments that straddle across two civil calendar days, or multiple distinct segments occurring on the same calendar day.
-   * **Navigation & Filter**: Month/Year selectors, Previous/Next Month arrows, and a sticky **Filter** button to eliminate inauspicious days.
-3. **Bottom Section - 50% / 50% Two-Column Details View**:
-   * **Left Column**: Start time, End time, Sunrise (if straddled), Transit Moon position, approved event activities for the active Nakshatra, and timed transitions for Thithi, Varam, Amirthathi Yoga, Nitya Yoga, and Karana.
-   * **Right Column**: **Subha Hora** selection dropdown with **Update** button, full list of **Available** Subha Hora blocks, Abhijit Muhurta, and Brahma Muhurta intervals.
+   * **Navigation & Filter**: Month/Year selectors, Previous/Next Month arrows, a **Hide 0-match rows** checkbox, and an **Event Rule** selector to evaluate and filter windows for your target event.
+3. **Bottom Section - Subha Hora Workbench**:
+   * **Time Ribbon (Top)**: Visual timeline across the selected transit window showing Subha Hora slices, Rahu Kala, Yama Kanda, Abhijit Muhurta, and Brahma Muhurta.
+   * **Subha Hora Timings (Left)**: Selectable cards for each Subha Hora slice showing suitability badges and any disqualifying reasons. Clicking a card automatically binds the **Subha Hora Time Slider** above to that slice and updates the Muhurta chart and left Panchanga panel.
+   * **Panchanga Details (Right)**: Structured inspector displaying **Subha Hora Timing**, **Civil Date**, **Transit Star**, **Solar Vara**, **Hora Lord**, **Paksha & Thithi**, **Amirthathi Yoga**, **Nitya Yoga**, **Karana**, plus **Abhijit Muhurta** and **Brahma Muhurta** overlaps.
 
 ---
 
@@ -95,7 +95,7 @@ Step 9: Muhurtha Chart (Lagna strength, Ashtama Suddhi, Kendra benefics - **THE 
 #### Dual-Partner Evaluation & Priority Rules:
 * **Marriage & House Warming (Grihapravesha)**: The **wife's / bride's Tara Balam carries the highest priority**. If the bride has an auspicious Tara (2, 4, 6, 8, 9), minor afflictions in the groom's Tara can be tolerated, but **never vice versa**.
 * **Naidhana Tara (7)** is **strictly forbidden** for either partner.
-* **Filter Feature**: Click the **Filter** button at the top right of the Balam Calendar. This automatically strips away all rows where either person has **Tara Balam = 7 (Naidhana) OR Chandra Balam = 8 (Ashtama)**.
+* **Event Rule & Filtering**: Choose an **Event Rule** and enable **Hide 0-match rows** in the Balam Calendar toolbar to filter out windows where either person has **Tara Balam = 7 (Naidhana) OR Chandra Balam = 8 (Ashtama)** or fails event rules.
 
 ---
 
@@ -113,7 +113,7 @@ Step 9: Muhurtha Chart (Lagna strength, Ashtama Suddhi, Kendra benefics - **THE 
 * **Strictly Rejected**: **8th house (Chandra Ashtama)**:
   * The transit Moon in the 8th house from one's natal Moon causes mental distress, obstacles, health vulnerability, and misfortune.
   * **Chandra Ashtama is strictly avoided** for the primary individual and partner.
-* **Filter Feature**: The **Filter** button in the Balam Calendar enforces this rule alongside Step 1, simultaneously excluding any transit window where either person has **Chandra Balam = 8 (Ashtama) OR Tara Balam = 7 (Naidhana)**.
+* **Event Rule & Filtering**: Choosing an **Event Rule** and enabling **Hide 0-match rows** enforces this rule alongside Step 1, excluding any transit window where either person has **Chandra Balam = 8 (Ashtama) OR Tara Balam = 7 (Naidhana)**.
 
 ---
 
@@ -254,7 +254,7 @@ A Karana is half of a lunar Thithi (6 degrees of lunar distance):
   * Avoid Pushkara Navamsa afflictions, 64th Navamsa, or Gandanta degrees (junctions between water and fire signs).
 
 #### 8. Subha Hora Alignment:
-* Use the **Subha Hora** dropdown in the lower right panel to snap your Muhurta to an auspicious planetary hour (Jupiter, Venus, Mercury, or Moon Hora) during the chosen window, then click **Update** (which instantly updates the event date/time and the Muhurta chart).
+* Select a **Subha Hora Timing** card in the bottom-left workbench (checking **Hora Lord** in **Panchanga Details**) to bind the **Subha Hora Time Slider** below the Muhurta chart, then scrub minute-by-minute (watching the red dot sign-change markers) to fine-tune Lagna and planetary placements.
 
 ---
 
@@ -265,26 +265,23 @@ Here is how to apply this 9-step workflow in Astrosoft:
 1. **Set Up Profiles**:
    * Click **[ Person 1: Select... ]** (and optionally **[ Person 2: Select... ]**) in the toolbar above the charts.
    * In the dialog, select an existing `.ash` horoscope file or use **Quick Entry** (enter Name, Rasi, and Nakshatra).
-   * Once loaded, their natal Rasi charts appear next to the Muhurta chart, and the **[ Show Balam Calendar ]** button becomes active.
+   * Once loaded, their natal Rasi charts appear next to the Muhurta chart, and the **Balam Calendar** checkbox below Person 1's chart becomes active.
 2. **Open Balam Calendar**:
-   * Click **Show Balam Calendar** below the Muhurta chart to expand the monthly transit table.
+   * Check **Balam Calendar** below the Person 1 Rasi chart to expand the monthly transit table.
 3. **Filter Inauspicious Days (Steps 1 & 2)**:
-   * Click the **Filter** button in the top right.
-   * Days with Tara 7 (*Naidhana*) or Chandra 8 (*Ashtama*) for either individual disappear from the list.
+   * Select your **Event Rule** and check **Hide 0-match rows** in the top right of the Balam Calendar.
+   * Rows with Tara 7 (*Naidhana*), Chandra 8 (*Ashtama*), or 0 suitable slices disappear from the list.
 4. **Select a Candidate Day & Window (Step 3)**:
-   * Review the remaining rows. Click a row to load its details into the bottom split pane.
-   * Check the lower left pane:
-     * Review the list of approved activities displayed for the active transit star.
-     * Confirm that the star supports the event you have in mind (e.g. *Marriage*, *House Warming*, *Travel*, etc.), or is one of the 3 general fallback stars (**Swathi**, **Chithirai**, **Magham**).
-     * If it says `<font color='red'>Not recommended</font>`, move to another row.
+   * Review the remaining rows. Click a row to load its **Time Ribbon**, **Subha Hora Timings**, and **Panchanga Details** into the bottom workbench (the first suitable slice is bound automatically).
 5. **Verify Thithi, Vara, Amirthathi Yoga, Nitya Yoga, Karana (Steps 4 - 8)**:
-   * **Thithi**: Confirm it is not Amavasya, Prathamai, Ashtami, or Navami (highlighted in red in Astrosoft).
-   * **Vara**: Confirm it is not Tuesday or Saturday (red). Note sunrise transition if before 06:00/07:00 AM.
-   * **Amirthathi Yoga**: Confirm it is **Amirtha** or **Siddha** (never red **Marana**).
-   * **Yogam & Karana**: Confirm the yoga is auspicious and Karana is not **Vishti (Bhadra)**.
-6. **Pick Subha Hora & Snap Time (Step 9 Setup)**:
-   * Look at the lower right pane: select the preferred **Subha Hora** from the dropdown.
-   * Click **Update**. The main event date/time instantly synchronizes to that Subha Hora. Muhurta chart is also updated.
+   * Inspect **Panchanga Details** on the bottom right:
+     * **Paksha & Thithi**: Confirm it is not Amavasya, Prathamai, Ashtami, or Navami.
+     * **Solar Vara & Hora Lord**: Confirm weekday and planetary Hora suitability.
+     * **Amirthathi Yoga**: Confirm it is **Amirtha** or **Siddha** (never **Marana**).
+     * **Nitya Yoga & Karana**: Confirm the yoga is auspicious and Karana is not **Vishti (Bhadra)**.
+6. **Pick Subha Hora & Fine-Tune with the Slider (Step 9 Setup)**:
+   * Click any **Subha Hora Timing** card in the bottom-left list to bind the **Subha Hora Time Slider** under the Muhurta chart.
+   * Scrub the slider minute-by-minute within that Subha Hora window (hovering red dot markers for exact D-1 sign/Ascendant changes) to preview the live **Muhurta Rasi Chart** and **Panchanga** panel.
 7. **Inspect the Muhurta Chart (Step 9)**:
    * Examine the **Muhurta Rasi Chart** in the top left:
      * Is the Lagna sign auspicious and fixed/dual?
