@@ -209,4 +209,41 @@ public class BalamCalendarSliceTest extends TestCase {
         assertTrue("Expected Abhijit Muhurta in timingWindows", hasAbhijit);
         assertTrue("Expected Brahma Muhurta in timingWindows", hasBrahma);
     }
+
+    public void testSubhaHoraSliceIncludesHoraLordAndTransitions() {
+        TimeZone tz = TimeZone.getTimeZone("UTC");
+        Calendar day = Calendar.getInstance(tz);
+        day.set(2026, Calendar.DECEMBER, 6, 0, 0, 0); // Sunday
+        day.set(Calendar.MILLISECOND, 0);
+
+        SunriseVara fixedSunrise = new SunriseVara(tz, d -> {
+            Calendar r = (Calendar) d.clone();
+            r.set(Calendar.HOUR_OF_DAY, 6);
+            r.set(Calendar.MINUTE, 0);
+            r.set(Calendar.SECOND, 0);
+            r.set(Calendar.MILLISECOND, 0);
+            return r.getTimeInMillis();
+        });
+
+        long t0615 = day.getTimeInMillis() + 6L * 3600_000L + 15L * 60_000L;
+        long t0645 = day.getTimeInMillis() + 6L * 3600_000L + 45L * 60_000L;
+        long t0630 = day.getTimeInMillis() + 6L * 3600_000L + 30L * 60_000L;
+        long t0730 = day.getTimeInMillis() + 7L * 3600_000L + 30L * 60_000L;
+
+        assertEquals("Sun",
+            BalamSliceEvaluator.buildHoraLordDisplay(t0615, t0645, tz, fixedSunrise, null, null));
+        assertEquals("Sun \u2192 (07:00 AM) Venus",
+            BalamSliceEvaluator.buildHoraLordDisplay(t0630, t0730, tz, fixedSunrise, null, null));
+
+        Calendar end = (Calendar) day.clone();
+        end.add(Calendar.DAY_OF_MONTH, 1);
+        MyMuhurta muhurta = new MyMuhurta(day.getTime(), day.getTime(), Place.getDefault());
+        BalamWindowDetails details = muhurta.getBalamWindowDetails(
+            day.getTime(), end.getTime(), EnumSet.noneOf(Nakshathra.class), BalamFilterMode.NONE);
+        assertFalse(details.getSubhaHoraSlices().isEmpty());
+        for (SubhaHoraSlice s : details.getSubhaHoraSlices()) {
+            assertFalse("Hora lord must be populated on every SubhaHoraSlice",
+                s.getHoraLordDisplay().isEmpty());
+        }
+    }
 }

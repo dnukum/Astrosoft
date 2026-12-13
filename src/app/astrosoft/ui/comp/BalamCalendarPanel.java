@@ -24,6 +24,7 @@ import app.astrosoft.core.BalamFilterMode;
 import app.astrosoft.core.Horoscope;
 import app.astrosoft.core.MuhurtaWindowsCalculator;
 import app.astrosoft.core.MyMuhurta;
+import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.comp.modern.ModernButton;
 import app.astrosoft.ui.table.AstrosoftTable;
 import app.astrosoft.ui.table.AstrosoftTableModel;
@@ -36,7 +37,9 @@ import app.astrosoft.ui.util.UIUtil;
 
 public class BalamCalendarPanel extends JPanel {
     private final java.util.function.BiConsumer<Date, Date> updateAction;
-    private JButton updateButton;
+    private java.util.function.Consumer<SubhaHoraSlice> sliceSelectionListener;
+    private java.util.function.BiConsumer<SubhaHoraSlice, Date> sliceAutoBindListener;
+    private Runnable dateRowChangedListener;
     private JComboBox<BalamFilterMode> filterCombo;
     private JCheckBox hideZeroRowsCheck;
     private MyMuhurta muhurta;
@@ -77,6 +80,8 @@ public class BalamCalendarPanel extends JPanel {
     private long tableRequest;
     private SwingWorker<BalamWindowDetails, Void> detailsWorker;
     private long detailsRequest;
+    private boolean syncingSliceSelection;
+    private boolean syncingTableSelection;
     private Date selectedWindowStart;
     private Date selectedWindowEnd;
     private JScrollPane scrollPane;
@@ -95,6 +100,18 @@ public class BalamCalendarPanel extends JPanel {
 
     public void setFilterModeChangeListener(java.util.function.Consumer<BalamFilterMode> listener) {
         this.filterModeChangeListener = listener;
+    }
+
+    public void setSliceSelectionListener(java.util.function.Consumer<SubhaHoraSlice> listener) {
+        this.sliceSelectionListener = listener;
+    }
+
+    public void setSliceAutoBindListener(java.util.function.BiConsumer<SubhaHoraSlice, Date> listener) {
+        this.sliceAutoBindListener = listener;
+    }
+
+    public void setDateRowChangedListener(Runnable listener) {
+        this.dateRowChangedListener = listener;
     }
 
     public void setFilterMode(BalamFilterMode mode) {
@@ -135,10 +152,10 @@ public class BalamCalendarPanel extends JPanel {
     @Override
     public void addNotify() {
         super.addNotify();
-        if (table != null) {
+        if (table != null && currentDetails == null && detailsWorker == null) {
             int selectedRow = table.getSelectedRow();
             if (selectedRow >= 0) {
-                requestDetails(selectedRow);
+                requestDetails(selectedRow, false);
             }
         }
     }
@@ -168,6 +185,9 @@ public class BalamCalendarPanel extends JPanel {
             throw new IllegalArgumentException("Muhurta context must not be null");
         }
         this.muhurta = muhurta;
+        this.selectedWindowStart = null;
+        this.selectedWindowEnd = null;
+        this.currentDetails = null;
         Calendar cal = (Calendar) muhurta.getPanchang().getDate().clone();
         currentYear = cal.get(Calendar.YEAR);
         currentMonth = cal.get(Calendar.MONTH) + 1;
@@ -474,6 +494,27 @@ public class BalamCalendarPanel extends JPanel {
             if (!e.getValueIsAdjusting()) {
                 updateInspectorForSelectedSlice();
                 timeRibbon.repaint();
+                if (!syncingSliceSelection) {
+                    SubhaHoraSlice selected = sliceList.getSelectedValue();
+                    if (selected != null) {
+                        notifySliceSelected(selected);
+                    }
+                }
+            }
+        });
+        sliceList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int idx = sliceList.locationToIndex(e.getPoint());
+                if (idx >= 0 && idx == sliceList.getSelectedIndex() && !syncingSliceSelection) {
+                    Rectangle cellBounds = sliceList.getCellBounds(idx, idx);
+                    if (cellBounds != null && cellBounds.contains(e.getPoint())) {
+                        SubhaHoraSlice selected = sliceList.getModel().getElementAt(idx);
+                        if (selected != null) {
+                            notifySliceSelected(selected);
+                        }
+                    }
+                }
             }
         });
         JScrollPane leftScroll = new JScrollPane(sliceList);
@@ -497,18 +538,7 @@ public class BalamCalendarPanel extends JPanel {
         detailsHeader.setFont(UIUtil.getFont(Font.BOLD, 11));
         detailsHeader.setForeground(themeTitleFg());
 
-        updateButton = ModernButton.createPrimary("Update", themeAccent());
-        updateButton.setFont(UIUtil.getFont(Font.BOLD, 11));
-        updateButton.setPreferredSize(null);
-        updateButton.setBorder(BorderFactory.createEmptyBorder(
-                UIUtil.scalePx(4), UIUtil.scalePx(12), UIUtil.scalePx(4), UIUtil.scalePx(12)));
-        updateButton.setEnabled(false);
-        updateButton.setFocusable(false);
-        updateButton.setToolTipText("Apply the selected Subha Hora Timing start date/time to Muhurta");
-        updateButton.addActionListener(e -> applySelectedTiming());
-
         rightHeader.add(detailsHeader, BorderLayout.WEST);
-        rightHeader.add(updateButton, BorderLayout.EAST);
 
         JPanel inspectorContent = UIUtil.createViewportTrackingBoxPanel(BoxLayout.Y_AXIS, 8, 12, 8, 12);
         inspectorContent.setBackground(Color.WHITE);
@@ -606,28 +636,20 @@ public class BalamCalendarPanel extends JPanel {
         return p;
     }
 
-    private void applySelectedTiming() {
-        int row = table == null ? -1 : table.getSelectedRow();
-        if (row < 0) return;
-        Object cell = table.getValueAt(row, 0);
-        if (cell instanceof BalamDateCell) {
-            BalamRowBean rowBean = ((BalamDateCell) cell).getRow();
-            selectedWindowStart = new Date(rowBean.getStartTime().getTime());
-            selectedWindowEnd = new Date(rowBean.getEndTime().getTime());
-            long chosenTime = ceilToSecond(selectedWindowStart.getTime(), selectedWindowEnd.getTime());
-            SubhaHoraSlice selectedSlice = sliceList != null ? sliceList.getSelectedValue() : null;
-            if (selectedSlice != null) {
-                chosenTime = selectedSlice.getStart();
-            }
-            updateAction.accept(new Date(chosenTime), new Date(rowBean.getEndTime().getTime()));
-            if (table != null) table.requestFocusInWindow();
+    private void notifySliceSelected(final SubhaHoraSlice slice) {
+        if (slice == null || sliceSelectionListener == null) {
+            return;
         }
+        sliceSelectionListener.accept(slice);
     }
 
-    private static long ceilToSecond(long ms, long limit) {
-        if (ms % 1000L == 0L) return ms;
-        long ceiled = ((ms + 999L) / 1000L) * 1000L;
-        return ceiled < limit ? ceiled : ms;
+    /**
+     * Refreshes Panchanga Details and Muhurta Chart Check for a previewed instant
+     * without reloading the monthly Balam Calendar table or clearing sliceList selection.
+     */
+    public void refreshDetailsForInstant(Date previewInstant) {
+        updateInspectorForSelectedSlice();
+        updateChartCheckNote(getActiveFilterMode());
     }
 
     private BalamFilterMode getActiveFilterMode() {
@@ -702,7 +724,6 @@ public class BalamCalendarPanel extends JPanel {
             return;
         }
 
-        if (updateButton != null) updateButton.setEnabled(false);
         clearWorkbench("Evaluating " + modeSnap + " timings...");
 
         final long reqId = tableRequest;
@@ -823,14 +844,17 @@ public class BalamCalendarPanel extends JPanel {
             if (!e.getValueIsAdjusting()) {
                 int selectedRow = table.getSelectedRow();
                 boolean valid = selectedRow >= 0 && table.getValueAt(selectedRow, 0) instanceof BalamDateCell;
-                updateButton.setEnabled(valid);
+                boolean userTriggered = !syncingTableSelection;
+                if (userTriggered && dateRowChangedListener != null) {
+                    dateRowChangedListener.run();
+                }
                 if (valid) {
                     BalamDateCell cell = (BalamDateCell) table.getValueAt(selectedRow, 0);
                     selectedWindowStart = new Date(cell.getRow().getStartTime().getTime());
                     selectedWindowEnd = new Date(cell.getRow().getEndTime().getTime());
-                    requestDetails(selectedRow);
+                    requestDetails(selectedRow, userTriggered);
                 } else {
-                    requestDetails(-1);
+                    requestDetails(-1, false);
                 }
             }
         });
@@ -838,11 +862,17 @@ public class BalamCalendarPanel extends JPanel {
         scrollPane.setViewportView(table);
         int targetRow = findMatchingRow();
         if (targetRow >= 0) {
-            table.setRowSelectionInterval(targetRow, targetRow);
-            table.scrollRectToVisible(table.getCellRect(targetRow, 0, true));
-            updateButton.setEnabled(true);
+            syncingTableSelection = true;
+            try {
+                table.setRowSelectionInterval(targetRow, targetRow);
+                table.scrollRectToVisible(table.getCellRect(targetRow, 0, true));
+            } finally {
+                syncingTableSelection = false;
+            }
         } else {
-            updateButton.setEnabled(false);
+            if (dateRowChangedListener != null) {
+                dateRowChangedListener.run();
+            }
             clearWorkbench("Select a row to inspect Subha Hora Timings...");
         }
     }
@@ -893,15 +923,15 @@ public class BalamCalendarPanel extends JPanel {
             }
         }
         if (muhurta != null && muhurta.getEventInstant() != null) {
-            long eventTime = muhurta.getEventInstant().getTime();
+            long eventMin = BoundedHoraSlider.floorToMinute(muhurta.getEventInstant().getTime());
             for (int r = 0; r < table.getRowCount(); r++) {
                 Object val = table.getValueAt(r, 0);
                 if (val instanceof BalamDateCell) {
                     BalamDateCell cell = (BalamDateCell) val;
                     if (cell.getRow() != null && cell.getRow().getStartTime() != null && cell.getRow().getEndTime() != null) {
-                        long start = cell.getRow().getStartTime().getTime();
-                        long end = cell.getRow().getEndTime().getTime();
-                        if (eventTime >= start && eventTime <= end) {
+                        long startMin = BoundedHoraSlider.floorToMinute(cell.getRow().getStartTime().getTime());
+                        long endMin = BoundedHoraSlider.floorToMinute(cell.getRow().getEndTime().getTime());
+                        if (eventMin >= startMin && eventMin <= endMin) {
                             return r;
                         }
                     }
@@ -912,7 +942,7 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     /** UI lifecycle only: snapshot selection, schedule Core, ignore stale completions. */
-    private void requestDetails(int row) {
+    private void requestDetails(int row, final boolean autoBindAtStart) {
         cancelDetailsRequest();
         if (row < 0 || table == null || !(table.getValueAt(row, 0) instanceof BalamDateCell)) {
             clearWorkbench("Select a row to inspect Subha Hora Timings...");
@@ -947,9 +977,10 @@ public class BalamCalendarPanel extends JPanel {
             @Override
             protected void done() {
                 if (isCancelled() || request != detailsRequest) return;
+                detailsWorker = null;
                 try {
                     BalamWindowDetails details = get();
-                    populateWorkbench(details, nak, rasi, context, modeSnap);
+                    populateWorkbench(details, nak, rasi, context, modeSnap, autoBindAtStart);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } catch (java.util.concurrent.CancellationException ignored) {
@@ -962,7 +993,7 @@ public class BalamCalendarPanel extends JPanel {
     }
 
     private void populateWorkbench(BalamWindowDetails details, Nakshathra nak, Rasi rasi,
-            MyMuhurta context, BalamFilterMode mode) {
+            MyMuhurta context, BalamFilterMode mode, boolean autoBindAtStart) {
         currentDetails = details;
         currentTransitNak = nak;
         currentTransitRasi = rasi;
@@ -998,24 +1029,53 @@ public class BalamCalendarPanel extends JPanel {
         sliceListModel = newModel;
         sliceList.setModel(newModel);
 
+        int matchedIdx = -1;
+        int selIdx = -1;
         if (!slices.isEmpty()) {
-            int selIdx = findDefaultSliceIndex(slices, context != null ? context.getEventInstant() : null);
-            sliceList.setSelectedIndex(selIdx);
-            sliceList.ensureIndexIsVisible(selIdx);
+            if (autoBindAtStart) {
+                selIdx = findDefaultSliceIndex(slices, null);
+            } else {
+                Date eventInstant = context != null ? context.getEventInstant() : null;
+                matchedIdx = findMatchingSliceIndex(slices, eventInstant);
+                selIdx = matchedIdx >= 0 ? matchedIdx : findDefaultSliceIndex(slices, eventInstant);
+            }
+            syncingSliceSelection = true;
+            try {
+                sliceList.setSelectedIndex(selIdx);
+                sliceList.ensureIndexIsVisible(selIdx);
+            } finally {
+                syncingSliceSelection = false;
+            }
         }
         updateInspectorForSelectedSlice();
         updateChartCheckNote(mode);
+        if (autoBindAtStart && selIdx >= 0 && !slices.isEmpty()) {
+            notifySliceSelected(slices.get(selIdx));
+        } else if (!autoBindAtStart && matchedIdx >= 0 && sliceAutoBindListener != null && context != null && context.getEventInstant() != null) {
+            sliceAutoBindListener.accept(slices.get(matchedIdx), context.getEventInstant());
+        }
+    }
+
+    public static int findMatchingSliceIndex(List<SubhaHoraSlice> slices, Date eventInstant) {
+        if (slices == null || slices.isEmpty() || eventInstant == null) {
+            return -1;
+        }
+        long targetMin = BoundedHoraSlider.floorToMinute(eventInstant.getTime());
+        for (int i = 0; i < slices.size(); i++) {
+            SubhaHoraSlice s = slices.get(i);
+            long startMin = BoundedHoraSlider.floorToMinute(s.getStart());
+            long endMin = BoundedHoraSlider.floorToMinute(s.getEnd());
+            if (targetMin >= startMin && targetMin <= endMin) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private int findDefaultSliceIndex(List<SubhaHoraSlice> slices, Date eventInstant) {
-        if (eventInstant != null) {
-            long t = eventInstant.getTime();
-            for (int i = 0; i < slices.size(); i++) {
-                SubhaHoraSlice s = slices.get(i);
-                if (t >= s.getStart() && t < s.getEnd()) {
-                    return i;
-                }
-            }
+        int matched = findMatchingSliceIndex(slices, eventInstant);
+        if (matched >= 0) {
+            return matched;
         }
         for (int i = 0; i < slices.size(); i++) {
             if (slices.get(i).isSuitable()) {
@@ -1066,6 +1126,7 @@ public class BalamCalendarPanel extends JPanel {
             addGridRow("Civil Date", normalizeArrows(slice.getCivilDateDisplay()));
             addGridRow("Transit Star", currentTransitNak + " in " + currentTransitRasi);
             addGridRow("Solar Vara", slice.getVara() != null ? slice.getVara().toString() : "-");
+            addGridRow("Hora Lord", normalizeArrows(slice.getHoraLordDisplay()));
             addGridRow("Paksha & Thithi", (slice.getPaksha() != null ? slice.getPaksha() + " " : "")
                 + (slice.getThithi() != null ? slice.getThithi().toString() : "-"));
             addGridRow("Amirthathi Yoga", slice.getAmirthathiYoga() != null ? slice.getAmirthathiYoga().toString() : "-");
@@ -1282,8 +1343,15 @@ public class BalamCalendarPanel extends JPanel {
                 public void mouseClicked(MouseEvent e) {
                     int idx = sliceIndexAt(e.getX());
                     if (idx >= 0 && sliceList != null && idx < sliceList.getModel().getSize()) {
+                        boolean alreadySelected = idx == sliceList.getSelectedIndex();
                         sliceList.setSelectedIndex(idx);
                         sliceList.ensureIndexIsVisible(idx);
+                        if (alreadySelected && !syncingSliceSelection) {
+                            SubhaHoraSlice selected = sliceList.getModel().getElementAt(idx);
+                            if (selected != null) {
+                                notifySliceSelected(selected);
+                            }
+                        }
                     }
                 }
             });
@@ -1805,9 +1873,5 @@ public class BalamCalendarPanel extends JPanel {
 
     public JTable getTable() {
         return table;
-    }
-
-    public JButton getUpdateButton() {
-        return updateButton;
     }
 }

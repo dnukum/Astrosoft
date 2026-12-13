@@ -17,12 +17,19 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import app.astrosoft.consts.AstrosoftTableColumn;
+import app.astrosoft.consts.Ayanamsa;
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.consts.Language;
+import app.astrosoft.consts.RahuNode;
+import app.astrosoft.beans.BalamWindowDetails.SubhaHoraSlice;
 import app.astrosoft.core.Horoscope;
 import app.astrosoft.core.Panchang;
 import app.astrosoft.core.MyMuhurta;
 import app.astrosoft.core.MuhurtaDocument;
+import app.astrosoft.core.SignTransitionWindowFinder;
+import app.astrosoft.beans.Place;
+import app.astrosoft.beans.PlanetaryInfo;
+import app.astrosoft.beans.SignTransition;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.comp.CalendarChooser;
 import app.astrosoft.ui.comp.CalendarSpinner;
@@ -88,8 +95,6 @@ public class MyMuhurtaView extends AstrosoftView {
     private JPanel leftColumn;
     private JPanel toolbarHost;
     private JPanel chartsPanel;
-    private JPanel chartControlStrip;
-    private JPanel chartControls;
     private JPanel chartContainer;
     private JPanel flyoutHost;
     private javax.swing.JSplitPane centerSplitPane;
@@ -99,7 +104,16 @@ public class MyMuhurtaView extends AstrosoftView {
     private int currentLeftColWidth = UIUtil.scalePx(KeyColWidth + ValueColWidth + 16);
     private app.astrosoft.core.MyMuhurta lastMuhurta;
     private app.astrosoft.ui.comp.BalamCalendarPanel balamFlyout;
-    private javax.swing.JButton balamBtn;
+    private app.astrosoft.ui.comp.BoundedHoraSlider horaSlider;
+    private javax.swing.JCheckBox balamCheckBox;
+    private Chart muhurtaRasiChart;
+    private java.util.Date boundWindowStart;
+    private java.util.Date boundWindowEnd;
+    private java.util.Date previewInstant;
+    private boolean syncingSlider;
+    private boolean syncingBalamCheck;
+    private long transitionRequest;
+    private javax.swing.SwingWorker<java.util.List<SignTransition>, Void> transitionWorker;
     private app.astrosoft.core.BalamFilterMode selectedEventRule = app.astrosoft.core.BalamFilterMode.NONE;
 
     public app.astrosoft.ui.comp.BalamCalendarPanel getBalamPanel() {
@@ -122,8 +136,13 @@ public class MyMuhurtaView extends AstrosoftView {
         if (isBalamOpen()) {
             return;
         }
+        java.util.Date effInstant = getEffectiveInstant();
+        app.astrosoft.core.MyMuhurta balamContext = (previewInstant != null && effInstant != null)
+                ? new app.astrosoft.core.MyMuhurta(effInstant, effInstant, selectedPlace,
+                        person1Profile != null ? person1Profile : person2Profile)
+                : getOrCreateMuhurta();
         balamFlyout = new app.astrosoft.ui.comp.BalamCalendarPanel(
-            getOrCreateMuhurta(), (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant),
+            balamContext, (startInstant, endInstant) -> applyCalendarDate(startInstant, endInstant),
             person1Profile, person2Profile);
         balamFlyout.setPeople(person1Profile, person2Profile);
         balamFlyout.setFilterMode(selectedEventRule);
@@ -131,7 +150,19 @@ public class MyMuhurtaView extends AstrosoftView {
             selectedEventRule = mode != null ? mode : app.astrosoft.core.BalamFilterMode.NONE;
             notifyDocumentModified();
         });
-        balamBtn.setText("Hide Balam Calendar");
+        balamFlyout.setSliceSelectionListener(slice -> bindSubhaHoraSlice(slice, null));
+        balamFlyout.setSliceAutoBindListener((slice, eventInstant) -> {
+            if (boundWindowStart == null) {
+                bindSubhaHoraSlice(slice, eventInstant);
+            }
+        });
+        balamFlyout.setDateRowChangedListener(() -> {
+            clearBoundWindow();
+            app.astrosoft.core.MyMuhurta baseMuhurta = getOrCreateMuhurta();
+            refreshCharts(baseMuhurta);
+            populateSummaryInspector(baseMuhurta.getTableData());
+        });
+        setBalamCheckSelected(true);
 
         int targetLoc = savedSplitLocation > 0 ? savedSplitLocation : getPreferredTopSplitHeight(UIUtil.scalePx(compactChartSize.height));
         updatingSplitLayout = true;
@@ -168,10 +199,26 @@ public class MyMuhurtaView extends AstrosoftView {
             balamFlyout = null;
             centerSplitPane = null;
             flyoutHost.add(chartContainer, BorderLayout.NORTH);
-            balamBtn.setText("Show Balam Calendar");
-            refreshCharts(getOrCreateMuhurta());
+            setBalamCheckSelected(false);
+            app.astrosoft.core.MyMuhurta baseMuhurta = getOrCreateMuhurta();
+            refreshCharts(baseMuhurta);
+            if (previewInstant == null) {
+                populateSummaryInspector(baseMuhurta.getTableData());
+            }
             flyoutHost.revalidate();
             flyoutHost.repaint();
+        }
+    }
+
+    private void setBalamCheckSelected(boolean selected) {
+        if (balamCheckBox == null || balamCheckBox.isSelected() == selected) {
+            return;
+        }
+        syncingBalamCheck = true;
+        try {
+            balamCheckBox.setSelected(selected);
+        } finally {
+            syncingBalamCheck = false;
         }
     }
 
@@ -179,10 +226,10 @@ public class MyMuhurtaView extends AstrosoftView {
         int toolbarH = (toolbarHost != null && toolbarHost.getPreferredSize().height > 0)
                 ? toolbarHost.getPreferredSize().height
                 : UIUtil.scalePx(46);
-        int controlH = (chartControlStrip != null && chartControlStrip.isVisible())
-                ? Math.max(UIUtil.scalePx(32), chartControlStrip.getPreferredSize().height)
-                : UIUtil.scalePx(4);
-        return toolbarH + UIUtil.scalePx(18) + controlH;
+        int footerH = horaSlider != null
+                ? Math.max(UIUtil.scalePx(28), horaSlider.getPreferredSize().height + UIUtil.scalePx(6))
+                : UIUtil.scalePx(32);
+        return toolbarH + UIUtil.scalePx(18) + footerH;
     }
 
     private int getPreferredTopSplitHeight(int targetChartH) {
@@ -291,16 +338,7 @@ public class MyMuhurtaView extends AstrosoftView {
         toolbarHost.add(createPeopleToolbar(), BorderLayout.WEST);
         chartArea.add(toolbarHost, BorderLayout.NORTH);
         chartArea.add(scrollWrapper, BorderLayout.CENTER);
-        // Outside the chart viewport border, aligned with the first (Muhurta) chart.
-        chartControlStrip = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
-        chartControlStrip.setOpaque(false);
-        chartControlStrip.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        chartControls = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 1));
-        chartControls.setOpaque(false);
-        chartControls.add(balamBtn);
-        updateChartControlsSize();
-        chartArea.add(chartControlStrip, BorderLayout.SOUTH);
-        chartControlStrip.add(chartControls);
+        initSliderAndBalamCheck();
 
         flyoutHost = new JPanel(new BorderLayout(0, 8));
         flyoutHost.setOpaque(false);
@@ -355,9 +393,14 @@ public class MyMuhurtaView extends AstrosoftView {
         return document;
     }
 
+    public void bindDocument(MuhurtaDocument doc) {
+        this.document = doc;
+    }
+
     public void loadDocument(MuhurtaDocument doc) {
         if (doc == null) return;
         this.document = doc;
+        clearBoundWindow();
         if (doc.getDate() != null) {
             this.selectedDate = doc.getDate();
         }
@@ -399,7 +442,229 @@ public class MyMuhurtaView extends AstrosoftView {
         }
     }
 
+    public java.util.Date getEffectiveInstant() {
+        if (previewInstant != null) {
+            return new java.util.Date(previewInstant.getTime());
+        }
+        java.util.Date base = selectedTime != null ? selectedTime : selectedDate;
+        return base != null ? new java.util.Date(base.getTime()) : null;
+    }
+
+    public boolean hasPendingPreview() {
+        if (previewInstant == null) {
+            return false;
+        }
+        java.util.Date saved = selectedTime != null ? selectedTime : selectedDate;
+        return saved == null || previewInstant.getTime() != saved.getTime();
+    }
+
+    public void commitPendingPreview() {
+        if (previewInstant == null) {
+            return;
+        }
+        selectedDate = new java.util.Date(previewInstant.getTime());
+        selectedTime = new java.util.Date(previewInstant.getTime());
+        previewInstant = null;
+        syncToDocument();
+        lastMuhurta = createMuhurta();
+    }
+
+    private void initSliderAndBalamCheck() {
+        horaSlider = new app.astrosoft.ui.comp.BoundedHoraSlider();
+        horaSlider.addChangeListener(e -> onHoraSliderChanged());
+
+        balamCheckBox = new javax.swing.JCheckBox("Balam Calendar");
+        balamCheckBox.setFont(UIUtil.getFont(java.awt.Font.BOLD, 11));
+        balamCheckBox.setOpaque(false);
+        balamCheckBox.setFocusable(false);
+        balamCheckBox.addItemListener(e -> {
+            if (syncingBalamCheck) {
+                return;
+            }
+            if (balamCheckBox.isSelected()) {
+                showBalamFlyout();
+            } else {
+                hideBalamFlyout();
+            }
+        });
+    }
+
+    private void bindSubhaHoraSlice(SubhaHoraSlice slice, java.util.Date initialInstant) {
+        if (slice == null) {
+            clearBoundWindow();
+            return;
+        }
+        java.util.Date start = new java.util.Date(slice.getStart());
+        java.util.Date end = new java.util.Date(slice.getEnd());
+        boundWindowStart = start;
+        boundWindowEnd = end;
+
+        syncingSlider = true;
+        try {
+            horaSlider.bindWindow(start, end, selectedPlace);
+            if (!horaSlider.isEnabled()) {
+                previewInstant = new java.util.Date(start.getTime());
+            } else {
+                if (initialInstant != null) {
+                    horaSlider.setSelectedInstant(initialInstant);
+                }
+                previewInstant = horaSlider.getSelectedInstant();
+            }
+        } finally {
+            syncingSlider = false;
+        }
+        applyTier1Preview(previewInstant);
+        applyTier2ReleaseRefresh(previewInstant);
+        if (horaSlider.isEnabled()) {
+            startTransitionWorker(start, end);
+        }
+    }
+
+    private void clearBoundWindow() {
+        transitionRequest++;
+        if (transitionWorker != null) {
+            transitionWorker.cancel(true);
+            transitionWorker = null;
+        }
+        boundWindowStart = null;
+        boundWindowEnd = null;
+        previewInstant = null;
+        if (horaSlider != null) {
+            syncingSlider = true;
+            try {
+                horaSlider.clearWindow();
+            } finally {
+                syncingSlider = false;
+            }
+        }
+    }
+
+    private void startTransitionWorker(final java.util.Date start, final java.util.Date end) {
+        if (start == null || end == null || selectedPlace == null) {
+            return;
+        }
+        final long reqId = ++transitionRequest;
+        if (transitionWorker != null) {
+            transitionWorker.cancel(true);
+        }
+        final Place placeSnap = selectedPlace;
+        final Ayanamsa ayanamsaSnap = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getAyanamsa() : Ayanamsa.LAHARI;
+        final RahuNode nodeSnap = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getRahuNode() : RahuNode.MEAN;
+        transitionWorker = new javax.swing.SwingWorker<java.util.List<SignTransition>, Void>() {
+            @Override
+            protected java.util.List<SignTransition> doInBackground() {
+                return SignTransitionWindowFinder.findTransitions(start, end, placeSnap, ayanamsaSnap, nodeSnap);
+            }
+
+            @Override
+            protected void done() {
+                if (isCancelled() || reqId != transitionRequest) {
+                    return;
+                }
+                if (boundWindowStart == null || boundWindowEnd == null
+                        || boundWindowStart.getTime() != start.getTime()
+                        || boundWindowEnd.getTime() != end.getTime()) {
+                    return;
+                }
+                try {
+                    java.util.List<SignTransition> transitions = get();
+                    if (horaSlider != null) {
+                        horaSlider.setTransitions(transitions);
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.CancellationException | java.util.concurrent.ExecutionException ignored) {
+                }
+            }
+        };
+        transitionWorker.execute();
+    }
+
+    private void onHoraSliderChanged() {
+        if (syncingSlider || horaSlider == null || !horaSlider.isEnabled()) {
+            return;
+        }
+        java.util.Date instant = horaSlider.getSelectedInstant();
+        if (instant == null) {
+            return;
+        }
+        previewInstant = instant;
+        applyTier1Preview(instant);
+        if (!horaSlider.getValueIsAdjusting()) {
+            applyTier2ReleaseRefresh(instant);
+        }
+    }
+
+    private void applyTier1Preview(java.util.Date instant) {
+        if (muhurtaRasiChart == null || selectedPlace == null || instant == null) {
+            return;
+        }
+        Ayanamsa ayanamsa = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getAyanamsa() : Ayanamsa.LAHARI;
+        RahuNode node = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getRahuNode() : RahuNode.MEAN;
+        PlanetaryInfo previewInfo = SignTransitionWindowFinder.computeD1Preview(instant, selectedPlace, ayanamsa, node);
+        muhurtaRasiChart.updateChartData(new PlanetChartData(Varga.Rasi, previewInfo) {
+            @Override
+            public String getChartName() {
+                return formatMuhurtaChartTitle();
+            }
+        }, formatBoundRangeSubtitle());
+    }
+
+    private void applyTier2ReleaseRefresh(java.util.Date instant) {
+        if (instant == null) {
+            return;
+        }
+        app.astrosoft.core.MyMuhurta previewMuhurta = new app.astrosoft.core.MyMuhurta(
+                instant, instant, selectedPlace, person1Profile != null ? person1Profile : person2Profile);
+        populateSummaryInspector(previewMuhurta.getTableData());
+        if (balamFlyout != null) {
+            balamFlyout.refreshDetailsForInstant(instant);
+        }
+    }
+
+    public void onPreferencesChanged(boolean recomputeTransitions) {
+        if (boundWindowStart != null && boundWindowEnd != null && recomputeTransitions && selectedPlace != null) {
+            startTransitionWorker(new java.util.Date(boundWindowStart.getTime()), new java.util.Date(boundWindowEnd.getTime()));
+        }
+        if (previewInstant != null) {
+            applyTier1Preview(previewInstant);
+            applyTier2ReleaseRefresh(previewInstant);
+        } else {
+            refreshCharts(getOrCreateMuhurta());
+        }
+    }
+
+    private String formatClockTime(java.util.Date instant) {
+        java.util.TimeZone tz = (selectedPlace != null && selectedPlace.astrosoftTimeZone() != null)
+                ? selectedPlace.astrosoftTimeZone().getTimeZone()
+                : java.util.TimeZone.getDefault();
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.ENGLISH);
+        fmt.setTimeZone(tz);
+        return fmt.format(instant);
+    }
+
+    private String formatBoundRangeSubtitle() {
+        if (boundWindowStart == null || boundWindowEnd == null) {
+            return null;
+        }
+        return "(" + formatClockTime(boundWindowStart) + " - " + formatClockTime(boundWindowEnd) + ")";
+    }
+
+    private String formatMuhurtaChartTitle() {
+        boolean isTamil = AstroSoft.getPreferences() != null && AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
+        String base = isTamil ? "முகூர்த்தம்" : "Muhurta";
+        java.util.Date eff = getEffectiveInstant();
+        if (eff == null) {
+            return isTamil ? "முகூர்த்த\nராசி" : "Muhurta\nRasi";
+        }
+        String timeStr = formatClockTime(eff);
+        boolean isNorth = AstroSoft.getPreferences() != null
+                && AstroSoft.getPreferences().getChartStyle() == UIConsts.ChartStyle.NORTH_INDIAN;
+        return isNorth ? (base + " \u00b7 " + timeStr) : (base + "\n" + timeStr);
+    }
+
     private void applyCalendarDate(java.util.Date chosenInstant, java.util.Date endInstant) {
+        clearBoundWindow();
         selectedDate = new java.util.Date(chosenInstant.getTime());
         selectedTime = selectedDate;
         notifyDocumentModified();
@@ -416,11 +681,14 @@ public class MyMuhurtaView extends AstrosoftView {
 
         populateSummaryInspector(tableData);
         boolean hasPeople = person1Profile != null || person2Profile != null;
-        balamBtn.setEnabled(hasPeople);
-        balamBtn.setVisible(hasPeople);
-        chartControlStrip.setVisible(hasPeople);
-        balamBtn.setToolTipText(hasPeople ? "Show personal Balam calendar" : "Select Person 1 or Person 2 to view personal Balam");
-        if (!hasPeople) hideBalamFlyout();
+        if (balamCheckBox != null) {
+            balamCheckBox.setEnabled(hasPeople);
+            balamCheckBox.setToolTipText(hasPeople ? "Show personal Balam calendar" : "Select Person 1 or Person 2 to view personal Balam");
+        }
+        if (!hasPeople) {
+            hideBalamFlyout();
+            setBalamCheckSelected(false);
+        }
         updatePeopleButtons();
 
         refreshCharts(muhurta);
@@ -778,16 +1046,6 @@ public class MyMuhurtaView extends AstrosoftView {
         }
     }
 
-    private void updateChartControlsSize() {
-        if (chartControls == null || balamBtn == null) {
-            return;
-        }
-        Dimension btnPref = balamBtn.getPreferredSize();
-        int w = Math.max(currentChartDim != null ? currentChartDim.width : UIUtil.scalePx(chartSize.width), btnPref.width);
-        int h = btnPref.height + UIUtil.scalePx(6);
-        chartControls.setPreferredSize(new Dimension(w, h));
-    }
-
     private Dimension computeEffectiveChartSize(int splitDividerLoc) {
         int chartCount = 1 + (person1Profile != null && person1Profile.getHoroscope() != null ? 1 : 0)
                            + (person2Profile != null && person2Profile.getHoroscope() != null ? 1 : 0);
@@ -823,7 +1081,6 @@ public class MyMuhurtaView extends AstrosoftView {
             }
         }
 
-        // Snap to multiples of 4 so all 4x4 house cells align cleanly without rounding gaps or clipping.
         int snappedW = (Math.max(MIN_CHART_W, Math.min(maxChartW, targetW)) / 4) * 4;
         int snappedH = (Math.max(MIN_CHART_H, Math.min(maxChartH, targetH)) / 4) * 4;
         return new Dimension(snappedW, snappedH);
@@ -834,27 +1091,64 @@ public class MyMuhurtaView extends AstrosoftView {
         updateResponsiveLayout();
         currentChartDim = computeEffectiveChartSize(centerSplitPane != null ? centerSplitPane.getDividerLocation() : -1);
 
-        Chart muhurtaRasiChart = new Chart(new app.astrosoft.beans.PlanetChartData(
+        PlanetaryInfo chartInfo = muhurta.getEventHoroscope().getPlanetaryInfo();
+        if (previewInstant != null && selectedPlace != null) {
+            Ayanamsa ayanamsa = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getAyanamsa() : Ayanamsa.LAHARI;
+            RahuNode node = AstroSoft.getPreferences() != null ? AstroSoft.getPreferences().getRahuNode() : RahuNode.MEAN;
+            chartInfo = SignTransitionWindowFinder.computeD1Preview(previewInstant, selectedPlace, ayanamsa, node);
+        }
+        muhurtaRasiChart = new Chart(new app.astrosoft.beans.PlanetChartData(
             app.astrosoft.consts.Varga.Rasi,
-            muhurta.getEventHoroscope().getPlanetaryInfo()) {
+            chartInfo) {
             public String getChartName() {
-                boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
-                return isTamil ? "முகூர்த்த\nராசி" : "Muhurta\nRasi";
+                return formatMuhurtaChartTitle();
             }
         }, currentChartDim);
         muhurtaRasiChart.setClampFontToChartBounds(true);
         muhurtaRasiChart.setSmartPlanetLayout(true);
-        chartsPanel.add(muhurtaRasiChart);
+        String rangeSub = formatBoundRangeSubtitle();
+        if (rangeSub != null) {
+            muhurtaRasiChart.setSubtitle(rangeSub);
+        }
 
-        boolean isTamil = AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
-        addPersonChart(isTamil ? "நபர் 1" : "Person 1", person1Profile != null ? person1Profile.getHoroscope() : null);
-        addPersonChart(isTamil ? "நபர் 2" : "Person 2", person2Profile != null ? person2Profile.getHoroscope() : null);
-        updateChartControlsSize();
+        int footerH = UIUtil.scalePx(26);
+        JPanel slot1 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
+        slot1.setOpaque(false);
+        slot1.add(muhurtaRasiChart, BorderLayout.CENTER);
+        horaSlider.setPreferredSize(new Dimension(currentChartDim.width, footerH));
+        slot1.add(horaSlider, BorderLayout.SOUTH);
+        chartsPanel.add(slot1);
+
+        boolean isTamil = AstroSoft.getPreferences() == null ? false : AstroSoft.getPreferences().getLanguage() == Language.TAMIL;
+        Horoscope p1Horo = person1Profile != null ? person1Profile.getHoroscope() : null;
+        JPanel slot2 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
+        slot2.setOpaque(false);
+        if (p1Horo != null) {
+            slot2.add(createPersonChart(isTamil ? "நபர் 1" : "Person 1", p1Horo), BorderLayout.CENTER);
+        } else {
+            slot2.add(Box.createRigidArea(currentChartDim), BorderLayout.CENTER);
+        }
+        JPanel balamCheckWrap = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 0));
+        balamCheckWrap.setOpaque(false);
+        balamCheckWrap.setPreferredSize(new Dimension(currentChartDim.width, footerH));
+        balamCheckWrap.add(balamCheckBox);
+        slot2.add(balamCheckWrap, BorderLayout.SOUTH);
+        chartsPanel.add(slot2);
+
+        Horoscope p2Horo = person2Profile != null ? person2Profile.getHoroscope() : null;
+        if (p2Horo != null) {
+            JPanel slot3 = new JPanel(new BorderLayout(0, UIUtil.scalePx(4)));
+            slot3.setOpaque(false);
+            slot3.add(createPersonChart(isTamil ? "நபர் 2" : "Person 2", p2Horo), BorderLayout.CENTER);
+            slot3.add(Box.createRigidArea(new Dimension(currentChartDim.width, footerH)), BorderLayout.SOUTH);
+            chartsPanel.add(slot3);
+        }
+
         resizeChartViewport();
         chartsPanel.revalidate();
         chartsPanel.repaint();
     }
-    
+
     /** Fit the chart strip to the actual padded right column, including its border. */
     private void resizeChartViewport() {
         if (chartScrollPane == null || flyoutHost == null) return;
@@ -878,7 +1172,8 @@ public class MyMuhurtaView extends AstrosoftView {
         int width = Math.min(available, gridW);
         int scrollHeight = count > fit || width < gridW
             ? chartScrollPane.getHorizontalScrollBar().getPreferredSize().height : 0;
-        chartScrollPane.setPreferredSize(new Dimension(width, currentChartDim.height + UIUtil.scalePx(12) + scrollHeight));
+        int footerH = UIUtil.scalePx(30);
+        chartScrollPane.setPreferredSize(new Dimension(width, currentChartDim.height + footerH + UIUtil.scalePx(12) + scrollHeight));
         chartScrollPane.revalidate();
     }
 
@@ -886,8 +1181,7 @@ public class MyMuhurtaView extends AstrosoftView {
         return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    private void addPersonChart(final String role, final Horoscope person) {
-        if (person == null) return;
+    private Chart createPersonChart(final String role, final Horoscope person) {
         Chart personChart = new Chart(new PlanetChartData(Varga.Rasi, person.getPlanetaryInfo()) {
             public String getChartName() {
                 return role + "\nRasi";
@@ -895,7 +1189,7 @@ public class MyMuhurtaView extends AstrosoftView {
         }, currentChartDim);
         personChart.setClampFontToChartBounds(true);
         personChart.setSmartPlanetLayout(true);
-        chartsPanel.add(personChart);
+        return personChart;
     }
 
     private JPanel createPeopleToolbar() {
@@ -997,6 +1291,7 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private void applyPersonProfile(boolean person1, MuhurtaProfile profile) {
+        clearBoundWindow();
         if (person1) {
             person1Profile = profile;
         } else {
@@ -1052,16 +1347,32 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private void openEditDateTimeDialog() {
+        java.util.Date effective = getEffectiveInstant();
         app.astrosoft.ui.dlg.MuhurtaConfigDialog dlg = new app.astrosoft.ui.dlg.MuhurtaConfigDialog(
             null,
-            selectedDate,
-            selectedTime,
+            effective != null ? effective : selectedDate,
+            effective != null ? effective : selectedTime,
             selectedPlace,
             new app.astrosoft.ui.dlg.MuhurtaConfigDialog.ConfigListener() {
                 public void configChanged(java.util.Date date, java.util.Date time, app.astrosoft.beans.Place place) {
+                    boolean placeChanged = (selectedPlace == null && place != null)
+                            || (selectedPlace != null && !selectedPlace.equals(place));
                     selectedDate = date;
                     selectedTime = time;
                     selectedPlace = place;
+                    previewInstant = null;
+                    if (horaSlider != null && horaSlider.isEnabled()) {
+                        if (placeChanged || !horaSlider.containsInstant(time)) {
+                            clearBoundWindow();
+                        } else {
+                            syncingSlider = true;
+                            try {
+                                horaSlider.setSelectedInstant(time);
+                            } finally {
+                                syncingSlider = false;
+                            }
+                        }
+                    }
                     notifyDocumentModified();
                     updateView();
                 }
@@ -1127,13 +1438,6 @@ public class MyMuhurtaView extends AstrosoftView {
         JPanel actionRow = new JPanel(UIUtil.createWrapFlowLayout(java.awt.FlowLayout.RIGHT, UIUtil.scalePx(8), UIUtil.scalePx(2)));
         actionRow.setOpaque(false);
 
-        balamBtn = createRoundedButton("Show Balam Calendar", java.awt.Font.BOLD);
-        balamBtn.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                toggleBalamFlyout();
-            }
-        });
-
         ModernButton summarizeBtn = ModernButton.createSecondary("Summarize");
         summarizeBtn.setFont(UIUtil.getFont(Font.BOLD, 11));
         summarizeBtn.setForeground(theme.getLabelColor());
@@ -1157,7 +1461,10 @@ public class MyMuhurtaView extends AstrosoftView {
     }
 
     private void showSummaryDialog() {
-        app.astrosoft.core.MyMuhurta muhurta = createMuhurta();
+        java.util.Date effective = getEffectiveInstant();
+        app.astrosoft.core.MyMuhurta muhurta = effective != null
+                ? new app.astrosoft.core.MyMuhurta(effective, effective, selectedPlace, person1Profile != null ? person1Profile : person2Profile)
+                : createMuhurta();
         app.astrosoft.ui.dlg.MuhurtaSummaryDialog dlg = new app.astrosoft.ui.dlg.MuhurtaSummaryDialog(
             javax.swing.SwingUtilities.getWindowAncestor(this),
             muhurta,

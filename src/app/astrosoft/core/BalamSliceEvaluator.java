@@ -11,6 +11,7 @@ import app.astrosoft.beans.TaraBalamResult;
 import app.astrosoft.consts.AmirthathiYoga;
 import app.astrosoft.consts.Nakshathra;
 import app.astrosoft.consts.Paksha;
+import app.astrosoft.consts.Planet;
 import app.astrosoft.consts.Rasi;
 import app.astrosoft.consts.Thithi;
 import app.astrosoft.consts.WeekDay;
@@ -20,6 +21,11 @@ import app.astrosoft.core.MuhurtaWindowsCalculator.Window;
 public final class BalamSliceEvaluator {
 
     private static final long MIN_SLICE_MS = 60_000L;
+    private static final Planet[] HORA_LORDS = {
+        Planet.Sun, Planet.Venus, Planet.Mercury, Planet.Moon,
+        Planet.Saturn, Planet.Jupiter, Planet.Mars
+    };
+    private static final int[] VARA_HORA_OFFSET = { 0, 3, 6, 2, 5, 1, 4 };
 
     private BalamSliceEvaluator() {}
 
@@ -161,12 +167,29 @@ public final class BalamSliceEvaluator {
             MuhurtaProfile primary,
             MuhurtaProfile partner,
             BalamFilterMode mode) {
+        return evaluateSlices(subhaHoras, rahuYamaWindows, segments, row, tz, sunriseVara,
+            null, primary, partner, mode);
+    }
+
+    /** Injectable Core slicing & rule evaluator with optional Place for planetary Hora sunset bounds. */
+    public static List<SubhaHoraSlice> evaluateSlices(
+            List<Window> subhaHoras,
+            List<Window> rahuYamaWindows,
+            List<PanchangaWindowEngine.Segment> segments,
+            BalamRowBean row,
+            TimeZone tz,
+            SunriseVara sunriseVara,
+            Place place,
+            MuhurtaProfile primary,
+            MuhurtaProfile partner,
+            BalamFilterMode mode) {
         if (subhaHoras == null || subhaHoras.isEmpty() || row == null || tz == null) {
             return Collections.emptyList();
         }
         BalamFilterMode effectiveMode = mode != null ? mode : BalamFilterMode.NONE;
         List<String> rowReasons = evaluateRowReasons(row, primary, partner, effectiveMode);
         Nakshathra rowNak = row.getTransitNakshathra();
+        Map<Long, Long> sunsetCache = new HashMap<>();
         List<SubhaHoraSlice> result = new ArrayList<>();
 
         for (Window hora : subhaHoras) {
@@ -197,10 +220,11 @@ public final class BalamSliceEvaluator {
                 String nityaYogaDisplay = buildTransitionDisplay(mp.segments, tz, seg -> seg.yoga != null ? seg.yoga.toString() : "");
                 String karanaDisplay = buildTransitionDisplay(mp.segments, tz, seg -> seg.karana != null ? seg.karana.toString() : "");
                 String civilDateDisplay = buildCivilDateDisplay(mp.segments, effStart, mp.end, tz);
+                String horaLordDisplay = buildHoraLordDisplay(effStart, mp.end, tz, sunriseVara, place, sunsetCache);
                 result.add(new SubhaHoraSlice(
                     effStart, mp.end, hora.partial, suitable, mp.reasons,
                     mp.vara, mp.paksha, mp.thithi, mp.amirthathiYoga,
-                    nityaYogaDisplay, karanaDisplay, civilDateDisplay));
+                    nityaYogaDisplay, karanaDisplay, civilDateDisplay, horaLordDisplay));
             }
         }
         return result;
@@ -442,5 +466,91 @@ public final class BalamSliceEvaluator {
             }
         }
         return sb.length() > 0 ? sb.toString() : df.format(new Date(startMs));
+    }
+
+    public static String buildHoraLordDisplay(long startMs, long endMs, TimeZone tz,
+            SunriseVara sunriseVara, Place place, Map<Long, Long> sunsetCache) {
+        if (sunriseVara == null || tz == null || endMs <= startMs) {
+            return "";
+        }
+        SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
+        tf.setTimeZone(tz);
+        StringBuilder sb = new StringBuilder();
+        Planet prevLord = null;
+        long cursor = startMs;
+        while (cursor < endMs) {
+            long riseToday = sunriseVara.sunriseAt(cursor);
+            long solarRise = riseToday;
+            if (cursor < riseToday) {
+                Calendar prevCal = Calendar.getInstance(tz);
+                prevCal.setTimeInMillis(riseToday);
+                prevCal.add(Calendar.DATE, -1);
+                solarRise = sunriseVara.sunriseAt(prevCal.getTimeInMillis());
+            }
+            long nextRise = sunriseVara.nextSunrise(solarRise);
+            if (nextRise <= solarRise || cursor < solarRise) {
+                break;
+            }
+            long solarSet = computeSunset(solarRise, nextRise, tz, place, sunsetCache);
+            WeekDay vara = sunriseVara.weekdayAt(solarRise);
+            long hEnd = nextRise;
+            int horaIdx = 23;
+            if (cursor < solarSet) {
+                long dayLen = solarSet - solarRise;
+                for (int h = 0; h < 12; h++) {
+                    long b = (h == 11) ? solarSet : solarRise + Math.round(dayLen * (h + 1) / 12.0);
+                    if (cursor < b) {
+                        horaIdx = h;
+                        hEnd = b;
+                        break;
+                    }
+                }
+            } else {
+                long nightLen = nextRise - solarSet;
+                for (int h = 0; h < 12; h++) {
+                    long b = (h == 11) ? nextRise : solarSet + Math.round(nightLen * (h + 1) / 12.0);
+                    if (cursor < b) {
+                        horaIdx = 12 + h;
+                        hEnd = b;
+                        break;
+                    }
+                }
+            }
+            Planet lord = HORA_LORDS[(VARA_HORA_OFFSET[vara.ordinal()] + horaIdx) % 7];
+            if (prevLord == null) {
+                sb.append(lord.toString());
+            } else if (lord != prevLord) {
+                sb.append(" \u2192 (").append(tf.format(new Date(cursor))).append(") ").append(lord.toString());
+            }
+            prevLord = lord;
+            cursor = Math.max(hEnd, cursor + 1L);
+        }
+        return sb.toString();
+    }
+
+    private static long computeSunset(long solarRise, long nextRise, TimeZone tz,
+            Place place, Map<Long, Long> sunsetCache) {
+        if (sunsetCache != null) {
+            Long cached = sunsetCache.get(solarRise);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        long set = solarRise + (nextRise - solarRise) / 2L;
+        if (place != null) {
+            try {
+                Calendar riseCal = Calendar.getInstance(tz);
+                riseCal.setTimeInMillis(solarRise);
+                long computed = MuhurtaWindowsCalculator.computeSolarInstant(riseCal, place, false);
+                if (computed > solarRise && computed < nextRise) {
+                    set = computed;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (sunsetCache != null) {
+            sunsetCache.put(solarRise, set);
+        }
+        return set;
     }
 }

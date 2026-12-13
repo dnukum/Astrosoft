@@ -173,7 +173,7 @@ public class MyMuhurta {
                 ? segments
                 : PanchangaWindowEngine.generate(windowStart, windowEnd, tz, placeToUse);
             slices = BalamSliceEvaluator.evaluateSlices(
-                windows, rahuYama, sliceSegments, evalRow, tz, sliceSunrise, userProfile, partner, mode);
+                windows, rahuYama, sliceSegments, evalRow, tz, sliceSunrise, placeToUse, userProfile, partner, mode);
         }
         return new app.astrosoft.beans.BalamWindowDetails(windowStart, windowEnd, tz, entries, suitability,
             windows, sunrises, slices, rahuYama);

@@ -1319,6 +1319,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		if (chartNotesPanel != null) {
 			chartNotesPanel.flushToOwner();
 		}
+		myMuhurtaView.commitPendingPreview();
 		MuhurtaDocument doc = myMuhurtaView.getDocument();
 		if (doc == null) return true;
 
@@ -1338,6 +1339,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 		if (chartNotesPanel != null) {
 			chartNotesPanel.flushToOwner();
 		}
+		myMuhurtaView.commitPendingPreview();
 		MuhurtaDocument doc = myMuhurtaView.getDocument();
 		if (doc == null) return true;
 
@@ -2035,6 +2037,10 @@ public class AstroSoft extends javax.swing.JFrame implements
 		case ChartStyle:
 			optionStyleChanged((app.astrosoft.ui.util.UIConsts.ChartStyle) value);
 			break;
+		}
+		if (myMuhurtaView != null) {
+			boolean recomputeTransitions = preference == Preference.Ayanamsa || preference == Preference.RahuNode;
+			myMuhurtaView.onPreferencesChanged(recomputeTransitions);
 		}
 
 

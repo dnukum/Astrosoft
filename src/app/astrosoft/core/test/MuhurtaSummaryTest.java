@@ -165,14 +165,12 @@ public class MuhurtaSummaryTest extends TestCase {
         int rowToSelect = Math.min(1, table.getRowCount() - 1);
         table.setRowSelectionInterval(rowToSelect, rowToSelect);
         assertEquals(rowToSelect, table.getSelectedRow());
-        assertTrue("Update button should be enabled after selection", panel.getUpdateButton().isEnabled());
 
         // Refresh context (which calls updateTable internally)
         panel.setContext(muhurta);
 
-        // Selection and update button state must persist!
+        // Selection must persist!
         assertEquals("Selected row must persist after updateTable()", rowToSelect, table.getSelectedRow());
-        assertTrue("Update button must remain enabled after updateTable()", panel.getUpdateButton().isEnabled());
     }
 
     public void testMarch5DelhiMuhurtaTimeVsPanchang() {

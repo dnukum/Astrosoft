@@ -444,52 +444,7 @@ public class EphemerisView extends AstrosoftView {
 		dayScrubber.setOpaque(false);
 		dayScrubber.setFocusable(false);
 		dayScrubber.setPreferredSize(UIUtil.scaleDim(280, 22));
-		dayScrubber.setUI(new javax.swing.plaf.basic.BasicSliderUI(dayScrubber) {
-			@Override
-			protected Dimension getThumbSize() {
-				int d = UIUtil.scalePx(16);
-				return new Dimension(d, d);
-			}
-
-			@Override
-			public void paintTrack(Graphics g) {
-				Graphics2D g2 = (Graphics2D) g.create();
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				int th = Math.max(5, UIUtil.scalePx(6));
-				int ty = trackRect.y + (trackRect.height - th) / 2;
-				int tx = trackRect.x;
-				int tw = trackRect.width;
-				int thumbCx = thumbRect.x + thumbRect.width / 2;
-
-				g2.setColor(trackUnfilled);
-				g2.fillRoundRect(tx, ty, tw, th, th, th);
-
-				int fillW = Math.max(0, Math.min(tw, thumbCx - tx));
-				if (fillW > 0) {
-					g2.setColor(accent);
-					g2.fillRoundRect(tx, ty, fillW, th, th, th);
-				}
-
-				g2.setColor(borderClr);
-				g2.drawRoundRect(tx, ty, tw - 1, th, th, th);
-				g2.dispose();
-			}
-
-			@Override
-			public void paintThumb(Graphics g) {
-				Graphics2D g2 = (Graphics2D) g.create();
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				int d = Math.min(thumbRect.width, thumbRect.height) - 2;
-				int x = thumbRect.x + (thumbRect.width - d) / 2;
-				int y = thumbRect.y + (thumbRect.height - d) / 2;
-				g2.setColor(Color.WHITE);
-				g2.fillOval(x, y, d, d);
-				g2.setColor(accent);
-				g2.setStroke(new java.awt.BasicStroke(2.5f));
-				g2.drawOval(x, y, d, d);
-				g2.dispose();
-			}
-		});
+		dayScrubber.setUI(new app.astrosoft.ui.comp.TimeScrubberSliderUI(dayScrubber, trackUnfilled, accent, borderClr));
 		dayScrubber.addChangeListener(e -> {
 			if (isSyncingControls || !ephMode.isDaily()) {
 				return;

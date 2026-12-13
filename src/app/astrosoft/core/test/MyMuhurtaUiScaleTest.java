@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -79,10 +80,16 @@ public class MyMuhurtaUiScaleTest {
             assertTrue("Chart inside MyMuhurtaView should enable clampFontToChartBounds", c.isClampFontToChartBounds());
         }
 
-        // 2. Verify key MyMuhurtaView buttons fit their preferred sizes
-        JButton balamBtn = findButtonByText(view, "Show Balam Calendar");
-        assertNotNull("Show Balam Calendar button should exist", balamBtn);
-        assertButtonFits(balamBtn, scale, vw, vh);
+        // 2. Verify key MyMuhurtaView buttons and Balam Calendar checkbox fit their preferred sizes
+        JCheckBox balamCheck = null;
+        for (JCheckBox cb : findAll(view, JCheckBox.class)) {
+            if ("Balam Calendar".equals(cb.getText())) {
+                balamCheck = cb;
+                break;
+            }
+        }
+        assertNotNull("Balam Calendar checkbox should exist", balamCheck);
+        assertTrue("Balam Calendar checkbox width must fit preferred size", balamCheck.getWidth() >= balamCheck.getPreferredSize().width);
         assertButtonFits(view.getPerson1Btn(), scale, vw, vh);
         assertButtonFits(view.getPerson2Btn(), scale, vw, vh);
 
@@ -130,7 +137,7 @@ public class MyMuhurtaUiScaleTest {
         }
 
         // 5. Open BalamCalendarPanel and verify its controls, Scrollable inspector, and SliceList
-        balamBtn.doClick();
+        balamCheck.doClick();
         layoutRecursively(host, vw, vh);
 
         BalamCalendarPanel balam = view.getBalamPanel();
@@ -140,13 +147,10 @@ public class MyMuhurtaUiScaleTest {
 
         JButton prevBtn = findButtonByText(balam, "< Prev Month");
         JButton nextBtn = findButtonByText(balam, "Next Month >");
-        JButton updateBtn = balam.getUpdateButton();
         assertNotNull(prevBtn);
         assertNotNull(nextBtn);
-        assertNotNull(updateBtn);
         assertButtonFits(prevBtn, scale, vw, vh);
         assertButtonFits(nextBtn, scale, vw, vh);
-        assertButtonFits(updateBtn, scale, vw, vh);
 
         List<Scrollable> balamScrollables = findAll(balam, Scrollable.class);
         boolean foundBalamInspector = false;

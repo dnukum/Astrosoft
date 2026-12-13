@@ -24,33 +24,17 @@ public interface TransitChartComputation {
         return null;
     }
 
-    public static class SignTransition {
-        private final Rasi fromRasi;
-        private final Rasi toRasi;
-        private final Date transitionDate;
-
+    public static class SignTransition extends app.astrosoft.beans.SignTransition {
         public SignTransition(Rasi fromRasi, Rasi toRasi, Date transitionDate) {
-            this.fromRasi = fromRasi;
-            this.toRasi = toRasi;
-            this.transitionDate = transitionDate;
+            super(fromRasi, toRasi, transitionDate);
         }
 
-        public Rasi getFromRasi() {
-            return fromRasi;
+        public SignTransition(Planet body, Rasi fromRasi, Rasi toRasi, Date transitionDate) {
+            super(body, fromRasi, toRasi, transitionDate);
         }
 
-        public Rasi getToRasi() {
-            return toRasi;
-        }
-
-        public Date getTransitionDate() {
-            return transitionDate;
-        }
-
-        public String getTransitionString() {
-            String from = fromRasi != null ? fromRasi.toString() : "—";
-            String to = toRasi != null ? toRasi.toString() : "—";
-            return from + " -> " + to;
+        public SignTransition(app.astrosoft.beans.SignTransition other) {
+            super(other.getBody(), other.getFromRasi(), other.getToRasi(), other.getTransitionDate());
         }
     }
 }

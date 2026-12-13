@@ -66,11 +66,18 @@ public final class BalamWindowDetails {
         private final Paksha paksha;
         private final Thithi thithi;
         private final AmirthathiYoga amirthathiYoga;
-        private final String nityaYogaDisplay, karanaDisplay, civilDateDisplay;
+        private final String nityaYogaDisplay, karanaDisplay, civilDateDisplay, horaLordDisplay;
 
         public SubhaHoraSlice(long start, long end, boolean partial, boolean suitable, List<String> reasons,
                 WeekDay vara, Paksha paksha, Thithi thithi, AmirthathiYoga amirthathiYoga,
                 String nityaYogaDisplay, String karanaDisplay, String civilDateDisplay) {
+            this(start, end, partial, suitable, reasons, vara, paksha, thithi, amirthathiYoga,
+                nityaYogaDisplay, karanaDisplay, civilDateDisplay, "");
+        }
+
+        public SubhaHoraSlice(long start, long end, boolean partial, boolean suitable, List<String> reasons,
+                WeekDay vara, Paksha paksha, Thithi thithi, AmirthathiYoga amirthathiYoga,
+                String nityaYogaDisplay, String karanaDisplay, String civilDateDisplay, String horaLordDisplay) {
             this.start = start;
             this.end = end;
             this.partial = partial;
@@ -83,6 +90,7 @@ public final class BalamWindowDetails {
             this.nityaYogaDisplay = nityaYogaDisplay != null ? nityaYogaDisplay : "";
             this.karanaDisplay = karanaDisplay != null ? karanaDisplay : "";
             this.civilDateDisplay = civilDateDisplay != null ? civilDateDisplay : "";
+            this.horaLordDisplay = horaLordDisplay != null ? horaLordDisplay : "";
         }
 
         public long getStart() { return start; }
@@ -97,6 +105,7 @@ public final class BalamWindowDetails {
         public String getNityaYogaDisplay() { return nityaYogaDisplay; }
         public String getKaranaDisplay() { return karanaDisplay; }
         public String getCivilDateDisplay() { return civilDateDisplay; }
+        public String getHoraLordDisplay() { return horaLordDisplay; }
     }
     private final List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> timingWindows;
     public List<app.astrosoft.core.MuhurtaWindowsCalculator.Window> getTimingWindows(){return timingWindows;}

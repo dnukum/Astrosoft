@@ -76,9 +76,9 @@ public class MuhurtaDocumentTest extends TestCase {
         assertEquals("MyMuhurtaView.getDocument() must retain loaded Event Rule",
             BalamFilterMode.MARRIAGE, view.getDocument().getEventRule());
 
-        javax.swing.JButton showBalamBtn = findButton(view, "Show Balam Calendar");
-        assertNotNull("Show Balam Calendar button must exist", showBalamBtn);
-        showBalamBtn.doClick();
+        javax.swing.JCheckBox balamCheck = findCheckBox(view, "Balam Calendar");
+        assertNotNull("Balam Calendar checkbox must exist", balamCheck);
+        balamCheck.doClick();
 
         assertNotNull(view.getBalamPanel());
         assertEquals("BalamCalendarPanel filterCombo must reflect loaded Event Rule",
@@ -101,26 +101,37 @@ public class MuhurtaDocumentTest extends TestCase {
         assertNull("Old mode button must be absent", findButton(view, "Old"));
         assertNull("New mode button must be absent", findButton(view, "New"));
 
-        javax.swing.JButton showBalamBtn = findButton(view, "Show Balam Calendar");
-        assertNotNull(showBalamBtn);
-        showBalamBtn.doClick();
-        assertNotNull("BalamCalendarPanel must open on Show Balam Calendar", view.getBalamPanel());
+        javax.swing.JCheckBox balamCheck = findCheckBox(view, "Balam Calendar");
+        assertNotNull(balamCheck);
+        assertFalse(balamCheck.isSelected());
+        balamCheck.doClick();
+        assertNotNull("BalamCalendarPanel must open on Balam Calendar check", view.getBalamPanel());
         assertEquals("BalamCalendarPanel must reflect loaded Event Rule",
             BalamFilterMode.BUSINESS_DECISIONS, view.getBalamPanel().getFilterCombo().getSelectedItem());
 
-        javax.swing.JButton hideBalamBtn = findButton(view, "Hide Balam Calendar");
-        assertNotNull(hideBalamBtn);
-        hideBalamBtn.doClick();
-        assertNull("BalamCalendarPanel must close on Hide Balam Calendar", view.getBalamPanel());
+        assertTrue(balamCheck.isSelected());
+        balamCheck.doClick();
+        assertNull("BalamCalendarPanel must close on Balam Calendar uncheck", view.getBalamPanel());
         assertEquals("Event Rule must remain preserved on document while flyout is hidden",
             BalamFilterMode.BUSINESS_DECISIONS, view.getDocument().getEventRule());
 
-        javax.swing.JButton reopenBalamBtn = findButton(view, "Show Balam Calendar");
-        assertNotNull(reopenBalamBtn);
-        reopenBalamBtn.doClick();
+        balamCheck.doClick();
         assertNotNull("Reopening BalamCalendarPanel must restore flyout", view.getBalamPanel());
         assertEquals("Reopened BalamCalendarPanel must keep Event Rule",
             BalamFilterMode.BUSINESS_DECISIONS, view.getBalamPanel().getFilterCombo().getSelectedItem());
+    }
+
+    private static javax.swing.JCheckBox findCheckBox(java.awt.Container root, String text) {
+        for (java.awt.Component c : root.getComponents()) {
+            if (c instanceof javax.swing.JCheckBox && text.equals(((javax.swing.JCheckBox) c).getText())) {
+                return (javax.swing.JCheckBox) c;
+            }
+            if (c instanceof java.awt.Container) {
+                javax.swing.JCheckBox found = findCheckBox((java.awt.Container) c, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static javax.swing.JButton findButton(java.awt.Container root, String text) {
