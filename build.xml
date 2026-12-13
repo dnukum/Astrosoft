@@ -86,7 +86,7 @@ build.date=${tstamp.default}
 
 	<target name="build-run" description="Builds and Runs Astrosoft Application" depends="build" />
 
-	<target name="deploy" description="Creates and deploys AstroSoft.jar" depends="build,sync-version-source">
+	<target name="deploy" description="Creates and deploys AstroSoft.jar" depends="build,hygiene,sync-version-source">
 
 		<manifestclasspath property="lib.list" jarfile="${bin_dir}/AstroSoft.jar">
 			<classpath refid="libraries" />
@@ -187,6 +187,12 @@ build.date=${tstamp.default}
 		</java>
 	</target>
 
+	<target name="hygiene" description="Runs diff-scoped Java code hygiene checks">
+		<exec executable="python3" failonerror="true">
+			<arg value="tools/java_hygiene_check.py" />
+		</exec>
+	</target>
+
 	<target name="test-init">
 		<condition property="has.custom.testcase">
 			<isset property="testcase" />
@@ -208,7 +214,7 @@ build.date=${tstamp.default}
 		</java>
 	</target>
 
-	<target name="test" description="Runs JUnit tests" depends="build,test-init,test-pdf">
+	<target name="test" description="Runs JUnit tests" depends="build,test-init,hygiene,test-pdf">
 		<java fork="true" classname="org.junit.runner.JUnitCore" failonerror="true">
 			<classpath refid="classpath" />
 			<jvmarg value="-Dastrosoft.test.unattended=true" />

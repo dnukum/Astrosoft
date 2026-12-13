@@ -7,12 +7,10 @@
  */
 package app.astrosoft.util;
 
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.GraphicsEnvironment;
 import java.io.*;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -21,6 +19,7 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -38,11 +37,14 @@ public class FileOps {
 	
 	private static final Logger log = Logger.getLogger(FileOps.class.getName());
 
+	private static final String CLIENT_PROP_FILTER_FIELD = "astrosoft.filterField";
+	public static final String CLIENT_PROP_FILTER_TIMER = "astrosoft.filterTimer";
+
 	public static enum FileDialogMode {OPEN, SAVE};
 
 	/**
-	 * FileFilter wrapper that filters files by case-insensitive partial filename
-	 * while always keeping directories visible for navigation.
+	 * FileFilter wrapper that filters both files and directories by case-insensitive
+	 * partial filename while preserving delegate extension filtering on files.
 	 */
 	public static class SearchableFileFilter extends FileFilter {
 		private final FileFilter delegate;
@@ -70,7 +72,7 @@ public class FileOps {
 				return false;
 			}
 			if (f.isDirectory()) {
-				return true;
+				return query.isEmpty() || f.getName().toLowerCase(Locale.ROOT).contains(query);
 			}
 			if (delegate != null && !delegate.accept(f)) {
 				return false;
@@ -96,43 +98,47 @@ public class FileOps {
      */
     public static String openFileDialog( Component parent, FileDialogMode mode, AstrosoftFileFilter... astrosoftFileFilters ) {
 
+        if (GraphicsEnvironment.isHeadless() || Boolean.getBoolean("astrosoft.test.unattended")) {
+            log.fine("openFileDialog skipped in headless/unattended mode: mode=" + mode);
+            return null;
+        }
+
     	AstrosoftPref pref = AstroSoft.getPreferences();
     	
     	String initialFile = pref.getAstrosoftFilesDir();
+        log.fine("openFileDialog invoked: mode=" + mode + ", initialDir=" + initialFile);
     	
         JFileChooser fd = new JFileChooser( initialFile ) {
             @Override
             protected javax.swing.JDialog createDialog(Component parent) throws java.awt.HeadlessException {
                 javax.swing.JDialog dlg = super.createDialog(parent);
                 dlg.setAlwaysOnTop(true);
-                final JTextField filterField;
-                if (mode == FileDialogMode.OPEN) {
-                    filterField = installLiveFileNameFilter(this);
-                } else {
-                    filterField = null;
-                }
+                final JTextField filterField = (JTextField) getClientProperty(CLIENT_PROP_FILTER_FIELD);
+                final Timer filterTimer = (Timer) getClientProperty(CLIENT_PROP_FILTER_TIMER);
                 dlg.addWindowListener(new java.awt.event.WindowAdapter() {
                     @Override
                     public void windowOpened(java.awt.event.WindowEvent e) {
                         dlg.toFront();
                         if (filterField != null) {
-                            filterField.requestFocusInWindow();
+                            SwingUtilities.invokeLater(() -> filterField.requestFocusInWindow());
                         } else {
                             dlg.requestFocus();
                         }
                     }
-                });
-                javax.swing.SwingUtilities.invokeLater(() -> {
-                    dlg.toFront();
-                    if (filterField != null) {
-                        filterField.requestFocusInWindow();
-                    } else {
-                        dlg.requestFocus();
+
+                    @Override
+                    public void windowClosed(java.awt.event.WindowEvent e) {
+                        if (filterTimer != null) {
+                            filterTimer.stop();
+                        }
                     }
                 });
                 return dlg;
             }
         };
+        if (mode == FileDialogMode.OPEN) {
+            installLiveFileNameFilter(fd);
+        }
         UIUtil.setPanelBackground(fd, UIConsts.THEME_CLR);
         fd.setOpaque(true);
         
@@ -175,8 +181,12 @@ public class FileOps {
         }
 
         if (selectedFile != null) {
-        	pref.setAstrosoftFilesDir(fd.getSelectedFile().getParentFile().getAbsolutePath() + File.separator);
+        	File parentDir = new File(selectedFile).getParentFile();
+        	if (parentDir != null) {
+        		pref.setAstrosoftFilesDir(parentDir.getAbsolutePath() + File.separator);
+        	}
         }
+        log.fine("openFileDialog completed: mode=" + mode + ", selectedFile=" + selectedFile);
         
         return selectedFile;
     }
@@ -189,7 +199,11 @@ public class FileOps {
         	
         	if (returnVal == JFileChooser.APPROVE_OPTION){
         		
-        		String selectedFile = sanitizeFilePath(getSelectedFile(fd));
+        		String rawSelected = getSelectedFile(fd);
+                if (rawSelected == null) {
+                    continue;
+                }
+        		String selectedFile = sanitizeFilePath(rawSelected);
 
                 if (new File(selectedFile).exists()){
                 	int option = OptionDialog.showDialog(selectedFile + " already exists. \n Do you want to overwrite it ? " , JOptionPane.QUESTION_MESSAGE);
@@ -218,6 +232,9 @@ public class FileOps {
         	if (returnVal == JFileChooser.APPROVE_OPTION){
         		
         		String selectedFile = getSelectedFile(fd);
+                if (selectedFile == null) {
+                    continue;
+                }
         		
         		if ( !(new File(selectedFile).exists()) ){
         			OptionDialog.showDialog(selectedFile + " does not exists. \n Please choose valid file. " , JOptionPane.ERROR_MESSAGE);
@@ -260,24 +277,34 @@ public class FileOps {
     }
 
     private static String getSelectedFile(JFileChooser fd){
-    	
-    	String selectedFile = ( fd.getSelectedFile(  ) ).getAbsolutePath(  );
+        File selected = fd.getSelectedFile();
+        if (selected == null) {
+            return null;
+        }
+    	String selectedFile = selected.getAbsolutePath();
         return normalizeSelectedFile(selectedFile, fd.getFileFilter(), fd.getChoosableFileFilters());
     }
 
-    private static JTextField installLiveFileNameFilter(JFileChooser fd) {
+    /**
+     * Attaches a live partial-name filter to JFileChooser's File Name field in OPEN mode,
+     * filtering both files and folders while ignoring programmatic list-selection updates.
+     */
+    public static JTextField installLiveFileNameFilter(JFileChooser fd) {
         JTextField fileNameField = findFileNameField(fd);
         if (fileNameField == null) {
+            log.fine("findFileNameField returned null; skipping live File Name filter");
             return null;
         }
-        fileNameField.setToolTipText("Type partial file name to filter; clear to show all");
+        fileNameField.setToolTipText("Type partial file or folder name to filter; click a match to open");
 
         Timer debounceTimer = new Timer(150, e -> applyFilterQuery(fd, fileNameField.getText()));
         debounceTimer.setRepeats(false);
+        fd.putClientProperty(CLIENT_PROP_FILTER_FIELD, fileNameField);
+        fd.putClientProperty(CLIENT_PROP_FILTER_TIMER, debounceTimer);
 
         fileNameField.getDocument().addDocumentListener(new DocumentListener() {
             private void onUserEdit() {
-                if (fileNameField.isFocusOwner() || fileNameField.getText().isEmpty()) {
+                if (fileNameField.isFocusOwner()) {
                     debounceTimer.restart();
                 }
             }
@@ -299,20 +326,12 @@ public class FileOps {
         });
 
         fd.addPropertyChangeListener(JFileChooser.DIRECTORY_CHANGED_PROPERTY, evt -> {
+            fileNameField.setText("");
             debounceTimer.stop();
             applyFilterQuery(fd, "");
         });
 
         return fileNameField;
-    }
-
-    private static void applyFilterQuery(JFileChooser fd, String query) {
-        for (FileFilter f : fd.getChoosableFileFilters()) {
-            if (f instanceof SearchableFileFilter) {
-                ((SearchableFileFilter) f).setQuery(query);
-            }
-        }
-        fd.rescanCurrentDirectory();
     }
 
     public static JTextField findFileNameField(Container root) {
@@ -328,6 +347,24 @@ public class FileOps {
             }
         }
         return null;
+    }
+
+    public static void applyFilterQuery(JFileChooser fd, String query) {
+        String normalized = (query == null) ? "" : query.trim().toLowerCase(Locale.ROOT);
+        boolean changed = false;
+        for (FileFilter f : fd.getChoosableFileFilters()) {
+            if (f instanceof SearchableFileFilter) {
+                SearchableFileFilter sf = (SearchableFileFilter) f;
+                if (!normalized.equals(sf.getQuery())) {
+                    sf.setQuery(normalized);
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            log.fine("Applying file chooser filter query: \"" + normalized + "\"");
+            fd.rescanCurrentDirectory();
+        }
     }
 
     /**
@@ -421,8 +458,6 @@ public class FileOps {
     
     public static void openDocument(String file) {
     	
-    	Process p = null;
-    	
     	String acrobatExecutable = AstroSoft.getPreferences().getAcrobatExecutable();
     	
     	if (acrobatExecutable == AstrosoftPref.defaultAcrobatExecutable){
@@ -431,47 +466,13 @@ public class FileOps {
     	
     	String cmd[] = {acrobatExecutable ,file };
     	
-    	//String cmd[] = { "open" ,file };
 		try {
-		     p = Runtime.getRuntime().exec(cmd);
+		     Runtime.getRuntime().exec(cmd);
 		} catch (Exception e) {
 			 log.log(Level.SEVERE, "Error executing command " + cmd[0] , e);
 		     throw new AstrosoftException("Could not run acrobat, reason : " + e.getMessage());
 		}
-    	  
-    	/*StringBuilder sb = new StringBuilder();  
-    	BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
-    	
-    	try {
-	    	String line = br.readLine();
-	    	while(line != null){
-	    		sb.append(line);
-	    		line = br.readLine();
-	    	}
-    	}catch(IOException e){
-    		log.log(Level.SEVERE, "Error in reading command  " + cmd[0] + " output ", e);
-    	}finally{
-    		
-    		try {
-    			br.close();
-    		}catch(IOException ie){
-    			log.log(Level.SEVERE, "Exception in closing command output " , ie);
-    		}
-    	}*/
-    	
-   
     }
-    
-    public static void main(String[] args) {
-		/*String url = "RasiKuta.txt";
-		
-		System.out.println(FileOps.getFromFile(url,1,1));
-		*/
-    	
-    	//System.out.println(openDocument("C:/Astrosoft/samples/astrosoft.pdf"));
-    	
-	}
-
     
 }
 
