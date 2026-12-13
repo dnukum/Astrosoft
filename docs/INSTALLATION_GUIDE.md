@@ -41,18 +41,16 @@ Astrosoft requires **Java 21 LTS**. Installing Java 21 will not affect or break 
 
 ## 3. Step 2: Download Astrosoft
 
-You can download Astrosoft either as a ZIP archive or via Git.
-
-### Option A: Direct ZIP Download (Recommended)
-1. Download the latest source package directly from GitHub:  
-   👉 **[Download Astrosoft ZIP](https://github.com/dnukum/Astrosoft/archive/master.zip)**
+### Option A: Download Release Package (Recommended for End-Users)
+You do **not** need to download the source code or install Git/Ant.
+1. Go to the **[Astrosoft GitHub Releases](https://github.com/dnukum/Astrosoft/releases/latest)** page and download the latest `Astrosoft-<version>.zip` asset.
 2. Save the ZIP file to a convenient folder (e.g., `Desktop` or `Downloads`).
 3. Extract (unzip) the file:
-   * **Windows**: Right-click `Astrosoft-master.zip` &rarr; select **Extract All...** &rarr; click **Extract**.
-   * **macOS**: Double-click `Astrosoft-master.zip` to expand it into an `Astrosoft-master` folder.
+   * **Windows**: Right-click `Astrosoft-<version>.zip` &rarr; select **Extract All...** &rarr; click **Extract**.
+   * **macOS**: Double-click `Astrosoft-<version>.zip` to expand it into an `AstroSoft` folder.
 
-### Option B: Clone via Git
-If you have Git installed, open Terminal / Command Prompt and run:
+### Option B: Clone Source Repository (For Developers)
+If you want to build or modify Astrosoft from source, clone the repository with Git:
 ```bash
 git clone https://github.com/dnukum/Astrosoft.git
 cd Astrosoft
@@ -63,7 +61,7 @@ cd Astrosoft
 ## 4. Step 3: Launch Astrosoft
 
 ### On Windows
-1. Open the extracted `Astrosoft-master` (or `Astrosoft`) folder.
+1. Open the extracted `AstroSoft` (or `Astrosoft`) folder.
 2. Locate the file **`RunAstroSoft20.bat`**.
 3. **Double-click `RunAstroSoft20.bat`** to start Astrosoft.  
    *(Alternatively, open Command Prompt in that folder and type `RunAstroSoft20.bat`)*
@@ -76,7 +74,7 @@ cd Astrosoft
 ### On macOS
 
 #### Method A: Install to Applications & Dock / Launch Bar (Recommended)
-1. Open the extracted **`Astrosoft-master`** folder in **Finder**.
+1. Open the extracted **`AstroSoft`** folder in **Finder**.
 2. Locate **`InstallMacApp.command`** and **double-click** it (or right-click &rarr; **Open**).
    * *Note:* If macOS shows an *"unidentified developer"* security prompt on first run, open **System Settings &rarr; Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to `InstallMacApp.command`.
 3. The installer will automatically build a self-contained **`Astrosoft20`** application inside your macOS **Applications** folder (`/Applications/Astrosoft20.app`) and reveal it in Finder.
@@ -93,7 +91,7 @@ cd Astrosoft
 1. Open **Terminal** (press `Cmd + Space`, type `Terminal`, and hit Enter).
 2. Navigate to the extracted folder:
    ```bash
-   cd ~/Downloads/Astrosoft-master
+   cd ~/Downloads/AstroSoft
    ```
    *(Replace with your actual folder path; you can type `cd ` and drag the folder from Finder into Terminal).*
 3. Grant execution permissions to the launch scripts:
