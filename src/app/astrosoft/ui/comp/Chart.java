@@ -34,8 +34,6 @@ import java.util.List;
 import java.util.Set;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.DefaultSingleSelectionModel;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -48,19 +46,14 @@ import javax.swing.ToolTipManager;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import javax.swing.table.TableColumnModel;
-import javax.swing.border.BevelBorder;
-import javax.swing.border.EtchedBorder;
-import javax.swing.border.LineBorder;
 
 import app.astrosoft.beans.ChartData;
-import app.astrosoft.beans.PlanetCharacter;
 import app.astrosoft.beans.PlanetChartData;
 import app.astrosoft.consts.AstrosoftTableColumn;
 import app.astrosoft.consts.Language;
 import app.astrosoft.consts.Planet;
 import app.astrosoft.consts.Rasi;
 import app.astrosoft.consts.TableStyle;
-import app.astrosoft.consts.Varga;
 import app.astrosoft.ui.table.AstrosoftTable;
 import app.astrosoft.ui.table.AstrosoftTableModel;
 import app.astrosoft.ui.table.PlanetCellRenderer;
@@ -92,6 +85,7 @@ public class Chart extends JPanel{
 	private int rowHeight;
 	
 	private JLabel title;
+	private Font configuredTitleFont;
 	private String subtitle;
 	private boolean showHouseNumber = true;
 
@@ -266,8 +260,9 @@ public class Chart extends JPanel{
 		double effScale = clampFontToChartBounds
 				? computeEffectiveFontScale(houseSize != null && houseSize.height > 0 ? houseSize.height : baseChartSize.height / 4.0)
 				: UIUtil.getUiScaleFactor();
-		if (clampFontToChartBounds) {
-			title.setFont(getClampedFont(Font.BOLD, 12, effScale, 8));
+		if (clampFontToChartBounds && !showTitleBadge) {
+			int baseTitleSize = (configuredTitleFont != null) ? configuredTitleFont.getSize() : 12;
+			title.setFont(getClampedFont(Font.BOLD, baseTitleSize, effScale, 8));
 		}
 
 		JPanel header = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 6, 2));
@@ -357,8 +352,15 @@ public class Chart extends JPanel{
 			}
 		};
 		badge.setOpaque(false);
-		badge.setBorder(BorderFactory.createEmptyBorder(4, 14, 4, 14));
-		title.setFont(getClampedFont(Font.BOLD, 12, effectiveScale, 8));
+		int padV = UIUtil.scalePx(5);
+		int padH = UIUtil.scalePx(16);
+		badge.setBorder(BorderFactory.createEmptyBorder(padV, padH, padV, padH));
+		int baseSize = (configuredTitleFont != null) ? configuredTitleFont.getSize() : 12;
+		int style = (configuredTitleFont != null) ? configuredTitleFont.getStyle() : Font.BOLD;
+		double badgeScale = clampFontToChartBounds
+				? Math.min(UIUtil.getUiScaleFactor(), Math.max(1.0, (houseSize.height * 2.0) / 80.0))
+				: 1.0;
+		title.setFont(getClampedFont(style, baseSize, badgeScale, Math.min(baseSize, 11)));
 		title.setForeground(badgeTextColor != null ? badgeTextColor : Color.WHITE);
 		badge.add(title);
 		return badge;
@@ -416,8 +418,9 @@ public class Chart extends JPanel{
 		double effScale = clampFontToChartBounds
 				? computeEffectiveFontScale(houseSize.height)
 				: UIUtil.getUiScaleFactor();
-		if (clampFontToChartBounds) {
-			title.setFont(getClampedFont(Font.BOLD, 12, effScale, 8));
+		if (clampFontToChartBounds && !showTitleBadge) {
+			int baseTitleSize = (configuredTitleFont != null) ? configuredTitleFont.getSize() : 12;
+			title.setFont(getClampedFont(Font.BOLD, baseTitleSize, effScale, 8));
 		}
 
 		int effW = (chartData instanceof app.astrosoft.beans.AshtaVargaChartData && getWidth() > 0)
@@ -437,62 +440,60 @@ public class Chart extends JPanel{
 			
 			if (chartData instanceof app.astrosoft.beans.AshtaVargaChartData) {
 				app.astrosoft.beans.AshtaVargaChartData avData = (app.astrosoft.beans.AshtaVargaChartData) chartData;
-				panel.setLayout(new BorderLayout());
-				panel.setPreferredSize(avHouseSize);
-				panel.setBorder(gridLineThickness > 0f
-					? BorderFactory.createLineBorder(UIConsts.getChartBorderColor(), Math.max(1, Math.round(gridLineThickness)))
-					: UIConsts.getChartBorder());
-
 				Rasi asc = avData.getAscendant();
 				Rasi moon = avData.getMoonRasi();
 				boolean isAsc = (asc == house);
 				boolean isMoon = (moon == house);
 
-				boolean isCompact = (avHouseSize.width < 60 || avHouseSize.height < 50);
+				boolean isCompact = (avHouseSize.width < UIUtil.scalePx(60) || avHouseSize.height < UIUtil.scalePx(50));
 
-				JPanel topRow = new JPanel(new BorderLayout());
-				topRow.setOpaque(false);
-				int topInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(5, UIUtil.scalePx(4));
-				int sideInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(7, UIUtil.scalePx(5));
-				topRow.setBorder(BorderFactory.createEmptyBorder(topInset, sideInset, 0, sideInset));
+				final JPanel topRow;
+				if (isAsc || isMoon) {
+					topRow = new JPanel(new BorderLayout());
+					topRow.setOpaque(false);
+					int topInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(5, UIUtil.scalePx(4));
+					int sideInset = isCompact ? Math.max(2, UIUtil.scalePx(2)) : Math.max(7, UIUtil.scalePx(5));
+					topRow.setBorder(BorderFactory.createEmptyBorder(topInset, sideInset, 0, sideInset));
 
-				int markerPt = isCompact
-						? (isAsc && isMoon ? 8 : 9)
-						: Math.max(11, Math.min(16, (int) Math.round(avHouseSize.height * 0.21)));
-				Font markerFont = UIUtil.getFont(Font.BOLD, markerPt);
+					int markerPt = isCompact
+							? (isAsc && isMoon ? 8 : 9)
+							: Math.max(11, Math.min(16, (int) Math.round((avHouseSize.height / UIUtil.getUiScaleFactor()) * 0.21)));
+					Font markerFont = UIUtil.getFont(Font.BOLD, markerPt);
 
-				if (isAsc && isMoon) {
-					JLabel ascLbl = new JLabel("Asc");
-					ascLbl.setFont(markerFont);
-					ascLbl.setForeground(UIConsts.getChartAscendantColor());
-					topRow.add(ascLbl, BorderLayout.WEST);
+					if (isAsc && isMoon) {
+						JLabel ascLbl = new JLabel("Asc");
+						ascLbl.setFont(markerFont);
+						ascLbl.setForeground(UIConsts.getChartAscendantColor());
+						topRow.add(ascLbl, BorderLayout.WEST);
 
-					JLabel moonLbl = new JLabel("Mo");
-					moonLbl.setFont(markerFont);
-					moonLbl.setForeground(UIConsts.getChartMoonColor());
-					topRow.add(moonLbl, BorderLayout.EAST);
-				} else if (isAsc) {
-					JLabel ascLbl = new JLabel("Asc");
-					ascLbl.setFont(markerFont);
-					ascLbl.setForeground(UIConsts.getChartAscendantColor());
-					topRow.add(ascLbl, BorderLayout.WEST);
-				} else if (isMoon) {
-					JLabel moonLbl = new JLabel("Mo");
-					moonLbl.setFont(markerFont);
-					moonLbl.setForeground(UIConsts.getChartMoonColor());
-					topRow.add(moonLbl, BorderLayout.WEST);
+						JLabel moonLbl = new JLabel("Mo");
+						moonLbl.setFont(markerFont);
+						moonLbl.setForeground(UIConsts.getChartMoonColor());
+						topRow.add(moonLbl, BorderLayout.EAST);
+					} else if (isAsc) {
+						JLabel ascLbl = new JLabel("Asc");
+						ascLbl.setFont(markerFont);
+						ascLbl.setForeground(UIConsts.getChartAscendantColor());
+						topRow.add(ascLbl, BorderLayout.WEST);
+					} else {
+						JLabel moonLbl = new JLabel("Mo");
+						moonLbl.setFont(markerFont);
+						moonLbl.setForeground(UIConsts.getChartMoonColor());
+						topRow.add(moonLbl, BorderLayout.WEST);
+					}
+				} else {
+					topRow = null;
 				}
-
-				panel.add(topRow, BorderLayout.NORTH);
 
 				Integer val = avData.getVarga().get(house);
 				String valStr = (val != null) ? val.toString() : "";
 
 				final boolean isNatal = (avData.getNatalRasi() == house);
-				JLabel numLbl;
+				final int ringOffsetY = isCompact ? UIUtil.scalePx(4) : UIUtil.scalePx(3);
+				final JLabel numLbl;
 				int scorePt = isCompact
 						? 12
-						: Math.max(14, Math.min(24, (int) Math.round(avHouseSize.height * 0.30)));
+						: Math.max(14, Math.min(24, (int) Math.round((avHouseSize.height / UIUtil.getUiScaleFactor()) * 0.30)));
 				Font scoreFont = UIUtil.getFont(Font.BOLD, scorePt);
 				if (isNatal) {
 					final Color ringColor = UIConsts.getChartNatalHighlightColor();
@@ -505,12 +506,12 @@ public class Chart extends JPanel{
 							int h = getHeight();
 							int diameter = Math.min(w, h) - 2;
 							if (isCompact) {
-								diameter = Math.min(diameter, 22);
+								diameter = Math.min(diameter, UIUtil.scalePx(20));
 							} else {
-								diameter = Math.min(diameter, Math.max(30, (int) Math.round(Math.min(w, h) * 0.72)));
+								diameter = Math.min(diameter, Math.max(UIUtil.scalePx(30), (int) Math.round(Math.min(w, h) * 0.68)));
 							}
 							int x = (w - diameter) / 2;
-							int y = (h - diameter) / 2;
+							int y = Math.max(1, Math.min(h - diameter - 1, (h - diameter) / 2 + ringOffsetY));
 
 							// Highlight ring stroke around the score without altering the cell background
 							g2.setColor(ringColor);
@@ -532,9 +533,31 @@ public class Chart extends JPanel{
 					numLbl.setFont(scoreFont);
 					numLbl.setForeground(UIConsts.getChartScoreColor());
 				}
-				panel.add(numLbl, BorderLayout.CENTER);
+				numLbl.setBorder(BorderFactory.createEmptyBorder(ringOffsetY * 2, 0, 0, 0));
 
-				panel.add(Box.createVerticalStrut(isCompact ? 2 : 16), BorderLayout.SOUTH);
+				panel = new JPanel(null) {
+					@Override
+					public void doLayout() {
+						java.awt.Insets in = getInsets();
+						int innerW = Math.max(1, getWidth() - in.left - in.right);
+						int innerH = Math.max(1, getHeight() - in.top - in.bottom);
+						numLbl.setBounds(in.left, in.top, innerW, innerH);
+						if (topRow != null) {
+							int topH = Math.min(innerH, topRow.getPreferredSize().height);
+							topRow.setBounds(in.left, in.top, innerW, topH);
+						}
+					}
+				};
+				panel.setPreferredSize(avHouseSize);
+				panel.setMinimumSize(new Dimension(1, 1));
+				panel.setBorder(gridLineThickness > 0f
+					? BorderFactory.createLineBorder(UIConsts.getChartBorderColor(), Math.max(1, Math.round(gridLineThickness)))
+					: UIConsts.getChartBorder());
+				// Add numLbl at index 0 so it receives tooltip hit-testing across the whole cell.
+				panel.add(numLbl);
+				if (topRow != null) {
+					panel.add(topRow);
+				}
 
 				app.astrosoft.consts.AshtavargaStrength strength = avData.getStrength(house);
 				panel.setBackground(UIConsts.getAshtavargaColor(strength));
@@ -729,6 +752,7 @@ public class Chart extends JPanel{
 	}
 
 	public void setTitleFont(Font font){
+		this.configuredTitleFont = font;
 		title.setFont(font);
 		if (northHeaderTitleLabel != null) {
 			northHeaderTitleLabel.setFont(font);
@@ -1139,9 +1163,6 @@ public class Chart extends JPanel{
 			default : throw new IllegalArgumentException("house > 12"); 
 		}
 		
-		/*c.ipadx = 1;
-		c.ipady = 1;
-		c.insets = new Insets(1,1,1,1);*/
 		return c;
 	}
 

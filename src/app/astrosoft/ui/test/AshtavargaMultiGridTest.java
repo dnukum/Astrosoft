@@ -271,6 +271,89 @@ public class AshtavargaMultiGridTest {
         frame.dispose();
     }
 
+    @Test
+    public void testCenterBadgeTitleFontSizePreservedAt100And125Scale() throws Exception {
+        Horoscope h = SampleHoroscopes.getHoroscope("tests/charts/sample_chart_1.ash");
+        assertNotNull("Horoscope loaded", h);
+
+        Rasi asc = h.getAscendant();
+        Rasi moon = h.getRasi();
+        java.util.EnumMap<app.astrosoft.consts.Planet, Rasi> planetRasis = h.getPlanetRasis();
+
+        try (AutoCloseable scope100 = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(100)) {
+            JPanel panel100 = AshtavargaView.createAshtavargaGridPanel(h.getAshtaVarga(), asc, moon, planetRasis);
+            JLabel sav100 = findLabelWithText(panel100, "SAV");
+            assertNotNull("SAV badge label must exist at 100% scale", sav100);
+            assertTrue("SAV badge font must stay >= 13pt at 100% scale, got: " + sav100.getFont().getSize(),
+                    sav100.getFont().getSize() >= 13);
+        }
+
+        try (AutoCloseable scope125 = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(125)) {
+            JPanel panel125 = AshtavargaView.createAshtavargaGridPanel(h.getAshtaVarga(), asc, moon, planetRasis);
+            JLabel sav125 = findLabelWithText(panel125, "SAV");
+            assertNotNull("SAV badge label must exist at 125% scale", sav125);
+            assertTrue("SAV badge font must scale >= 15pt at 125% scale (not collapse to 8pt), got: " + sav125.getFont().getSize(),
+                    sav125.getFont().getSize() >= 15);
+        }
+    }
+
+    @Test
+    public void testMoAndAscCoLocatedNatalRingAndUniformCellGeometry() throws Exception {
+        Horoscope h = SampleHoroscopes.getHoroscope("tests/charts/sample_chart_1.ash");
+        assertNotNull("Horoscope loaded", h);
+
+        Rasi asc = h.getAscendant();
+        Rasi moon = h.getRasi();
+        java.util.EnumMap<app.astrosoft.consts.Planet, Rasi> planetRasis = h.getPlanetRasis();
+
+        // 1. Real chart: Moon BAV chart has natalRasi == moon, so Mo + natal ring share a cell
+        JPanel panel = AshtavargaView.createAshtavargaGridPanel(h.getAshtaVarga(), asc, moon, planetRasis);
+        JFrame frame = new JFrame();
+        frame.getContentPane().add(panel);
+        frame.pack();
+        panel.doLayout();
+
+        List<Chart> charts = findComponents(panel, Chart.class);
+        assertEquals(8, charts.size());
+        Chart moonChart = charts.get(2); // Moon BAV
+        moonChart.doLayout();
+
+        // Uniform 12-cell sizes
+        int expectedW = moonChart.getComponent(0).getWidth();
+        int expectedH = moonChart.getComponent(0).getHeight();
+        for (int i = 0; i < 12; i++) {
+            Component cell = moonChart.getComponent(i);
+            assertTrue("Cell " + i + " width must be uniform", Math.abs(cell.getWidth() - expectedW) <= 1);
+            assertTrue("Cell " + i + " height must be uniform", Math.abs(cell.getHeight() - expectedH) <= 1);
+        }
+
+        // Moon natal cell: numLbl must span full cell height (not crushed by topRow) and own center hit-test
+        Container moonCell = (Container) moonChart.getComponent(moon.ordinal());
+        JLabel moonScore = findLabelWithText(moonCell, String.valueOf(h.getAshtaVarga().getAshtavarga(app.astrosoft.consts.AshtavargaName.Moon).get(moon)));
+        assertNotNull("Moon natal score label must exist", moonScore);
+        assertTrue("Natal score label height (" + moonScore.getHeight() + ") must span cell height (" + moonCell.getHeight() + ")",
+                moonScore.getHeight() >= moonCell.getHeight() - 4);
+        assertEquals("Center hit-test must reach natal score label for tooltip",
+                moonScore, moonCell.getComponentAt(moonCell.getWidth() / 2, moonCell.getHeight() / 2));
+        frame.dispose();
+
+        // 2. Co-located Asc == Moon case
+        JPanel coPanel = AshtavargaView.createAshtavargaGridPanel(h.getAshtaVarga(), moon, moon, planetRasis);
+        JFrame coFrame = new JFrame();
+        coFrame.getContentPane().add(coPanel);
+        coFrame.pack();
+        coPanel.doLayout();
+        Chart coMoonChart = findComponents(coPanel, Chart.class).get(2);
+        coMoonChart.doLayout();
+        Container coCell = (Container) coMoonChart.getComponent(moon.ordinal());
+        JLabel ascLbl = findLabelWithText(coCell, "Asc");
+        JLabel moLbl = findLabelWithText(coCell, "Mo");
+        assertNotNull("Asc label must exist", ascLbl);
+        assertNotNull("Mo label must exist", moLbl);
+        assertTrue("Asc and Mo labels must not overlap", !ascLbl.getBounds().intersects(moLbl.getBounds()));
+        coFrame.dispose();
+    }
+
     @SuppressWarnings("unchecked")
     private static <T extends Component> List<T> findComponents(Container parent, Class<T> clazz) {
         List<T> list = new ArrayList<T>();
