@@ -12,7 +12,6 @@ import java.awt.FontMetrics;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.print.PageFormat;
-import java.awt.print.PrinterJob;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,7 +27,6 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
@@ -260,6 +258,11 @@ public class AllRemainingScreensUiScaleTest {
 		fnv.setBounds(0, 0, vp.width, Math.max(400, vp.height - 80));
 		layoutTree(fnv);
 		collectClippingIssues(fnv, ctx + " FindNameView", scale, failures);
+
+		// NumerologyAnalyzerView
+		frame.viewChanged(View.NUMEROLOGY_ANALYZER_VIEW);
+		layoutTree(frame);
+		collectClippingIssues(frame.getContentPane(), ctx + " NUMEROLOGY_ANALYZER_VIEW", scale, failures);
 	}
 
 	private void verifyDialogsAtScaleAndViewport(AstroSoft frame, Language lang, int scale, Rectangle vp, List<String> failures) {

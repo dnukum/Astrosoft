@@ -2,7 +2,6 @@ package app.astrosoft.util;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.EnumMap;
@@ -17,8 +16,6 @@ import swisseph.SweDate;
 import app.astrosoft.beans.Place;
 import app.astrosoft.consts.Alphabet;
 import app.astrosoft.consts.AstroConsts;
-import app.astrosoft.consts.DisplayStrings;
-import app.astrosoft.consts.Language;
 import app.astrosoft.consts.Planet;
 import app.astrosoft.consts.Rasi;
 import app.astrosoft.ui.AstroSoft;
@@ -60,7 +57,6 @@ public class AstroUtil {
     	double temp = ( ( ( deg * 60 ) + min ) * 60 ) + sec;
         double res = ( double ) ( temp / 3600 );
 
-        //System.out.println("res " + res);
         return res;
 
     }
@@ -159,51 +155,8 @@ public class AstroUtil {
     }
 
     public static String panFormat( double val ) {
-
-        /*String result = new String(  );
-        String ampm = new String(  );
-        
-        double refTime = AstroSoft.getPreferences().getPanCalcTime();
-
-        if(val < 12.00)
-            ampm = "AM";
-        else if(val > 12.00 && val < 24.00){
-            ampm = "PM";
-            val = val - 12.00;
-            }
-        else if(val > 24.00 && val < ref){
-            /*ampm = "AM";
-            result = "(Next Day)";
-        }
-        if ( val > ( refTime + 24.00) ) {
-
-            result = DisplayStrings.FULL_DAY_STR.toString();
-            return result;
-        }
-        
-        int deg_min_sec[] = int_dms(val);
-        
-        // FIXME Set time's font based on lang
-
-        if (AstroSoft.getPreferences().getLanguage() == Language.ENGLISH) {
-            result = DisplayStrings.TILL_STR.toString() + " " + twoDigit( deg_min_sec[0] ) + ":" + twoDigit( deg_min_sec[1] ) + ampm ;
-        }else{
-            result = twoDigit( deg_min_sec[0] ) + ":" + twoDigit( deg_min_sec[1] ) + ampm + " " + DisplayStrings.TILL_STR.toString();
-        }
-        return result;*/
-    	
     	return todegmin(val, ":");
-
     }
-
-    /*public static int getWeekDay( int yr, int mon, int date ) {
-
-        java.util.GregorianCalendar cal =
-            new java.util.GregorianCalendar( yr, mon - 1, date );
-
-        return ( cal.get( java.util.Calendar.DAY_OF_WEEK ) - 1 );
-
-    }*/
 
     public static double getSunRise( 
         int yr, int mon, int date, double lg, double lt, double tz ) {
@@ -298,69 +251,6 @@ public class AstroUtil {
     	return timeFormat(val, false);
     }
     
-    /*public static int getThithi( double sun, double moon ) {
-
-        int thithi;
-        int pak = 0;
-        double diff;
-
-        if ( moon > sun ) {
-            diff = moon - sun;
-        } else {
-            diff = ( moon + 360 ) - sun;
-        }
-
-        if ( diff > 180.0 ) {
-
-            pak = 1;
-            diff = diff - 180;
-
-        }
-
-        thithi = ( int ) ( diff / 12 );
-
-        if ( ( thithi == 14 ) && ( pak == 1 ) ) { // For Krishna Paksha 15th thithi is Ammavasya
-            thithi = 15;
-        }
-
-        return thithi;
-
-    }
-
-    public static int getPaksha( double sun, double moon ) {
-
-        int pak = 0;
-        double diff;
-
-        if ( moon > sun ) {
-            diff = moon - sun;
-        } else {
-            diff = ( moon + 360 ) - sun;
-        }
-
-        if ( diff > 180.0 ) {
-            pak = 1;
-        }
-
-        return pak;
-
-    }*/
-
-        //FIXME
-    /*public static Interval longitudeForRasiNak(int rasi, int nak){
-		
-		double rasiStart = rasi * rasiLength;
-		double rasiEnd = rasiStart + rasiLength;
-		
-		double nakStart = nak * nakLength;
-		double nakEnd = nakStart + nakLength;
-		
-		Interval rasiInt = new Interval (rasiStart, rasiEnd);
-		Interval nakInt = new Interval (nakStart, nakEnd);
-		
-		return rasiInt.intersection(nakInt);
-	}*/
-    
     public static double incJulDate(double jd, int days, int month, int year) {
     
     	GregorianCalendar cal = new GregorianCalendar();
@@ -450,7 +340,6 @@ public class AstroUtil {
    }
 
    public static Calendar getCalendar(Date date){
-	   //Calendar cal = new GregorianCalendar(AstroSoft.getPreferences().getPlace().astrosoftTimeZone().getTimeZone());
 	   Calendar cal = new GregorianCalendar();
 	   cal.setTime(date);
 	   return cal;
@@ -484,38 +373,24 @@ public class AstroUtil {
        return AstroUtil.decimal(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND));
    }
    
-   /*public static Date doubleTimeToDateCurrentTZ(double time){
-	   int []hr_min = int_dms(time);
-	   Calendar cal = new GregorianCalendar();
-	   cal.set(Calendar.HOUR_OF_DAY, hr_min[0]);
-	   cal.set(Calendar.MINUTE, hr_min[1]);
-	   cal.set(Calendar.SECOND, hr_min[2]);
-	   return cal.getTime();
-   }
-   
-   
-   public static double dateToTimeDoubleCurrentTZ(Date date){
-	   Calendar cal = new GregorianCalendar();
-	   cal.setTime(date);
-	   return AstroUtil.decimal(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND));
-   }*/
-   
    public static double nakEndPosition(double moon){
    		double bal = AstroConsts.nakLength - (moon % AstroConsts.nakLength);
    		return moon + bal;
    }
    
    public static int computeNumeroVal(String text){
-	   
+	   if (text == null) {
+		   return 0;
+	   }
 	   char []chars = text.toCharArray();
 	   int val = 0;
 	   
 	   for(char c : chars){
 		   
-		   if (Character.isLetter(c)){
-			   val = val + Alphabet.numeroValOf(c);
-		   }else if (Character.isDigit(c)){
-			   val = val + Integer.valueOf(Character.toString(c));
+		   if (Alphabet.isChaldeanLetter(c)){
+			   val = val + Alphabet.numeroValOfOrZero(c);
+		   }else if (c >= '0' && c <= '9'){
+			   val = val + (c - '0');
 		   }
 	   }
 	   

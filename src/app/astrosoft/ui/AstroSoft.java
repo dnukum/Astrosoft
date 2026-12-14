@@ -12,13 +12,11 @@ import java.util.logging.Logger;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.GridLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.FlowLayout;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.EnumSet;
@@ -36,7 +34,6 @@ import app.astrosoft.ui.comp.ChartNotesPanel;
 import app.astrosoft.beans.BirthData;
 import app.astrosoft.beans.Place;
 import app.astrosoft.beans.PlanetChartData;
-import app.astrosoft.beans.AshtaVargaChartData;
 import app.astrosoft.consts.AshtavargaName;
 import app.astrosoft.consts.Ayanamsa;
 import app.astrosoft.consts.RahuNode;
@@ -61,9 +58,7 @@ import app.astrosoft.ui.comp.Chart;
 import app.astrosoft.ui.comp.DateListener;
 import app.astrosoft.ui.dlg.AboutDialog;
 import app.astrosoft.ui.dlg.DiagnosticsDialog;
-import app.astrosoft.ui.dlg.BirthInputDialog;
 import app.astrosoft.ui.dlg.ModernBirthInputDialog;
-import app.astrosoft.util.Version;
 import app.astrosoft.ui.dlg.CompatibilityInputDialog;
 import app.astrosoft.ui.dlg.ExportDialog;
 import app.astrosoft.ui.dlg.MuhurthaInput;
@@ -142,8 +137,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 	private static AstrosoftPref preferences = new AstrosoftPref();
 
-	//public static Calendar today = new GregorianCalendar(); //AstroSoft.getPreferences().getPlace().astrosoftTimeZone().getTimeZone());
-
 	public static Calendar today = new GregorianCalendar(AstroSoft.getPreferences().getPlace().astrosoftTimeZone().getTimeZone());
 
 	//Until Abslayout is completely removed:
@@ -212,9 +205,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 		initComponents();
 
         // WindowPlacement controls outer startup bounds, not the display dimensions.
-		//this.setPreferredSize(new Dimension(800, 600));
-
-		// show();
 		getContentPane().setLayout(new BorderLayout());
 		formMenuAndToolBar();
 		home = new JPanel();
@@ -413,12 +403,8 @@ public class AstroSoft extends javax.swing.JFrame implements
 	}
 
 	private AstroSoft(String[] args){
-		
-
 		this();
-		
-		System.out.println("Logging properties: " + System.getProperty("java.util.logging.config.file"));
-		
+		log.fine("Logging properties: " + System.getProperty("java.util.logging.config.file"));
 		if(args.length > 0 && args[0] != null && !args[0].trim().isEmpty()){
 			openDocument(args[0]);
 		}
@@ -618,50 +604,8 @@ public class AstroSoft extends javax.swing.JFrame implements
 			return;
 		}
 
-		try {
-
-			//FIXME:
-			 //UIManager.setLookAndFeel(
-			 //"com.sun.java.swing.plaf.windows.WindowsLookAndFeel");
-
-			// UIManager.setLookAndFeel(new
-			// com.incors.plaf.kunststoff.KunststoffLookAndFeel());
-			// UIManager.setLookAndFeel(new
-			// net.sourceforge.mlf.metouia.MetouiaLookAndFeel());
-			//UIManager
-				//.setLookAndFeel("com.digitprop.tonic.TonicLookAndFeel");
-
-			// Skin theSkinToUse = SkinLookAndFeel.loadThemePack(args[0] +
-			// "/lib/" + "themepack.zip");
-			// SkinLookAndFeel.setSkin(theSkinToUse);
-
-			// finally set the Skin Look And Feel
-			// UIManager.setLookAndFeel(new SkinLookAndFeel());
-
-			 //UIManager.setLookAndFeel("com.jgoodies.looks.plastic.PlasticLookAndFeel");
-			 //com.jgoodies.looks.plastic.PlasticLookAndFeel.setMyCurrentTheme(new
-			 //ExperienceGreen());
-
-			//Plastic3DLookAndFeel.setMyCurrentTheme(new ExperienceGreen());
-   		    //UIManager.setLookAndFeel(new Plastic3DLookAndFeel());
-
-			/*
-			 * Skin theSkinToUse =
-			 * SkinLookAndFeel.loadThemePack("C:\\Data\\AstroSoft\\lib\\toxicthemepack.zip");
-			 * SkinLookAndFeel.setSkin(theSkinToUse);
-			 *
-			 * UIManager.setLookAndFeel(new SkinLookAndFeel());
-			 */
-
-
-		} catch (Exception e) {
-
-			e.printStackTrace();
-		}
-
 		setUIDefaults();
-		AstroSoft as = new AstroSoft(args);
-		//as.setVisible(true);
+		new AstroSoft(args);
 	}
 
 	private static void setUIDefaults() {
@@ -687,7 +631,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 			}
 		}
 		
-		//JFrame.setDefaultLookAndFeelDecorated(true);
 		Map defaults = UIConsts.getUIDefaults();
 
 		for(Object key : defaults.keySet()){
@@ -1072,8 +1015,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 		muhurtha = m;
 		setTitle("Astrosoft 2.0 - Muhurtha");
 		viewManager.showView(View.MUHURTHA_VIEW);
-		// Muhurtha m = new Muhurtha(today, Rasi.Mesha, Nakshathra.Mrigasira,
-		// false, false, 1);
 	}
 
 
@@ -1599,6 +1540,21 @@ public class AstroSoft extends javax.swing.JFrame implements
 				}
 			} else if (currentView == View.FIND_NAME_VIEW) {
 				viewManager.showView(currentView);
+			} else if (currentView == View.NUMEROLOGY_ANALYZER_VIEW) {
+				String savedInputText = null;
+				int savedWordIndex = -1;
+				boolean hasSnapshot = false;
+				java.awt.Component currentHomeView = unwrapHomeView();
+				if (currentHomeView instanceof app.astrosoft.ui.view.NumerologyAnalyzerView nav) {
+					savedInputText = nav.getInputText();
+					savedWordIndex = nav.getSelectedWordIndex();
+					hasSnapshot = true;
+				}
+				viewManager.showView(currentView);
+				currentHomeView = unwrapHomeView();
+				if (hasSnapshot && currentHomeView instanceof app.astrosoft.ui.view.NumerologyAnalyzerView rebuilt) {
+					rebuilt.restoreSessionState(savedInputText, savedWordIndex);
+				}
 			} else if (currentView == View.MY_MUHURTA_VIEW) {
 				if (myMuhurtaView != null) {
 					viewManager.showView(currentView);
@@ -1994,6 +1950,11 @@ public class AstroSoft extends javax.swing.JFrame implements
 				viewManager.showView(view);
 				break;
 
+			case NUMEROLOGY_ANALYZER_VIEW:
+				onSwitchToUtilityView();
+				viewManager.showView(view);
+				break;
+
 			default:
 				onSwitchToHoroscopeView();
 				viewManager.showView(view);
@@ -2049,7 +2010,7 @@ public class AstroSoft extends javax.swing.JFrame implements
 	private void optionThemeChanged(app.astrosoft.ui.util.UIConsts.ChartTheme theme) {
 		log.fine("Chart Theme changed to: " + theme);
 		UIConsts.setChartTheme(theme);
-		if (currentView == View.PANCHANG_VIEW || currentView == View.EPHEMERIS_VIEW) {
+		if (currentView == View.PANCHANG_VIEW || currentView == View.EPHEMERIS_VIEW || currentView == View.NUMEROLOGY_ANALYZER_VIEW) {
 			refreshActiveView();
 		}
 		refreshAllChartsAndCachedViews();
@@ -2119,7 +2080,6 @@ public class AstroSoft extends javax.swing.JFrame implements
 			return new Dimension(1280, 800);
 		}
 		return java.awt.Toolkit.getDefaultToolkit().getScreenSize();
-		//return new Dimension(800,600);
 	}
 
 
@@ -2134,7 +2094,8 @@ public class AstroSoft extends javax.swing.JFrame implements
 				|| name.contains("MarriageMatchView")
 				|| name.contains("MyMuhurtaView")
 				|| name.contains("PanchangView")
-				|| name.contains("EphemerisView");
+				|| name.contains("EphemerisView")
+				|| name.contains("NumerologyAnalyzerView");
 	}
 
 	private java.awt.Component unwrapHomeView() {
@@ -2256,6 +2217,9 @@ public class AstroSoft extends javax.swing.JFrame implements
 
 				case FIND_NAME_VIEW:
 					return new FindNameView();
+
+				case NUMEROLOGY_ANALYZER_VIEW:
+					return new app.astrosoft.ui.view.NumerologyAnalyzerView();
 					
 				case YOGA_COMBINATIONS_VIEW: 
 					try {

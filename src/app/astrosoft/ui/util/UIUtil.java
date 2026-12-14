@@ -49,8 +49,6 @@ import javax.swing.text.html.StyleSheet;
 
 public class UIUtil {
 
-	// public static final String fontTag = " <font face='" +
-	// getFont().getFamily() + "' color='#00468C'> ";
 	public static final String closeFontTag = "</font> ";
 
 	public static final String htmlTag = "<html> ";
@@ -1014,5 +1012,65 @@ public class UIUtil {
 		return new Color(Math.min(255, Math.max(0, r)),
 				Math.min(255, Math.max(0, g)),
 				Math.min(255, Math.max(0, b)));
+	}
+
+	/**
+	 * Creates a rounded card panel painted with {@code bg} and {@code borderClr}.
+	 */
+	public static JPanel createRoundedPanel(final Color bg, final Color borderClr, final int arc) {
+		JPanel panel = new JPanel() {
+			@Override
+			public Dimension getMaximumSize() {
+				Dimension pref = getPreferredSize();
+				return new Dimension(Integer.MAX_VALUE, pref.height);
+			}
+
+			@Override
+			protected void paintComponent(java.awt.Graphics g) {
+				java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+				g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+				int w = getWidth();
+				int h = getHeight();
+				g2.setColor(bg);
+				g2.fillRoundRect(0, 0, w - 1, h - 1, arc, arc);
+				if (borderClr != null) {
+					g2.setColor(borderClr);
+					g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
+				}
+				g2.dispose();
+			}
+		};
+		panel.setOpaque(false);
+		return panel;
+	}
+
+	/**
+	 * Creates a themed card header label with a 1px bottom border.
+	 */
+	public static JLabel createCardHeaderLabel(String title, UIConsts.ChartTheme theme) {
+		JLabel titleLbl = new JLabel(title);
+		titleLbl.setFont(getFont(Font.BOLD, 12));
+		titleLbl.setForeground(theme.getPrimaryAccentColor());
+		titleLbl.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+				javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()),
+				javax.swing.BorderFactory.createEmptyBorder(0, 0, 4, 0)));
+		return titleLbl;
+	}
+
+	/**
+	 * Applies ChartTheme secondary button styling to a {@link app.astrosoft.ui.comp.modern.ModernButton}.
+	 */
+	public static void applySecondaryButtonTheme(
+			app.astrosoft.ui.comp.modern.ModernButton btn,
+			UIConsts.ChartTheme theme,
+			boolean withBorder) {
+		Color bg = theme.getBackground();
+		Color accent = theme.getPrimaryAccentColor();
+		btn.setSecondaryPalette(
+				blendColors(accent, bg, 0.07f),
+				blendColors(accent, bg, 0.14f),
+				blendColors(accent, bg, 0.22f),
+				withBorder ? theme.getBorderColor() : null,
+				accent);
 	}
 }

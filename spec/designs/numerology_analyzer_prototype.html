@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astrosoft 2.0 — Numerology Analyzer (Interactive Prototype)</title>
+  <style>
+    :root {
+      --as-canvas: #F4F5F7;
+      --as-pearl-green: #ECE9D8;
+      --as-dark-pearl: #DAD8C8;
+      --as-leaf-green: #4B944B;
+      --as-dark-green: #005A00;
+      --as-navy-text: #1E293B;
+
+      /* Default: PALE_GOLD_MIST from UIConsts.ChartTheme */
+      --th-bg: #FCF9EE;
+      --th-border: #C89B3C;
+      --th-fg: #312E81;
+      --th-label: #6E6987;
+      --th-accent: #4F46E5;
+      --th-highlight: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #E2E8F0;
+      color: var(--th-fg);
+      font-family: Arial, 'Noto Sans Tamil', 'Tamil Sangam MN', 'Nirmala UI', Helvetica, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Prototype Toolbar */
+    .proto-bar {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .proto-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .proto-label {
+      font-weight: 700;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+
+    /* Astrosoft Window Shell */
+    .astrosoft-window {
+      background: var(--as-canvas);
+      border: 1px solid #94A3B8;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.10);
+    }
+
+    .astrosoft-menubar {
+      background: var(--as-pearl-green);
+      border-bottom: 1px solid var(--as-dark-pearl);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--as-navy-text);
+    }
+
+    .menu-items {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 600;
+    }
+
+    .menu-active {
+      background: var(--as-leaf-green);
+      color: #FFFFFF;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .window-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #64748B;
+    }
+
+    .workspace-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Astrosoft Cards */
+    .as-card {
+      background-color: var(--th-bg);
+      border: 1px solid var(--th-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .as-card-header {
+      color: var(--th-accent);
+      border-bottom: 1px solid var(--th-border);
+      padding-bottom: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .as-subcard {
+      background-color: #FFFFFF;
+      border: 1px solid var(--th-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    /* Buttons */
+    .as-btn-secondary {
+      background-color: var(--th-bg);
+      border: 1px solid var(--th-border);
+      color: var(--th-fg);
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .as-btn-secondary:hover {
+      border-color: var(--th-accent);
+      color: var(--th-accent);
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .lang-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      background: #FFFFFF;
+      color: #1E293B;
+    }
+
+    .lang-btn.active {
+      background: var(--th-accent);
+      color: #FFFFFF;
+    }
+
+    /* Input Row */
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .numero-input {
+      width: 100%;
+      padding: 9px 34px 9px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--th-border);
+      background: #FFFFFF;
+      color: var(--th-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      outline: none;
+    }
+
+    .numero-input:focus {
+      border-color: var(--th-accent);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--th-label);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .mode-pill {
+      background: #FFFFFF;
+      border: 1px solid var(--th-border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .mode-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--th-accent);
+    }
+
+    /* Hero Summary Grid */
+    .hero-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .hero-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-top: 4px;
+    }
+
+    /* Breakdown Chips */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .as-chip {
+      background-color: #FFFFFF;
+      border: 1.5px solid var(--th-border);
+      border-radius: 10px;
+      color: var(--th-fg);
+      padding: 8px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .as-chip:hover {
+      border-color: var(--th-accent);
+    }
+
+    .as-chip-active {
+      background-color: #FFFFFF;
+      border: 2px solid var(--th-accent);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.16);
+    }
+
+    /* Letter Cells */
+    .letter-strip {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--th-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .letter-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-right: 18px;
+    }
+
+    .letter-cell {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 42px;
+      border-radius: 6px;
+      background-color: var(--th-bg);
+      border: 1px solid var(--th-border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .letter-char {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--th-fg);
+    }
+
+    .letter-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--th-highlight);
+    }
+
+    .word-sum-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--th-bg);
+      border: 1px solid var(--th-border);
+      color: var(--th-accent);
+      margin-left: 4px;
+    }
+
+    /* Verdict Badges */
+    .badge {
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .badge-auspicious {
+      background-color: #EAF2EB;
+      color: #005A00;
+      border: 1px solid #4B944B;
+    }
+
+    .badge-inauspicious {
+      background-color: #FFF0F0;
+      color: #B91C1C;
+      border: 1px solid #DC2626;
+    }
+
+    .badge-mixed {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #D97706;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Top Prototype Control Bar -->
+    <div class="proto-bar">
+      <div class="proto-group">
+        <span class="proto-label">Sample Scenarios:</span>
+        <button onclick="setPreset('W.V. PANNATH')" class="as-btn-secondary">W.V. PANNATH (p. 56)</button>
+        <button onclick="setPreset('TechDrishti Strategies LLC')" class="as-btn-secondary">TechDrishti Strategies LLC (77)</button>
+        <button onclick="setPreset('Global Enterprise Solutions Corporation')" class="as-btn-secondary">&gt; 108 Name (142)</button>
+        <button onclick="setPreset('17-10-1931')" class="as-btn-secondary">DOB: 17-10-1931 (p. 49)</button>
+      </div>
+
+      <div class="proto-group">
+        <label style="font-weight: 700; color: #64748B; display: flex; align-items: center; gap: 6px;">
+          Theme:
+          <select id="theme-select" onchange="setAstroTheme(this.value)" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FCF9EE; color: #312E81; font-weight: 700; font-size: 12px;">
+            <option value="PALE_GOLD_MIST" selected>Pale Gold Mist (Default)</option>
+            <option value="WARM_IVORY">Warm Ivory</option>
+            <option value="SOFT_ALABASTER">Soft Alabaster</option>
+            <option value="CALM_SAGE">Calm Sage</option>
+            <option value="CLASSIC">Classic (Original)</option>
+          </select>
+        </label>
+
+        <div class="lang-toggle">
+          <button id="btn-lang-en" onclick="setLang('en')" class="lang-btn active">English</button>
+          <button id="btn-lang-ta" onclick="setLang('ta')" class="lang-btn">தமிழ்</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Prototype Container -->
+    <div class="astrosoft-window">
+
+      <!-- Main Workspace -->
+      <div class="workspace-body">
+
+        <!-- CARD 1: Input & Hero Summary Card -->
+        <div class="as-card">
+          <div class="as-card-header">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span id="lbl-view-title">NUMEROLOGY ANALYZER</span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 6px; text-transform: none;">
+              <span id="lbl-active-chart" style="font-size: 11px; font-weight: 400; color: var(--th-label);">Active Horoscope:</span>
+              <button onclick="setPreset('DR. RAJENDRA PRASAD')" id="btn-use-name" class="as-btn-secondary">Use Chart Name</button>
+              <button onclick="setPreset('03-12-1884')" id="btn-use-dob" class="as-btn-secondary">Use Chart DOB</button>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
+              <label for="numero-input" id="lbl-input-prompt" style="font-weight: 700; color: var(--th-label);">
+                Name / Date Of Birth / Number (English A–Z &amp; Digits):
+              </label>
+              <span id="filter-notice" class="hidden" style="font-weight: 700; color: var(--th-highlight);">
+                Only English letters (A–Z), digits (0–9), and spaces/.-/ are accepted in v1.
+              </span>
+            </div>
+
+            <div class="input-row">
+              <div class="input-wrapper">
+                <input
+                  id="numero-input"
+                  class="numero-input"
+                  type="text"
+                  value="W.V. PANNATH"
+                  placeholder="Type Name (e.g. W.V. PANNATH), DOB (17-10-1931), or Number..."
+                  oninput="onUserInput(this)"
+                />
+                <button onclick="setPreset('')" title="Clear input" class="clear-btn">✕</button>
+              </div>
+
+              <div class="mode-pill">
+                <span class="mode-dot"></span>
+                <div>
+                  <div style="font-size: 10px; font-weight: 600; color: var(--th-label); text-transform: uppercase;" id="lbl-mode-caption">Detected Mode</div>
+                  <div style="font-size: 12px; font-weight: 800; color: var(--th-fg);" id="val-mode">NAME MODE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hero Summary Cards -->
+          <div id="hero-strip" class="hero-grid-3"></div>
+        </div>
+
+        <!-- CARD 2: Interactive Breakdown Chips & Letter Cells -->
+        <div id="breakdown-section" class="as-card">
+          <div class="as-card-header">
+            <span id="lbl-breakdown-header">LETTER &amp; SUB-WORD CHALDEAN BREAKDOWN (CLICK ANY CHIP TO VIEW ITS READING)</span>
+            <span id="lbl-initials-rule" style="font-weight: 600; font-size: 11px; color: var(--th-highlight); text-transform: none;"></span>
+          </div>
+
+          <!-- Selectable Word Chips -->
+          <div id="word-chips" class="chips-row"></div>
+
+          <!-- Letter-by-Letter Chaldean Value Cells for Selected Chip -->
+          <div id="letter-boxes" class="letter-strip"></div>
+        </div>
+
+        <!-- CARD 3: Focused Signification Card -->
+        <div class="as-card">
+          <div class="as-card-header">
+            <span id="lbl-readings-header">SIGNIFICATION</span>
+            <span id="lbl-focused-target" style="font-weight: 700; font-size: 11px; color: var(--th-fg); text-transform: none;"></span>
+          </div>
+
+          <div id="readings-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const ASTRO_THEMES = {
+      PALE_GOLD_MIST: {
+        bg: '#FCF9EE',
+        border: '#C89B3C',
+        fg: '#312E81',
+        label: '#6E6987',
+        accent: '#4F46E5',
+        highlight: '#D97706'
+      },
+      WARM_IVORY: {
+        bg: '#FAF8F2',
+        border: '#D0A65C',
+        fg: '#1E293B',
+        label: '#64748B',
+        accent: '#B45309',
+        highlight: '#C2410C'
+      },
+      SOFT_ALABASTER: {
+        bg: '#FAFAF9',
+        border: '#CBD5E1',
+        fg: '#0F172A',
+        label: '#64748B',
+        accent: '#2563EB',
+        highlight: '#BE123C'
+      },
+      CALM_SAGE: {
+        bg: '#F5F6F3',
+        border: '#849688',
+        fg: '#1E293B',
+        label: '#64746E',
+        accent: '#2E5A44',
+        highlight: '#9A3412'
+      },
+      CLASSIC: {
+        bg: '#FFFFFC',
+        border: '#FFA500',
+        fg: '#00008C',
+        label: '#00468C',
+        accent: '#1976D2',
+        highlight: '#E11D48'
+      }
+    };
+
+    const CHALDEAN = {
+      A:1, I:1, J:1, Q:1, Y:1,
+      B:2, K:2, R:2,
+      C:3, G:3, L:3, S:3,
+      D:4, M:4, T:4,
+      E:5, H:5, N:5, X:5,
+      U:6, V:6, W:6,
+      O:7, Z:7,
+      F:8, P:8
+    };
+
+    const RULERS = {
+      1: {
+        en: "Sun (Surya)", ta: "சூரியன் (Sun)",
+        summaryEn: "Governed by Surya (Sun). Signifies royal patronage, leadership, strong willpower, authority, independence, and administrative command. When aligned with birth numbers 1, 4, or 8, it bestows steady elevation and lasting renown.",
+        summaryTa: "சூரிய ஆதிக்கம். அரசாங்க ஆதரவு, தலைமைப் பண்பு, தன்னம்பிக்கை, நிர்வாகத் திறமை மற்றும் சுயேச்சையான போக்கைக் குறிக்கும். 1, 4, 8 எண்களில் பிறந்தவர்களுக்குப் பூரண பலனைத் தரும்."
+      },
+      2: {
+        en: "Moon (Chandra)", ta: "சந்திரன் (Moon)",
+        summaryEn: "Governed by Chandra (Moon). Signifies fertile imagination, artistic sensitivity, mental agility, and public sympathy, though prone to waxing and waning fluctuations or self-doubt if not anchored by a strong compound number.",
+        summaryTa: "சந்திர ஆதிக்கம். கற்பனா சக்தி, கலை ஆர்வம், மனோவேகம் ஆகியவற்றைத் தரும். வளர்தலும் தேய்தலும் உடைய சந்திர ஆதிக்கத்தால் பெயர் எண்ணை அதிர்ஷ்டகரமாக அமைத்துக் கொள்வது அவசியம்."
+      },
+      3: {
+        en: "Jupiter (Guru)", ta: "குரு (Jupiter)",
+        summaryEn: "Governed by Guru (Jupiter). Signifies dharma, tireless industry, higher learning, counsel, respect for tradition, integrity, and selfless service that elevates the native to positions of trust and honor.",
+        summaryTa: "குரு ஆதிக்கம். ஊக்கம், உழைப்பு, தியாக சிந்தை, நேர்மை, பெரியோரை மதித்தல் மற்றும் கல்வி கேள்விகளில் தேர்ச்சியைக் குறிக்கும். மற்ற கிரகங்களின் அமைப்பைத் தன் நன்மையால் சீர்திருத்தும் சுப கிரகம்."
+      },
+      4: {
+        en: "Rahu", ta: "இராகு (Rahu)",
+        summaryEn: "Governed by Rahu. Signifies sudden, unexpected transformations, unconventional reform, bold progressive ideas, and resilience through opposition and reversals.",
+        summaryTa: "இராகு ஆதிக்கம். எதிர்பாராத மாறுதல்கள், நூதன சீர்திருத்தக் கருத்துக்கள், துணிச்சல் மற்றும் எதிர்ப்புகளைக் கடந்து முன்னேறும் ஆற்றலைக் குறிக்கும்."
+      },
+      5: {
+        en: "Mercury (Budha)", ta: "புதன் (Mercury)",
+        summaryEn: "Governed by Budha (Mercury). Signifies commercial acumen, intellectual versatility, quick wit, resourcefulness, and magnetic appeal across all sections of society.",
+        summaryTa: "புதன் ஆதிக்கம். சமயோசித புத்தி, வியாபார சாமர்த்தியம், சுறுசுறுப்பு மற்றும் எல்லா எண்களில் பிறந்தவர்களையும் கவர்ந்து சேர்த்துப் பிடித்துக் கொள்ளும் சக்தி வாய்ந்தது."
+      },
+      6: {
+        en: "Venus (Sukra)", ta: "சுக்கிரன் (Venus)",
+        summaryEn: "Governed by Sukra (Venus). Signifies artistic mastery, charm, material comforts, grace, vehicles/property, and magnetic attraction (Lakshmi Kataksham).",
+        summaryTa: "சுக்கிர ஆதிக்கம். கலைகளில் தேர்ச்சி, வசீகரம், சுகபோக வாழ்க்கை, மன எழுச்சி மற்றும் செல்வ வளத்தைத் தரும்."
+      },
+      7: {
+        en: "Ketu", ta: "கேது (Ketu)",
+        summaryEn: "Governed by Ketu. Signifies spiritual depth, intuitive wisdom, philosophical inquiry, research, and detachment from material orthodoxy.",
+        summaryTa: "கேது ஆதிக்கம். ஆத்மீக நாட்டம், ஆராய்ச்சி அறிவு, தெய்வ பக்தி மற்றும் தத்துவ ஞானத்தைக் குறிக்கும்."
+      },
+      8: {
+        en: "Saturn (Sani)", ta: "சனி (Saturn)",
+        summaryEn: "Governed by Sani (Saturn). Signifies intense perseverance, karmic trials, deep endurance, mass leadership, and large-scale industrial or public undertakings.",
+        summaryTa: "சனி ஆதிக்கம். கடும் உழைப்பு, விடாமுயற்சி, பொறுமை மற்றும் பெரிய தொழில்கள் அல்லது பொதுத் துறைகளில் அதிகாரத்தைக் குறிக்கும்."
+      },
+      9: {
+        en: "Mars (Sevvai)", ta: "செவ்வாய் (Mars)",
+        summaryEn: "Governed by Sevvai (Mars). Signifies indomitable courage, pioneering enterprise, physical stamina, engineering/command capability, and victory over competition.",
+        summaryTa: "செவ்வாய் ஆதிக்கம். வீரம், துணிச்சல், விடாமுயற்சி, அதிகாரம் மற்றும் போட்டிகளை வென்று சாதனை புரியும் ஆற்றலைக் குறிக்கும்."
+      }
+    };
+
+    const COMPOUNDS = {
+      3: {
+        verdict: "AUSPICIOUS",
+        en: "Signifies tireless industry, sharp intellect, and steady triumph. Bestows a happy life, progressive elevation, and abundant learning.",
+        ta: "உழைப்பையும், புத்திசாலித்தனத்தையும் வெற்றியையும் குறிக்கிறது. சந்தோஷமான வாழ்க்கையும் படிப்படியான முன்னேற்றமும் உண்டு. கல்வி மிகும்."
+      },
+      6: {
+        verdict: "AUSPICIOUS",
+        en: "Signifies material comfort, magnetic charm, and steady elevation through artistic or refined pursuits under the benefic grace of Venus.",
+        ta: "சுக்கிரனின் முழு ஆதிக்கம் பெற்ற இவ்வெண் வசீகரத்தையும், சுகபோக வாழ்க்கையையும், கலை மற்றும் நேர்த்தியான தொழில்களில் வெற்றியையும் தரும்."
+      },
+      7: {
+        verdict: "MIXED",
+        en: "Signifies spiritual insight and original thought, though material undertakings may encounter periodic delays or tests before fruition.",
+        ta: "ஆத்மீக அறிவையும் தனித்துவமான சிந்தனையையும் தரும். உலகியல் காரியங்களில் அவ்வப்போது தடைகள் ஏற்பட்டு விலகும்."
+      },
+      8: {
+        verdict: "MIXED",
+        en: "When appearing as a name number, 8 demands scrupulous integrity; ordinary commercial paths face heavy trials unless aligned with destiny.",
+        ta: "8 எண் பெயராக வரும்போது மிகுந்த நேர்மையும் எச்சரிக்கையும் தேவை. கடுமையான உழைப்பிற்குப் பின்னரே பலன் தரும்."
+      },
+      12: {
+        verdict: "AUSPICIOUS",
+        en: "Endows captivating eloquence (Vāk) that commands admiration. The native willingly shoulders hardships so that others may prosper, earning lasting respect.",
+        ta: "கேட்பவர் பிரமிக்கும்படியான பேச்சு இருக்கும். பிறருக்காகப் பல கஷ்டங்களையும் சந்தோஷத்துடன் ஏற்பர். பிறர் பிரயோஜனம் அடையவே உழைப்பர்."
+      },
+      15: {
+        verdict: "AUSPICIOUS",
+        en: "Powerfully magnetic number of grace and prosperity (as seen in BURMA = 15, the 'Rice Bowl of Asia'). Draws wealth, eloquence, and support from high personages.",
+        ta: "வசீகரமும் செல்வ வளமும் நிறைந்த அதிர்ஷ்ட எண். பிறர் உதவியும், பொருள் சேர்க்கையும், வாக்கு சாதுர்யமும் உண்டாகும்."
+      },
+      17: {
+        verdict: "AUSPICIOUS",
+        en: "A highly spiritual and enduring number that overcomes early trials to bestow immortal fame, public trust, and lasting prosperity.",
+        ta: "ஆரம்ப கால சோதனைகளைக் கடந்து நீடித்த புகழையும், செல்வத்தையும், மக்கள் ஆதரவையும் தரும் அதிர்ஷ்ட எண்."
+      },
+      23: {
+        verdict: "AUSPICIOUS",
+        en: "The Royal Star of the Lion. Bestows high patronage, protection from superiors, and assured success in well-planned enterprises.",
+        ta: "திட்டம் இருந்தால் தான் பெரும் வெற்றிகளை 23 எண் கொடுக்கும். மேலதிகாரிகள் மற்றும் பிரபுக்களின் ஆதரவால் உயர் பதவியும் செல்வமும் கிட்டும்."
+      },
+      26: {
+        verdict: "INAUSPICIOUS",
+        en: "Warns of partnerships that drain resources, misplaced trust, and sudden setbacks in speculative ventures; requires careful name harmony.",
+        ta: "கூட்டாளிகளால் நஷ்டம், பிறரை நம்பி ஏமாறுதல் மற்றும் பொருள் விரயத்தைக் குறிக்கும். கவனத்துடன் செயல்பட வேண்டிய எண்."
+      },
+      29: {
+        verdict: "INAUSPICIOUS",
+        en: "Brings frequent legal disputes, domestic friction, and betrayal by friends or relatives who praise one day and criticize the next.",
+        ta: "இந்த எண்ணிக்கை உடையவர் அடிக்கடி நீதி ஸ்தலத்தில் நியாயாதிபதி முன்பு நிற்க நேரும். குடும்ப வாழ்க்கையில் பலவிதமான சிக்கல்கள் தோன்றிய வண்ணமிருக்கும். நண்பர்களும் உறவினர்களும் விசுவாசமில்லாதவர்களாகி விடுவர்."
+      },
+      30: {
+        verdict: "MIXED",
+        en: "Absorbed in deep philosophical thought and subtle intellect. Accomplishes difficult feats for inner satisfaction rather than material greed; mastery of mind brings siddhis.",
+        ta: "சிந்தனா உலகிலேயே திளைப்பவராவார். நுண்ணிய அறிவும் தீர்க்கமான யோசனையும் இருக்கும். திரவிய சம்பாதனையில் ஊக்கமிராது; மனக்கட்டுப்பாட்டால் சித்திகள் சுலபமாக வரும்."
+      },
+      32: {
+        verdict: "AUSPICIOUS",
+        en: "Known as 'Mohini Siddhi' (King Vikramaditya's number). Bestows flashes of genius, universal charisma (Janavasyam), and command over people, with alternating phases of power.",
+        ta: "32 தேவியின் தந்திரங்களைக் குறிக்கும் எண். 'மோகினீஸித்தி' எனப் பெயர் கொண்டது. மின்னல் போல் புத்தியில் நூதனக் கருத்துக்கள் தோன்றும்; பிரமிக்கத்தரும் ஜனவஸ்யம் உண்டாகும்."
+      },
+      33: {
+        verdict: "AUSPICIOUS",
+        en: "Abundant grace of Lakshmi and Guru. Bestows wealth, dharmic family life, high social standing, and steady prosperity.",
+        ta: "குருவருளும் திருவருளும் இணைந்த மிக்க அதிர்ஷ்ட எண். நிறைந்த செல்வமும், நன்மதிப்பும், சுகவாழ்வும் உண்டாகும்."
+      },
+      34: {
+        verdict: "AUSPICIOUS",
+        en: "Moral strength, disciplined rise after early effort, and respected authority in public or institutional life.",
+        ta: "நல்லொழுக்கமும், விடாமுயற்சியால் ஏற்படும் உயர்வும், சமுதாயத்தில் கௌரவமான பதவியும் உண்டாகும்."
+      },
+      35: {
+        verdict: "INAUSPICIOUS",
+        en: "Indicates financial fluctuations and obstacles caused by associates; requires steady discipline to safeguard hard-earned gains.",
+        ta: "பொருளாதார ஏற்றத்தாழ்வுகளையும், நண்பர்களால் ஏற்படும் சிரமங்களையும் குறிக்கும்."
+      },
+      37: {
+        verdict: "AUSPICIOUS",
+        en: "Supremely fortunate number. Rapidly elevates even an ordinary person to eminence, bestowing magnetic charm, eloquence (Vāk), loyal allies with capital, and unexpected triumphs.",
+        ta: "இவ்வெண் மிக்க அதிர்ஷ்டகரமானதாகும். மிக்க சாதாரணமான நிலையில் உள்ளவரையும் மகோன்னதமான நிலைக்கு வேகமாகத் தள்ளிக் கொண்டு போகும். மிகுந்த வசீகரமளிக்கும்; வியாபாரத்திற்கு எதிர்பாராமலே அதிர்ஷ்டகரமான கூட்டாளிகள் முதலுடன் வந்து சேருவார்கள்."
+      },
+      41: {
+        verdict: "AUSPICIOUS",
+        en: "Highly auspicious number (seen in SWITZERLAND = 41). Bestows public acclaim, princely prosperity, abundant revenue for commercial enterprises, and steady triumph when conducted with poise.",
+        ta: "41 எண் மிக்க அதிர்ஷ்டகரமானது. ஜன ஆதரவும் அரசனைப் போன்ற வாழ்க்கையும் உண்டாகும். பொருள் ஏராளமாய்ச் சேரும். ஏராள வருவாய் உடைய வியாபார ஸ்தலங்களும் இவ்வெண்ணே உடையதாக இருப்பதைக் காணவும்."
+      },
+      46: {
+        verdict: "AUSPICIOUS",
+        en: "Described in ancient texts as 'the forehead beneath a crowned head' (DR. RAJENDRA PRASAD = 46, DR. S. RADHAKRISHNAN = 46). Elevates even those of humble birth to supreme authority and state patronage.",
+        ta: "இது கிரீடம் அணிந்த தலையின் கீழ் உள்ள நெற்றி என்று பூர்வ நூல்களில் வர்ணிக்கப்பட்டிருக்கிறது. எத்தொழில் புரியினும் அத்தொழிலின் சிகரத்தை அடைய உதவும்; சாதாரண குடும்பத்தில் பிறந்தவர்களையும் அரசாளும் பதவிக்கு உயர்த்தக் கூடியது."
+      },
+      77: {
+        verdict: "AUSPICIOUS",
+        en: "Combines spiritual intuition with public acclaim. Brings sudden breakthroughs, recognition from authorities, and fulfillment of original enterprises.",
+        ta: "ஆத்மீக சக்தியும் மக்கள் ஆதரவும் இணைந்த எண். நூதன முயற்சிகளில் வெற்றியும் அரசாங்க ஆதரவும் கிட்டும்."
+      }
+    };
+
+    const UI_STRINGS = {
+      en: {
+        viewTitle: "NUMEROLOGY ANALYZER",
+        subtitle: "Pandit Sethuraman • Athirsta Vignanam",
+        activeChart: "Active Horoscope:",
+        useName: "Use Chart Name",
+        useDob: "Use Chart DOB",
+        inputPrompt: "Name / Date Of Birth / Number (English A–Z & Digits):",
+        modeCaption: "Detected Mode",
+        breakdownHeader: "LETTER & SUB-WORD CHALDEAN BREAKDOWN (CLICK ANY CHIP TO FOCUS ITS READING)",
+        readingsHeader: "SIGNIFICATION",
+        compoundNum: "COMPOUND NUMBER",
+        rootNum: "ROOT NUMBER",
+        planetaryRuler: "PLANETARY RULER",
+        wrappedCycle: "108-CYCLE WRAPPED REF",
+        birthDayNum: "BIRTH DAY NUMBER (DD)",
+        destinyNum: "DESTINY / COMPOUND (DD+MM+YYYY)",
+        overallChip: "Overall Total",
+        initialsNote: "Consecutive 1-letter initials coalesced per Book p. 56",
+        verdict: { AUSPICIOUS: "Auspicious", MIXED: "Mixed", INAUSPICIOUS: "Challenging" }
+      },
+      ta: {
+        viewTitle: "எண் கணித ஆய்வு (NUMEROLOGY ANALYZER)",
+        subtitle: "பண்டிட் சேதுராமன் • அதிர்ஷ்ட விஞ்ஞானம்",
+        activeChart: "நடப்பு ஜாதகம்:",
+        useName: "ஜாதகப் பெயர்",
+        useDob: "பிறந்த தேதி",
+        inputPrompt: "பெயர் / பிறந்த தேதி / எண் (ஆங்கில எழுத்துக்கள் A–Z & எண்கள்):",
+        modeCaption: "கண்டறியப்பட்ட முறை",
+        breakdownHeader: "எழுத்து மற்றும் சொல் வாரியான எண் பிரிப்பு (பலன் காண சொடுக்கவும்)",
+        readingsHeader: "பலன்கள் (SIGNIFICATION)",
+        compoundNum: "கூட்டு எண் (COMPOUND)",
+        rootNum: "மூல எண் (ROOT)",
+        planetaryRuler: "ஆதிக்க கிரகம் (RULER)",
+        wrappedCycle: "108-சுழற்சி எண் (WRAPPED)",
+        birthDayNum: "பிறந்த தேதி எண் (DAY)",
+        destinyNum: "கூட்டு எண் (DD+MM+YYYY)",
+        overallChip: "மொத்த கூட்டு எண்",
+        initialsNote: "பக்கம் 56 விதிப்படி முதலெழுத்துக்கள் (Initials) ஒன்றாகக் கூட்டப்பட்டுள்ளன",
+        verdict: { AUSPICIOUS: "சுபம் (Auspicious)", MIXED: "மத்திமம் (Mixed)", INAUSPICIOUS: "அசுபம் (Challenging)" }
+      }
+    };
+
+    let currentLang = 'en';
+    let selectedChipIndex = -1; // -1 = Overall Total, 0..N = specific sub-word chip
+
+    function setAstroTheme(themeKey) {
+      const t = ASTRO_THEMES[themeKey] || ASTRO_THEMES.PALE_GOLD_MIST;
+      const root = document.documentElement;
+      root.style.setProperty('--th-bg', t.bg);
+      root.style.setProperty('--th-border', t.border);
+      root.style.setProperty('--th-fg', t.fg);
+      root.style.setProperty('--th-label', t.label);
+      root.style.setProperty('--th-accent', t.accent);
+      root.style.setProperty('--th-highlight', t.highlight);
+      render();
+    }
+
+    function toRoot(val) {
+      if (val <= 0) return 0;
+      const r = val % 9;
+      return r === 0 ? 9 : r;
+    }
+
+    function getCompoundReading(num, lang) {
+      if (COMPOUNDS[num]) {
+        return {
+          verdict: COMPOUNDS[num].verdict,
+          text: lang === 'ta' ? COMPOUNDS[num].ta : COMPOUNDS[num].en
+        };
+      }
+      const root = toRoot(num);
+      const ruler = RULERS[root];
+      const isGood = [1, 3, 5, 6, 9].includes(root);
+      return {
+        verdict: isGood ? "AUSPICIOUS" : "MIXED",
+        text: lang === 'ta'
+          ? `எண் ${num} (${ruler.ta} ஆதிக்கம்): ${ruler.summaryTa}`
+          : `Compound Number ${num} (modulated by Root ${root} — ${ruler.en}): ${ruler.summaryEn}`
+      };
+    }
+
+    function badgeHtml(verdict) {
+      const label = UI_STRINGS[currentLang].verdict[verdict] || verdict;
+      if (verdict === 'AUSPICIOUS') return `<span class="badge badge-auspicious">${label}</span>`;
+      if (verdict === 'INAUSPICIOUS') return `<span class="badge badge-inauspicious">${label}</span>`;
+      return `<span class="badge badge-mixed">${label}</span>`;
+    }
+
+    function analyzeInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return { mode: 'EMPTY' };
+
+      const dobMatch = trimmed.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+      if (dobMatch) {
+        const dd = parseInt(dobMatch[1], 10);
+        const mm = parseInt(dobMatch[2], 10);
+        const yyyy = parseInt(dobMatch[3], 10);
+        if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+          const digits = (dobMatch[1] + dobMatch[2] + dobMatch[3]).split('').map(Number);
+          const destinySum = digits.reduce((a, b) => a + b, 0);
+          return {
+            mode: 'DOB',
+            dd, mm, yyyy,
+            dayRoot: toRoot(dd),
+            destinySum,
+            destinyRoot: toRoot(destinySum),
+            digitsBreakdown: (dobMatch[1] + dobMatch[2] + dobMatch[3]).split('').filter(d => d !== '0').join(' + ') + ' = ' + destinySum
+          };
+        }
+      }
+
+      const rawTokens = trimmed.toUpperCase().split(/[\s\.\-\/]+/).filter(Boolean);
+      const hasLetters = /[A-Z]/.test(trimmed.toUpperCase());
+
+      const words = [];
+      let coalescedInitials = false;
+      let i = 0;
+      while (i < rawTokens.length) {
+        if (rawTokens[i].length === 1 && /[A-Z]/.test(rawTokens[i])) {
+          let j = i;
+          while (j < rawTokens.length && rawTokens[j].length === 1 && /[A-Z]/.test(rawTokens[j])) {
+            j++;
+          }
+          if (j - i >= 2 && rawTokens.length > (j - i)) {
+            const initChars = rawTokens.slice(i, j);
+            const label = initChars.join('.') + '.';
+            const letters = initChars.map(ch => ({ ch, val: CHALDEAN[ch] || 0 }));
+            const sum = letters.reduce((a, b) => a + b.val, 0);
+            words.push({ label, letters, sum, root: toRoot(sum), isInitials: true });
+            coalescedInitials = true;
+            i = j;
+            continue;
+          }
+        }
+        const tok = rawTokens[i];
+        const letters = [];
+        for (const ch of tok) {
+          if (CHALDEAN[ch]) letters.push({ ch, val: CHALDEAN[ch] });
+          else if (/[0-9]/.test(ch)) letters.push({ ch, val: parseInt(ch, 10) });
+        }
+        const sum = letters.reduce((a, b) => a + b.val, 0);
+        if (letters.length > 0) {
+          words.push({ label: tok, letters, sum, root: toRoot(sum), isInitials: false });
+        }
+        i++;
+      }
+
+      const totalSum = words.reduce((a, b) => a + b.sum, 0);
+      const totalRoot = toRoot(totalSum);
+      const wrapped = totalSum > 108 ? (((totalSum - 1) % 108) + 1) : null;
+
+      return {
+        mode: hasLetters ? 'NAME' : 'NUMBER',
+        words,
+        coalescedInitials,
+        totalSum,
+        totalRoot,
+        wrapped
+      };
+    }
+
+    function onUserInput(inputEl) {
+      const original = inputEl.value;
+      const cleaned = original.replace(/[^A-Za-z0-9\s\.\-\/]/g, '');
+      const notice = document.getElementById('filter-notice');
+      if (cleaned !== original) {
+        inputEl.value = cleaned;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+      selectedChipIndex = -1;
+      render();
+    }
+
+    function setPreset(val) {
+      const inputEl = document.getElementById('numero-input');
+      inputEl.value = val;
+      document.getElementById('filter-notice').classList.add('hidden');
+      selectedChipIndex = -1;
+      render();
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.getElementById('btn-lang-en').className = lang === 'en' ? 'lang-btn active' : 'lang-btn';
+      document.getElementById('btn-lang-ta').className = lang === 'ta' ? 'lang-btn active' : 'lang-btn';
+      render();
+    }
+
+    function selectChip(idx) {
+      selectedChipIndex = idx;
+      render();
+    }
+
+    function render() {
+      const s = UI_STRINGS[currentLang];
+      document.getElementById('lbl-view-title').textContent = s.viewTitle;
+      document.getElementById('lbl-active-chart').textContent = s.activeChart;
+      document.getElementById('btn-use-name').textContent = s.useName;
+      document.getElementById('btn-use-dob').textContent = s.useDob;
+      document.getElementById('lbl-input-prompt').textContent = s.inputPrompt;
+      document.getElementById('lbl-mode-caption').textContent = s.modeCaption;
+      document.getElementById('lbl-breakdown-header').textContent = s.breakdownHeader;
+      document.getElementById('lbl-readings-header').textContent = s.readingsHeader;
+
+      const raw = document.getElementById('numero-input').value;
+      const res = analyzeInput(raw);
+
+      const heroStrip = document.getElementById('hero-strip');
+      const breakdownSection = document.getElementById('breakdown-section');
+      const readingsContainer = document.getElementById('readings-container');
+      const focusedTarget = document.getElementById('lbl-focused-target');
+
+      if (res.mode === 'EMPTY') {
+        document.getElementById('val-mode').textContent = 'WAITING FOR INPUT';
+        heroStrip.innerHTML = '';
+        breakdownSection.classList.add('hidden');
+        focusedTarget.textContent = '';
+        readingsContainer.innerHTML = `<div style="padding: 20px; text-align: center; font-size: 12px; border-radius: 8px; background: rgba(255,255,255,0.85); color: var(--th-label); border: 1px dashed var(--th-border);">Type an English Name, Date of Birth (DD-MM-YYYY), or Number above to view its Chaldean breakdown and Athirsta Vignanam reading.</div>`;
+        return;
+      }
+
+      if (res.mode === 'DOB') {
+        document.getElementById('val-mode').textContent = currentLang === 'ta' ? 'பிறந்த தேதி (DOB)' : 'DOB MODE (DD-MM-YYYY)';
+        breakdownSection.classList.add('hidden');
+        focusedTarget.textContent = `${res.dd}-${res.mm}-${res.yyyy}`;
+
+        const dayRuler = RULERS[res.dayRoot];
+        const destRuler = RULERS[res.destinyRoot];
+        const destCompound = getCompoundReading(res.destinySum, currentLang);
+
+        heroStrip.innerHTML = `
+          <div class="as-subcard">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.birthDayNum}</div>
+            <div style="display: flex; align-items: baseline; gap: 10px;">
+              <span class="hero-val" style="color: var(--th-accent);">${res.dayRoot}</span>
+              <span style="font-size: 14px; font-weight: 700; color: var(--th-fg);">${currentLang === 'ta' ? dayRuler.ta : dayRuler.en}</span>
+              <span class="mono" style="font-size: 11px; color: var(--th-label);">(Day ${res.dd} → ${res.dayRoot})</span>
+            </div>
+          </div>
+          <div class="as-subcard">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.destinyNum}</span>
+              ${badgeHtml(destCompound.verdict)}
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 10px;">
+              <span class="hero-val" style="color: var(--th-highlight);">${res.destinyRoot}</span>
+              <span style="font-size: 14px; font-weight: 700; color: var(--th-fg);">${currentLang === 'ta' ? destRuler.ta : destRuler.en}</span>
+              <span class="mono" style="font-size: 11px; color: var(--th-label);">(${res.digitsBreakdown} → ${res.destinyRoot})</span>
+            </div>
+          </div>
+        `;
+
+        const dayCompound = res.dd >= 3 ? getCompoundReading(res.dd, currentLang) : null;
+        readingsContainer.innerHTML = `
+          <div class="as-subcard" style="border-left: 4px solid var(--th-accent);">
+            <h3 style="font-size: 14px; font-weight: 700; color: var(--th-accent); margin-bottom: 6px;">${s.birthDayNum}: ${res.dayRoot} — ${currentLang === 'ta' ? dayRuler.ta : dayRuler.en}</h3>
+            <p style="font-size: 14px; color: var(--th-fg);">${currentLang === 'ta' ? dayRuler.summaryTa : dayRuler.summaryEn}</p>
+            ${dayCompound ? `<p style="font-size: 12px; padding-top: 8px; margin-top: 8px; color: var(--th-label); border-top: 1px solid var(--th-border);"><strong>Day ${res.dd}:</strong> ${dayCompound.text}</p>` : ''}
+          </div>
+          <div class="as-subcard" style="border-left: 4px solid var(--th-highlight);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <h3 style="font-size: 14px; font-weight: 700; color: var(--th-accent);">${s.destinyNum}: ${res.destinySum} (Root ${res.destinyRoot} — ${currentLang === 'ta' ? destRuler.ta : destRuler.en})</h3>
+              ${badgeHtml(destCompound.verdict)}
+            </div>
+            <p style="font-size: 14px; color: var(--th-fg);">${destCompound.text}</p>
+          </div>
+        `;
+        return;
+      }
+
+      // NAME or NUMBER mode (Focused Chip View)
+      breakdownSection.classList.remove('hidden');
+      document.getElementById('val-mode').textContent = res.mode === 'NAME'
+        ? (currentLang === 'ta' ? 'பெயர் ஆய்வு (NAME)' : 'NAME MODE')
+        : (currentLang === 'ta' ? 'எண் ஆய்வு (NUMBER)' : 'NUMBER MODE');
+
+      const ruler = RULERS[res.totalRoot];
+      const overallReading = res.totalSum >= 3 && res.totalSum <= 108
+        ? getCompoundReading(res.totalSum, currentLang)
+        : { verdict: "MIXED", text: currentLang === 'ta' ? ruler.summaryTa : ruler.summaryEn };
+
+      heroStrip.innerHTML = `
+        <div class="as-subcard">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.compoundNum}</span>
+            ${res.totalSum >= 3 && res.totalSum <= 108 ? badgeHtml(overallReading.verdict) : `<span class="badge badge-mixed">${res.totalSum > 108 ? '&gt; 108' : 'Root Only'}</span>`}
+          </div>
+          <div class="hero-val" style="color: var(--th-highlight);">${res.totalSum}</div>
+        </div>
+        <div class="as-subcard">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.rootNum}</div>
+          <div class="hero-val" style="color: var(--th-accent);">${res.totalRoot}</div>
+        </div>
+        <div class="as-subcard">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.planetaryRuler}</div>
+          <div style="font-size: 18px; font-weight: 800; color: var(--th-fg); margin-top: 8px;">${currentLang === 'ta' ? ruler.ta : ruler.en}</div>
+        </div>
+        ${res.wrapped ? `
+          <div class="as-subcard" style="border: 1.5px solid var(--th-accent);">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--th-label);">${s.wrappedCycle}</div>
+            <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+              <span class="mono" style="font-size: 24px; font-weight: 800; color: var(--th-accent);">#${res.wrapped}</span>
+              <span class="mono" style="font-size: 11px; color: var(--th-label);">((${res.totalSum}-1)%108)+1</span>
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('lbl-initials-rule').textContent = res.coalescedInitials ? s.initialsNote : '';
+
+      // Render Word Breakdown Chips
+      const chipsHtml = [];
+      const isOverallSelected = selectedChipIndex === -1;
+      chipsHtml.push(`
+        <button onclick="selectChip(-1)" class="as-chip ${isOverallSelected ? 'as-chip-active' : ''}">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 12px; font-weight: 800; color: var(--th-accent);">★ ${s.overallChip}: ${res.totalSum}</span>
+            <span class="mono" style="font-size: 11px; color: var(--th-label);">(Root ${res.totalRoot})</span>
+          </div>
+          <div class="mono" style="font-size: 11px; color: var(--th-label); margin-top: 2px;">
+            ${res.words.map(w => w.sum).join(' + ')} = ${res.totalSum}
+          </div>
+        </button>
+      `);
+
+      res.words.forEach((w, idx) => {
+        const sel = selectedChipIndex === idx;
+        const wr = RULERS[w.root];
+        chipsHtml.push(`
+          <button onclick="selectChip(${idx})" class="as-chip ${sel ? 'as-chip-active' : ''}">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="mono" style="font-size: 12px; font-weight: 800; color: var(--th-fg);">${w.label} = ${w.sum}</span>
+              <span style="font-size: 11px; color: var(--th-label);">(Root ${w.root} • ${currentLang === 'ta' ? wr.ta.split(' ')[0] : wr.en.split(' ')[0]})</span>
+            </div>
+            <div class="mono" style="font-size: 11px; color: var(--th-label); margin-top: 2px;">
+              ${w.letters.map(l => `${l.ch}:${l.val}`).join(' + ')}
+            </div>
+          </button>
+        `);
+      });
+      document.getElementById('word-chips').innerHTML = chipsHtml.join('');
+
+      // Render Letter-by-Letter Boxes for Focused Selection
+      const activeWords = selectedChipIndex === -1 ? res.words : [res.words[selectedChipIndex]];
+      const letterGroupsHtml = activeWords.map(w => {
+        const cells = w.letters.map(l => `
+          <div class="letter-cell">
+            <span class="letter-char">${l.ch}</span>
+            <span class="letter-num">${l.val}</span>
+          </div>
+        `).join('');
+        return `
+          <div class="letter-group">
+            ${cells}
+            <span class="word-sum-pill">= ${w.sum}</span>
+          </div>
+        `;
+      }).join('<span style="font-size: 14px; font-weight: 700; color: var(--th-label); margin: 0 4px;">+</span>');
+      document.getElementById('letter-boxes').innerHTML = letterGroupsHtml;
+
+      // Render Focused Reading Card
+      const cards = [];
+      if (selectedChipIndex === -1) {
+        focusedTarget.textContent = `Showing: ★ ${s.overallChip} (#${res.totalSum})`;
+        if (res.totalSum <= 2) {
+          cards.push(`
+            <div class="as-subcard" style="border-left: 4px solid var(--th-accent);">
+              <h3 style="font-size: 14px; font-weight: 700; color: var(--th-accent); margin-bottom: 6px;">★ ${s.overallChip}: ${res.totalSum} — ${currentLang === 'ta' ? ruler.ta : ruler.en} (Root Nature)</h3>
+              <p style="font-size: 14px; color: var(--th-fg);">${currentLang === 'ta' ? ruler.summaryTa : ruler.summaryEn}</p>
+            </div>
+          `);
+        } else if (res.totalSum <= 108) {
+          cards.push(`
+            <div class="as-subcard" style="border-left: 4px solid var(--th-accent);">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+                <h3 style="font-size: 14px; font-weight: 700; color: var(--th-accent);">★ ${s.overallChip}: #${res.totalSum} (Root ${res.totalRoot} — ${currentLang === 'ta' ? ruler.ta : ruler.en})</h3>
+                ${badgeHtml(overallReading.verdict)}
+              </div>
+              <p style="font-size: 14px; color: var(--th-fg);">${overallReading.text}</p>
+            </div>
+            <div style="padding: 12px 14px; border-radius: 8px; background-color: var(--th-bg); border: 1px dashed var(--th-border);">
+              <div style="font-size: 12px; font-weight: 700; color: var(--th-accent); margin-bottom: 4px;">
+                ${currentLang === 'ta' ? `ஆதிக்க கிரகப் பொதுக் குணம்: எண் ${res.totalRoot} — ${ruler.ta}` : `Ruling Planet General Nature: Number ${res.totalRoot} — ${ruler.en}`}
+              </div>
+              <p style="font-size: 12px; color: var(--th-fg);">${currentLang === 'ta' ? ruler.summaryTa : ruler.summaryEn}</p>
+            </div>
+          `);
+        } else {
+          const wrappedReading = getCompoundReading(res.wrapped, currentLang);
+          cards.push(`
+            <div class="as-subcard" style="border-left: 4px solid var(--th-accent);">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+                <h3 style="font-size: 14px; font-weight: 700; color: var(--th-accent);">★ Primary Assessment (Sum ${res.totalSum} &gt; 108): Root ${res.totalRoot} — ${currentLang === 'ta' ? ruler.ta : ruler.en}</h3>
+                <span class="badge badge-mixed">Primary Root Nature</span>
+              </div>
+              <p style="font-size: 14px; color: var(--th-fg);">${currentLang === 'ta' ? ruler.summaryTa : ruler.summaryEn}</p>
+              <div style="padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--th-border);">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+                  <span style="font-size: 12px; font-weight: 700; color: var(--th-highlight);">↻ Secondary 108-Cycle Reference: #${res.wrapped} (((${res.totalSum} - 1) % 108) + 1)</span>
+                  ${badgeHtml(wrappedReading.verdict)}
+                </div>
+                <p style="font-size: 14px; color: var(--th-fg);">${wrappedReading.text}</p>
+              </div>
+            </div>
+          `);
+        }
+      } else {
+        const w = res.words[selectedChipIndex];
+        const wr = RULERS[w.root];
+        const wReading = w.sum >= 3 && w.sum <= 108
+          ? getCompoundReading(w.sum, currentLang)
+          : { verdict: "MIXED", text: currentLang === 'ta' ? wr.summaryTa : wr.summaryEn };
+        focusedTarget.textContent = `Showing Sub-Part: ${w.label} (#${w.sum})`;
+        cards.push(`
+          <div class="as-subcard" style="border-left: 4px solid var(--th-accent);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+              <h3 class="mono" style="font-size: 14px; font-weight: 700; color: var(--th-accent);">${w.label} = #${w.sum} <span style="font-family: sans-serif; font-weight: 600; color: var(--th-fg);">(Root ${w.root} — ${currentLang === 'ta' ? wr.ta : wr.en})</span></h3>
+              ${badgeHtml(wReading.verdict)}
+            </div>
+            <p style="font-size: 14px; color: var(--th-fg);">${wReading.text}</p>
+          </div>
+          <div style="padding: 12px 14px; border-radius: 8px; background-color: var(--th-bg); border: 1px dashed var(--th-border);">
+            <div style="font-size: 12px; font-weight: 700; color: var(--th-accent); margin-bottom: 4px;">
+              ${currentLang === 'ta' ? `இச்சொல்லின் ஆதிக்க கிரகம்: எண் ${w.root} — ${wr.ta}` : `Sub-Part Ruling Planet Nature: Number ${w.root} — ${wr.en}`}
+            </div>
+            <p style="font-size: 12px; color: var(--th-fg);">${currentLang === 'ta' ? wr.summaryTa : wr.summaryEn}</p>
+          </div>
+        `);
+      }
+
+      readingsContainer.innerHTML = cards.join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>

@@ -8,6 +8,7 @@ package app.astrosoft.export;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -19,8 +20,6 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.Result;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerConfigurationException;
-import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
@@ -118,35 +117,34 @@ public class XMLHelper {
 		return node;
 	}
 	
-	public static Document parseXML(String fileName){
+	private static DocumentBuilder createDocumentBuilder() throws ParserConfigurationException {
+		DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+		factory.setIgnoringComments(true);
+		factory.setIgnoringElementContentWhitespace(true);
+		factory.setValidating(false);
+		factory.setNamespaceAware(true);
+		return factory.newDocumentBuilder();
+	}
 
-		Document document = null;
-
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance ();
-
-        // Do not generate comment nodes.
-        factory.setIgnoringComments (true);
-        // Eliminate whitespace in element content.
-        factory.setIgnoringElementContentWhitespace (true);
-        // Validate the document against its XSD.
-        factory.setValidating (false);
-        // Respect name space
-        factory.setNamespaceAware (true);
-
-        try
-        {
-
-           document = factory.newDocumentBuilder ().parse (new File(fileName));
-
-        }catch(ParserConfigurationException e){
-        	log.log(Level.SEVERE, "Exception in parsing XML " ,e);
-        }catch(IOException e){
-        	log.log(Level.SEVERE, "Exception in parsing XML " ,e);
-        }catch (SAXException e) {
-        	log.log(Level.SEVERE, "Exception in parsing XML " ,e);
+	public static Document parseXML(String fileName) {
+		try {
+			return createDocumentBuilder().parse(new File(fileName));
+		} catch (ParserConfigurationException | IOException | SAXException e) {
+			log.log(Level.SEVERE, "Exception in parsing XML ", e);
+			return null;
 		}
+	}
 
-        return document;
+	public static Document parseXML(InputStream is) {
+		if (is == null) {
+			return null;
+		}
+		try {
+			return createDocumentBuilder().parse(is);
+		} catch (ParserConfigurationException | IOException | SAXException e) {
+			log.log(Level.SEVERE, "Exception in parsing XML stream", e);
+			return null;
+		}
 	}
 
     // This method writes a DOM document to a file

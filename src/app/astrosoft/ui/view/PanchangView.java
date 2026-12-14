@@ -12,13 +12,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Point;
-import java.awt.RenderingHints;
 import java.awt.Window;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -33,7 +30,6 @@ import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -54,7 +50,6 @@ import app.astrosoft.consts.Language;
 import app.astrosoft.consts.TableStyle;
 import app.astrosoft.consts.WeekDay;
 import app.astrosoft.core.Panchang;
-import app.astrosoft.pref.AstrosoftPref;
 import app.astrosoft.ui.AstroSoft;
 import app.astrosoft.ui.comp.Chart;
 import app.astrosoft.ui.comp.modern.ModernButton;
@@ -203,46 +198,12 @@ public class PanchangView extends AstrosoftView {
 		return col;
 	}
 
-	private static JPanel createRoundedPanel(final Color bg, final Color borderClr, final int arc) {
-		JPanel panel = new JPanel() {
-			@Override
-			public Dimension getMaximumSize() {
-				Dimension pref = getPreferredSize();
-				return new Dimension(Integer.MAX_VALUE, pref.height);
-			}
-			@Override
-			protected void paintComponent(Graphics g) {
-				Graphics2D g2 = (Graphics2D) g.create();
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				int w = getWidth();
-				int h = getHeight();
-				g2.setColor(bg);
-				g2.fillRoundRect(0, 0, w - 1, h - 1, arc, arc);
-				g2.setColor(borderClr);
-				g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
-				g2.dispose();
-			}
-		};
-		panel.setOpaque(false);
-		return panel;
-	}
-
-	private static JLabel createCardHeaderLabel(String title, UIConsts.ChartTheme theme) {
-		JLabel titleLbl = new JLabel(title);
-		titleLbl.setFont(UIUtil.getFont(Font.BOLD, 12));
-		titleLbl.setForeground(theme.getPrimaryAccentColor());
-		titleLbl.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createMatteBorder(0, 0, 1, 0, theme.getBorderColor()),
-				BorderFactory.createEmptyBorder(0, 0, 4, 0)));
-		return titleLbl;
-	}
-
 	private JPanel createCard(String title, UIConsts.ChartTheme theme) {
-		return createCard(createCardHeaderLabel(title, theme), theme);
+		return createCard(UIUtil.createCardHeaderLabel(title, theme), theme);
 	}
 
 	private JPanel createCard(JComponent titleComp, UIConsts.ChartTheme theme) {
-		JPanel card = createRoundedPanel(theme.getBackground(), theme.getBorderColor(), CARD_ARC);
+		JPanel card = UIUtil.createRoundedPanel(theme.getBackground(), theme.getBorderColor(), CARD_ARC);
 		card.setLayout(new BorderLayout(0, 6));
 		card.setBorder(BorderFactory.createEmptyBorder(10, 14, 12, 14));
 		card.add(titleComp, BorderLayout.NORTH);
@@ -302,7 +263,7 @@ public class PanchangView extends AstrosoftView {
 		rightActions.setOpaque(false);
 
 		ModernButton todayBtn = new ModernButton("Today", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		applySecondaryTheme(todayBtn, theme, true);
+		UIUtil.applySecondaryButtonTheme(todayBtn, theme, true);
 		if (UIUtil.getUiScalePercent() <= 100) {
 			todayBtn.setPreferredSize(new Dimension(74, 26));
 			todayBtn.setMinimumSize(new Dimension(74, 26));
@@ -311,7 +272,7 @@ public class PanchangView extends AstrosoftView {
 		rightActions.add(todayBtn);
 
 		ModernButton editBtn = new ModernButton("Edit...", ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
-		applySecondaryTheme(editBtn, theme, true);
+		UIUtil.applySecondaryButtonTheme(editBtn, theme, true);
 		if (UIUtil.getUiScalePercent() <= 100) {
 			editBtn.setPreferredSize(new Dimension(70, 26));
 			editBtn.setMinimumSize(new Dimension(70, 26));
@@ -525,7 +486,7 @@ public class PanchangView extends AstrosoftView {
 	private ModernButton createStepArrowButton(String symbol, Runnable action, UIConsts.ChartTheme theme) {
 		ModernButton btn = new ModernButton(symbol, ModernButton.Style.SECONDARY, theme.getPrimaryAccentColor());
 		btn.setCornerRadius(4);
-		applySecondaryTheme(btn, theme, false);
+		UIUtil.applySecondaryButtonTheme(btn, theme, false);
 		int sz = UIUtil.scalePx(24);
 		Dimension arrowSize = new Dimension(sz, sz);
 		btn.setPreferredSize(arrowSize);
@@ -533,25 +494,6 @@ public class PanchangView extends AstrosoftView {
 		btn.setMargin(new Insets(0, 0, 0, 0));
 		btn.addActionListener(e -> action.run());
 		return btn;
-	}
-
-	private static void applySecondaryTheme(ModernButton btn, UIConsts.ChartTheme theme, boolean withBorder) {
-		Color bg = theme.getBackground();
-		Color accent = theme.getPrimaryAccentColor();
-		btn.setSecondaryPalette(
-				blendColors(bg, accent, 0.07f),
-				blendColors(bg, accent, 0.14f),
-				blendColors(bg, accent, 0.22f),
-				withBorder ? theme.getBorderColor() : null,
-				accent);
-	}
-
-	private static Color blendColors(Color base, Color tint, float ratio) {
-		float inv = 1.0f - ratio;
-		int r = Math.min(255, Math.max(0, Math.round(base.getRed() * inv + tint.getRed() * ratio)));
-		int g = Math.min(255, Math.max(0, Math.round(base.getGreen() * inv + tint.getGreen() * ratio)));
-		int b = Math.min(255, Math.max(0, Math.round(base.getBlue() * inv + tint.getBlue() * ratio)));
-		return new Color(r, g, b);
 	}
 
 	private JPanel createTimingsCard(UIConsts.ChartTheme theme) {

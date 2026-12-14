@@ -262,6 +262,13 @@ public class LocalizationAuditTest {
         }
 
         try {
+            app.astrosoft.ui.view.NumerologyAnalyzerView naView = new app.astrosoft.ui.view.NumerologyAnalyzerView();
+            LocalizationAuditor.auditComponentTree(naView, "NumerologyAnalyzerView", report);
+        } catch (Exception e) {
+            System.err.println("Audit error on NumerologyAnalyzerView: " + e.getMessage());
+        }
+
+        try {
             app.astrosoft.ui.comp.ComputeNumberPanel cnPanel = new app.astrosoft.ui.comp.ComputeNumberPanel(new java.awt.Dimension(360, 130));
             LocalizationAuditor.auditComponentTree(cnPanel, "ComputeNumberPanel", report);
         } catch (Exception e) {

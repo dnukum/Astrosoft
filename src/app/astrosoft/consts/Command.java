@@ -7,7 +7,6 @@
  */
 package app.astrosoft.consts;
 
-import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
@@ -60,9 +59,6 @@ public enum Command {
 	COMPATIBILITY_VIEW (View.COMPATIBILITY_VIEW.displayVal(),KeyEvent.VK_M),
 	MARRIAGE_MATCH_VIEW (View.MARRIAGE_MATCH_VIEW.displayVal(),KeyEvent.VK_R),
 	MUHURTHA_VIEW (View.MUHURTHA_VIEW.displayVal()),
-	//
-	//CMP_COMP ("Marriage Compatibility",KeyEvent.VK_M),
-	//CMP_MUHURTHA ("Muhurtha"),
 
 	AY_LAH (Ayanamsa.LAHARI.ayaName()),
 	AY_RAM (Ayanamsa.RAMAN.ayaName()),
@@ -83,6 +79,7 @@ public enum Command {
 	PanCalcTime("Panchang Time"),
 
 	//Numerlogy Commands
+	NUMEROLOGY_ANALYZER_VIEW(View.NUMEROLOGY_ANALYZER_VIEW.displayVal()),
 	FIND_NAME_VIEW(View.FIND_NAME_VIEW.displayVal()),
 	COMPUTE_NUMBER("Compute Number"),
 	EXPORT_NAME_DB("Export Name DB"),
@@ -184,7 +181,7 @@ public enum Command {
 	}
 
 	public static EnumSet<Command> numeroMenuItems(){
-		return EnumSet.range(FIND_NAME_VIEW, IMPORT_NAME);
+		return EnumSet.range(NUMEROLOGY_ANALYZER_VIEW, IMPORT_NAME);
 	}
 
 	public static EnumSet<Command> exportMenuItems(){

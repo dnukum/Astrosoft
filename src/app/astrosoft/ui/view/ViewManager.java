@@ -6,7 +6,6 @@
 
 package app.astrosoft.ui.view;
 
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -15,7 +14,6 @@ import javax.swing.JPanel;
 import app.astrosoft.consts.Command;
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.consts.Language;
-import app.astrosoft.ui.AstroSoft;
 
 public class ViewManager {
 
@@ -34,6 +32,7 @@ public class ViewManager {
 		MARRIAGE_MATCH_VIEW("Marriage Match"),
 		MUHURTHA_VIEW("Muhurtha"),
 		FIND_NAME_VIEW(DisplayStrings.FIND_NAME_STR.toString(Language.ENGLISH)),
+		NUMEROLOGY_ANALYZER_VIEW(DisplayStrings.NUMEROLOGY_ANALYZER_STR.toString(Language.ENGLISH)),
 		YOGA_COMBINATIONS_VIEW(DisplayStrings.YOGA_COMBINATIONS_STR.toString(Language.ENGLISH))
 		;
 

@@ -685,7 +685,7 @@ public class DocumentDirtyAndPromptIntegrationTest {
 
     private boolean isUtilityView(View v) {
         return v == View.PANCHANG_VIEW || v == View.EPHEMERIS_VIEW || v == View.FIND_NAME_VIEW
-                || v == View.MUHURTHA_VIEW;
+                || v == View.NUMEROLOGY_ANALYZER_VIEW || v == View.MUHURTHA_VIEW;
     }
 
     private boolean isCompatibilityView(View v) {
@@ -739,6 +739,6 @@ public class DocumentDirtyAndPromptIntegrationTest {
             }
         }
 
-        Assert.assertEquals("Must test all 15x15 = 225 pairwise view transitions", 15 * 15, switchCount);
+        Assert.assertEquals("Must test all 16x16 = 256 pairwise view transitions", allViews.length * allViews.length, switchCount);
     }
 }

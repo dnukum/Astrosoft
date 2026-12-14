@@ -38,7 +38,6 @@ public enum Planet {
 	private int dasaNo = -1;
 	
 	private static Planet []vals = values();
-	//private static DisplayFormat displayFormat = DisplayFormat.FULL_NAME;
 	private static Planet[] orderByDasa = {Sun, Moon, Mars, Rahu, Jupiter, Saturn, Mercury, Ketu, Venus};
 		
 	Planet(String sym, int planetNo, double period, int dasaNo){
@@ -114,6 +113,25 @@ public enum Planet {
 	
 	public static Planet ofDasaNo(int dasaNo){
 		return orderByDasa[dasaNo % 9];
+	}
+
+	/**
+	 * Maps Chaldean / Vedic Numerology root number (1..9) to its planetary ruler
+	 * per Pandit Sethuraman (Athirsta Vignanam).
+	 */
+	public static Planet ofNumeroNumber(int rootNumber){
+		return switch (rootNumber) {
+			case 1 -> Sun;
+			case 2 -> Moon;
+			case 3 -> Jupiter;
+			case 4 -> Rahu;
+			case 5 -> Mercury;
+			case 6 -> Venus;
+			case 7 -> Ketu;
+			case 8 -> Saturn;
+			case 9 -> Mars;
+			default -> null;
+		};
 	}
 	
 	public Planet nextDasaPlanet() {
@@ -250,59 +268,7 @@ public enum Planet {
 		}
 		return (character == Character.PAPA);
 	}
-	/*
-	public static boolean isAllBenefics(Set<Planet> planets){
-		
-		if (planets.isEmpty())
-			return false;
-		
-		for(Planet p : planets){
-			if (!p.isBenefic()){
-				return false;
-			}
-		}
-		return true;
-	}
 	
-	public static boolean isAnyBenefics(Set<Planet> planets){
-		
-		if (planets.isEmpty())
-			return false;
-		
-		for(Planet p : planets){
-			if (p.isBenefic()){
-				return true;
-			}
-		}
-		return false;
-	}
-	
-	public static boolean isAllMalefics(Set<Planet> planets){
-		
-		if (planets.isEmpty())
-			return false;
-		
-		for(Planet p : planets){
-			if (!p.isMalefic()){
-				return false;
-			}
-		}
-		return true;
-	}
-	
-	public static boolean isAnyMalefics(Set<Planet> planets){
-		
-		if (planets.isEmpty())
-			return false;
-		
-		for(Planet p : planets){
-			if (p.isMalefic()){
-				return true;
-			}
-		}
-		return false;
-	}
-	*/
 	public boolean isAsc(){
 		return (this == Ascendant);
 	}
@@ -333,17 +299,6 @@ public enum Planet {
 		return cols;
 	}
 	
-	/*public static void setDisplayFormat(DisplayFormat formatter){
-		DisplayFormat.validateNameFormat(formatter);
-		displayFormat = formatter;
-	}*/
-	
-	/*public void useDisplayFormat(DisplayFormat formatter, CallBack caller){
-		setDisplayFormat(formatter);
-		caller.call();
-		formatter = DisplayFormat.FULL_NAME; 
-	}*/
-	
 	public String toString(){
 		
 		return Internalization.getString(this.name());
@@ -372,22 +327,17 @@ public enum Planet {
 	private static class DasaIterator implements Iterator<Planet>{
 
 		Planet current = null;
-		//Planet start;
 		short count = 0;
 		
 		public DasaIterator(Planet startWith){
-			//start = startWith;
 			current = startWith;
 		}
 		
 		public boolean hasNext() {
-			//return current != start;
 			return count != 9;
 		}
 
 		public Planet next() {
-			
-			//Planet p = (current != null) ? current : start;
 			Planet p = current;
 			current = p.nextDasaPlanet();
 			count ++;
@@ -399,10 +349,4 @@ public enum Planet {
 			
 		}
 	}
-	
-     public static void main(String[] args) {
-    	 for(Planet p : Planet.dasaLords(Planet.Saturn)){
-    		 System.out.println(p);
-    	 }
-	 }
 }
