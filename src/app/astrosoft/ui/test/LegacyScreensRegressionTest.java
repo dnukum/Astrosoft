@@ -18,7 +18,6 @@ import java.util.List;
 
 import javax.swing.JEditorPane;
 import javax.swing.JList;
-import javax.swing.JRadioButton;
 import javax.swing.JTabbedPane;
 import javax.swing.JTree;
 
@@ -27,7 +26,6 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import app.astrosoft.beans.AshtaVargaChartData;
-import app.astrosoft.consts.Ayanamsa;
 import app.astrosoft.consts.DisplayStrings;
 import app.astrosoft.consts.Language;
 import app.astrosoft.consts.Rasi;
@@ -237,7 +235,8 @@ public class LegacyScreensRegressionTest {
     @Test
     public void testLegacyShadbalaView() throws Exception {
         for (int scale : new int[] { 100, 125 }) {
-            try (AutoCloseable ignored = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(scale)) {
+            try (AutoCloseable ignoredBounds = app.astrosoft.ui.util.UIUtil.withScreenBoundsOverrideForTest(new java.awt.Rectangle(0, 0, 1920, 1080));
+                 AutoCloseable ignored = app.astrosoft.ui.util.UIUtil.withUiScaleOverrideForTest(scale)) {
                 ShadBalaView view = new ShadBalaView(h.getTitle(), h.getShadBala(), new Point(30, 20));
                 assertNotNull("ShadBalaView created at " + scale + "%", view);
 
@@ -436,6 +435,9 @@ public class LegacyScreensRegressionTest {
 
     @Test
     public void testLegacyViewsMountingViaViewManager() throws Exception {
+        if (java.awt.GraphicsEnvironment.isHeadless()) {
+            return;
+        }
         AstroSoft frame = null;
         try {
             frame = new AstroSoft();
