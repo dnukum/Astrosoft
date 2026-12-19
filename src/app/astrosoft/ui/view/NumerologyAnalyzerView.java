@@ -97,6 +97,8 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 	private final UIConsts.ChartTheme theme;
 	private JTextField inputField;
 	private JLabel filterNoticeLabel;
+	private JLabel dirtyNoticeLabel;
+	private ModernButton analyzeBtn;
 	private JLabel modeValueLabel;
 	private JPanel activeChartPanel;
 	private ModernButton useChartNameBtn;
@@ -104,6 +106,7 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 
 	private JPanel heroStripPanel;
 	private JPanel breakdownCard;
+	private JPanel significationCard;
 	private JLabel initialsRuleLabel;
 	private JPanel wordChipsPanel;
 	private JPanel letterBoxesPanel;
@@ -112,6 +115,8 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 
 	private int selectedWordIndex = -1;
 	private NumerologyAnalysis currentAnalysis;
+	private String lastSubmittedInput = "";
+	private boolean inputDirty = false;
 	private boolean suppressDocumentEvents = false;
 
 	public NumerologyAnalyzerView() {
@@ -286,6 +291,8 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 			}
 		});
 
+		inputField.addActionListener(e -> submitAnalyze());
+
 		JButton clearBtn = new JButton("✕");
 		clearBtn.setName("clearInputButton");
 		clearBtn.setFont(UIUtil.getFont(Font.BOLD, 12));
@@ -332,10 +339,35 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 		modeTextStack.add(modeValueLabel);
 		modePill.add(modeTextStack);
 
+		analyzeBtn = new ModernButton(
+				lang == Language.TAMIL ? "ஆய்வு செய்" : "Analyze",
+				ModernButton.Style.PRIMARY,
+				theme.getPrimaryAccentColor());
+		analyzeBtn.setName("analyzeButton");
+		analyzeBtn.setFont(UIUtil.getFont(Font.BOLD, 12));
+		analyzeBtn.addActionListener(e -> submitAnalyze());
+
+		JPanel inputControlsRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, UIUtil.scalePx(8), 0));
+		inputControlsRight.setOpaque(false);
+		inputControlsRight.add(analyzeBtn);
+		inputControlsRight.add(modePill);
+
 		inputRow.add(inputBoxWrap, BorderLayout.CENTER);
-		inputRow.add(modePill, BorderLayout.EAST);
+		inputRow.add(inputControlsRight, BorderLayout.EAST);
 
 		card.add(inputRow);
+
+		dirtyNoticeLabel = new JLabel(lang == Language.TAMIL
+				? "உள்ளீடு மாற்றப்பட்டுள்ளது — புதுப்பிக்க 'ஆய்வு செய்' பொத்தானை அழுத்தவும்."
+				: "Input changed — press Analyze (or Enter) to update.");
+		dirtyNoticeLabel.setName("dirtyNoticeLabel");
+		dirtyNoticeLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
+		dirtyNoticeLabel.setForeground(BADGE_MIXED_FG);
+		dirtyNoticeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		dirtyNoticeLabel.setBorder(BorderFactory.createEmptyBorder(UIUtil.scalePx(6), UIUtil.scalePx(2), 0, 0));
+		dirtyNoticeLabel.setVisible(false);
+		card.add(dirtyNoticeLabel);
+
 		card.add(Box.createVerticalStrut(UIUtil.scalePx(12)));
 
 		// Row 1.4: Hero Summary Grid
@@ -355,6 +387,7 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 
 	private JPanel createBreakdownCard() {
 		breakdownCard = createSectionCard();
+		breakdownCard.setName("breakdownCard");
 		Language lang = AstroSoft.getPreferences().getLanguage();
 
 		initialsRuleLabel = new JLabel();
@@ -387,30 +420,52 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 	}
 
 	private JPanel createSignificationCard() {
-		JPanel card = createSectionCard();
+		significationCard = createSectionCard();
+		significationCard.setName("significationCard");
 		Language lang = AstroSoft.getPreferences().getLanguage();
 
 		focusedTargetLabel = new JLabel();
 		focusedTargetLabel.setFont(UIUtil.getFont(Font.BOLD, 11));
 		focusedTargetLabel.setForeground(theme.getPlanetForeground());
 
-		card.add(createSectionHeaderRow(DisplayStrings.SIGNIFICATION_STR, focusedTargetLabel, lang));
-		card.add(Box.createVerticalStrut(UIUtil.scalePx(10)));
+		significationCard.add(createSectionHeaderRow(DisplayStrings.SIGNIFICATION_STR, focusedTargetLabel, lang));
+		significationCard.add(Box.createVerticalStrut(UIUtil.scalePx(10)));
 
 		readingsContainer = new JPanel();
 		readingsContainer.setOpaque(false);
 		readingsContainer.setLayout(new BoxLayout(readingsContainer, BoxLayout.Y_AXIS));
 		readingsContainer.setAlignmentX(Component.LEFT_ALIGNMENT);
-		card.add(readingsContainer);
+		significationCard.add(readingsContainer);
 
-		return card;
+		return significationCard;
 	}
 
 	private void onInputChanged() {
 		if (suppressDocumentEvents) {
 			return;
 		}
+		String trimmed = inputField != null ? inputField.getText().trim() : "";
+		if (analyzeBtn != null) {
+			analyzeBtn.setEnabled(!trimmed.isEmpty());
+		}
+		inputDirty = currentAnalysis != null
+				&& currentAnalysis.mode() != InputMode.EMPTY
+				&& !trimmed.equals(lastSubmittedInput);
+		if (dirtyNoticeLabel != null) {
+			dirtyNoticeLabel.setVisible(inputDirty && !trimmed.isEmpty());
+		}
+	}
+
+	public void submitAnalyze() {
 		selectedWordIndex = -1;
+		lastSubmittedInput = inputField != null ? inputField.getText().trim() : "";
+		inputDirty = false;
+		if (dirtyNoticeLabel != null) {
+			dirtyNoticeLabel.setVisible(false);
+		}
+		if (analyzeBtn != null) {
+			analyzeBtn.setEnabled(!lastSubmittedInput.isEmpty());
+		}
 		evaluateAndRender();
 	}
 
@@ -438,12 +493,31 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 			case DOB -> lang == Language.TAMIL ? "பிறந்த தேதி (DOB)" : "DOB MODE";
 			case NUMBER -> lang == Language.TAMIL ? "எண் (NUMBER)" : "NUMBER MODE";
 			case NAME -> lang == Language.TAMIL ? "பெயர் (NAME)" : "NAME MODE";
+			case INVALID_DATE -> lang == Language.TAMIL ? "தவறான தேதி" : "INVALID DATE";
 		};
 		modeValueLabel.setText(label);
+		modeValueLabel.setForeground(mode == InputMode.INVALID_DATE ? BADGE_INAUSP_FG : theme.getPlanetForeground());
 	}
 
 	private void renderHeroStrip(NumerologyAnalysis analysis, Language lang) {
 		heroStripPanel.removeAll();
+
+		if (analysis.mode() == InputMode.INVALID_DATE) {
+			heroStripPanel.setLayout(new GridLayout(1, 1));
+			JPanel errorCard = UIUtil.createRoundedPanel(BADGE_INAUSP_BG, BADGE_INAUSP_BORDER, UIUtil.scalePx(10));
+			errorCard.setBorder(BorderFactory.createEmptyBorder(
+					UIUtil.scalePx(14), UIUtil.scalePx(14), UIUtil.scalePx(14), UIUtil.scalePx(14)));
+			String errText = lang == Language.TAMIL
+					? "தவறான தேதி (" + analysis.rawInput() + ")"
+					: "Invalid calendar date (" + analysis.rawInput() + ")";
+			JLabel msg = new JLabel(errText, SwingConstants.CENTER);
+			msg.setName("invalidInputMessage");
+			msg.setFont(UIUtil.getFont(Font.BOLD, 12));
+			msg.setForeground(BADGE_INAUSP_FG);
+			errorCard.add(msg);
+			heroStripPanel.add(errorCard);
+			return;
+		}
 
 		if (analysis.mode() == InputMode.EMPTY) {
 			heroStripPanel.setLayout(new GridLayout(1, 1));
@@ -797,9 +871,15 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 	private void renderSignificationSection(NumerologyAnalysis analysis, Language lang) {
 		readingsContainer.removeAll();
 
-		if (analysis.mode() == InputMode.EMPTY) {
+		if (analysis.mode() == InputMode.EMPTY || analysis.mode() == InputMode.INVALID_DATE) {
 			focusedTargetLabel.setText("");
+			if (significationCard != null) {
+				significationCard.setVisible(false);
+			}
 			return;
+		}
+		if (significationCard != null) {
+			significationCard.setVisible(true);
 		}
 
 		if (analysis.mode() == InputMode.DOB) {
@@ -1113,7 +1193,11 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 			suppressDocumentEvents = false;
 		}
 		selectedWordIndex = -1;
-		evaluateAndRender();
+		submitAnalyze();
+	}
+
+	public boolean isInputDirty() {
+		return inputDirty;
 	}
 
 	public int getSelectedWordIndex() {
@@ -1145,6 +1229,14 @@ public class NumerologyAnalyzerView extends AstrosoftView {
 			}
 		}
 		this.selectedWordIndex = savedWordIndex;
+		this.lastSubmittedInput = inputField != null ? inputField.getText().trim() : "";
+		this.inputDirty = false;
+		if (dirtyNoticeLabel != null) {
+			dirtyNoticeLabel.setVisible(false);
+		}
+		if (analyzeBtn != null) {
+			analyzeBtn.setEnabled(!lastSubmittedInput.isEmpty());
+		}
 		evaluateAndRender();
 	}
 

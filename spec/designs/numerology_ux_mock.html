@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Numerology Analyzer — Web &amp; Mobile UX Interactive Mock</title>
+  <style>
+    :root {
+      --bg-page: #f4f1ea;
+      --bg-surface: #ffffff;
+      --bg-subtle: #faf8f3;
+      --bg-toolbar: #1e2430;
+      --text-primary: #1c2026;
+      --text-secondary: #5a6270;
+      --text-muted: #7c8494;
+      --border-soft: #dfd8ca;
+      --border-strong: #c8bfae;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --auspicious-bg: #ecfdf5;
+      --auspicious-text: #047857;
+      --auspicious-border: #a7f3d0;
+      --mixed-bg: #fffbeb;
+      --mixed-text: #b45309;
+      --mixed-border: #fde68a;
+      --challenging-bg: #fef2f2;
+      --challenging-text: #b91c1c;
+      --challenging-border: #fecaca;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(20, 24, 32, 0.06);
+      --shadow-md: 0 8px 24px rgba(20, 24, 32, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background: var(--bg-page);
+      line-height: 1.5;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Team Review Control Bar */
+    .mock-toolbar {
+      background: var(--bg-toolbar);
+      color: #f3f4f6;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .mock-toolbar__brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 600;
+    }
+
+    .mock-badge {
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .mock-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: 100%;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.25rem 0.45rem;
+      border-radius: 8px;
+    }
+
+    .control-group label {
+      color: #cbd5e1;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .control-group select,
+    .segmented-btn {
+      background: transparent;
+      color: #f8fafc;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .control-group select option {
+      color: #111827;
+      background: #ffffff;
+    }
+
+    .segmented-btn.is-active {
+      background: #3b82f6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Viewport Frame Wrapper */
+    .stage {
+      padding: 1.25rem 1rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: 1040px;
+      container-type: inline-size;
+      container-name: app;
+      transition: max-width 220ms ease;
+    }
+
+    .app-frame.is-mobile {
+      max-width: 375px;
+      border: 8px solid #1f2937;
+      border-radius: 28px;
+      background: var(--bg-page);
+      padding: 0.75rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Panel Cards */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel__header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #1e40af;
+    }
+
+    .quick-fill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 32px;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .pill-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Input Form */
+    .input-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .input-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 2.4rem 0.55rem 0.85rem;
+      font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      font-weight: 600;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    .text-input:disabled {
+      background: #f3f4f6;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 0.45rem;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 6px;
+      background: #ece7dc;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-btn:hover:not(:disabled) {
+      background: #dfd8ca;
+      color: var(--text-primary);
+    }
+
+    .clear-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .analyze-btn {
+      min-height: 44px;
+      padding: 0.55rem 1.25rem;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: background 140ms ease;
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .analyze-btn:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .cancel-btn {
+      min-height: 44px;
+      padding: 0.55rem 0.9rem;
+      border: 1px solid var(--challenging-border);
+      border-radius: var(--radius-md);
+      background: var(--challenging-bg);
+      color: var(--challenging-text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      font-size: 0.74rem;
+      line-height: 1.25;
+      min-width: 138px;
+    }
+
+    .mode-pill__kicker {
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.65rem;
+    }
+
+    .mode-pill__value {
+      color: #1e40af;
+      font-weight: 700;
+    }
+
+    .mode-pill.is-draft .mode-pill__value {
+      color: #b45309;
+    }
+
+    /* Native <progress> Spinner from Modern Web Guidance */
+    @property --arc-start {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --arc-end {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --progress-dash-animation {
+      syntax: "*";
+      inherits: false;
+      initial-value: , progress-dash 2.2s ease-in-out infinite;
+    }
+
+    progress.loading-spinner:indeterminate {
+      --_from: calc(90deg + var(--arc-start, 0deg));
+      --_to: calc(90deg + var(--arc-end, 158deg));
+      --size: 18px;
+      --thickness: 2.5px;
+      --spinner-color: #ffffff;
+      --track-color: rgba(255, 255, 255, 0.3);
+      --spinner-duration: 1.1s;
+      --_used-spinner-duration: var(--spinner-duration);
+
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      appearance: none;
+      border: 0;
+      background: conic-gradient(
+        from var(--_from),
+        var(--spinner-color) calc(var(--_to) - var(--_from)),
+        transparent 0
+      ) var(--track-color);
+
+      @supports (background-clip: border-area) {
+        background-clip: border-area;
+        border: var(--thickness) solid transparent;
+        background-origin: border-box;
+      }
+
+      @supports not (background-clip: border-area) {
+        --clip-boundary: calc(100% - var(--thickness));
+        mask-image: radial-gradient(
+          farthest-side,
+          transparent var(--clip-boundary),
+          black var(--clip-boundary)
+        );
+      }
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        --spinner-color: CanvasText;
+        --track-color: Canvas;
+      }
+
+      animation:
+        progress-spin var(--_used-spinner-duration) linear infinite
+        var(--progress-dash-animation, );
+    }
+
+    progress.loading-spinner:indeterminate::-webkit-progress-bar,
+    progress.loading-spinner:indeterminate::-webkit-progress-value,
+    progress.loading-spinner:indeterminate::-moz-progress-bar {
+      display: none;
+      background: none;
+    }
+
+    @keyframes progress-spin {
+      to { rotate: 1turn; }
+    }
+
+    @keyframes progress-dash {
+      from { --arc-start: 0deg; --arc-end: 3deg; }
+      50%  { --arc-start: 100deg; --arc-end: 358deg; }
+      to   { --arc-start: 360deg; --arc-end: 363deg; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      progress.loading-spinner:indeterminate {
+        --_used-spinner-duration: 6s;
+        --progress-dash-animation: ;
+        --arc-end: 158deg;
+      }
+    }
+
+    /* Inline Notices & History Strip */
+    .filter-notice {
+      font-size: 0.78rem;
+      color: var(--mixed-text);
+      margin: 0;
+    }
+
+    .history-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed var(--border-soft);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Container-Query Responsive Input Row */
+    @container app (max-width: 620px) {
+      .input-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .input-actions-mobile {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+    }
+
+    @container app (min-width: 621px) {
+      .input-actions-mobile {
+        display: contents;
+      }
+    }
+
+    /* Status Banners (Dirty / Error / Empty) */
+    .state-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.7rem 0.95rem;
+      border-radius: var(--radius-md);
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+
+    .state-banner--dirty {
+      background: var(--mixed-bg);
+      border: 1px solid var(--mixed-border);
+      color: var(--mixed-text);
+    }
+
+    .state-banner--error {
+      background: var(--challenging-bg);
+      border: 1px solid var(--challenging-border);
+      color: var(--challenging-text);
+    }
+
+    .banner-actions {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .link-btn {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      border-radius: 6px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Results Container & Dirty Scrim */
+    .results-region {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: opacity 160ms ease, filter 160ms ease;
+    }
+
+    .results-region.is-dirty {
+      opacity: 0.35;
+      pointer-events: none;
+      user-select: none;
+      filter: grayscale(20%);
+    }
+
+    .results-region.is-loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .analysis-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    /* Empty State Card */
+    .empty-card {
+      text-align: center;
+      padding: 2rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .empty-card h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .empty-card p {
+      margin: 0;
+      max-width: 52ch;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Hero Summary Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .hero-grid.is-dob {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @container app (max-width: 620px) {
+      .hero-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hero-grid > .hero-card:first-child {
+        grid-column: 1 / -1;
+      }
+      .hero-grid.is-dob > .hero-card:first-child {
+        grid-column: auto;
+      }
+    }
+
+    .hero-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .hero-card__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .hero-card__label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .hero-card__value {
+      font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .hero-card__sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .verdict-AUSPICIOUS {
+      background: var(--auspicious-bg);
+      color: var(--auspicious-text);
+      border-color: var(--auspicious-border);
+    }
+
+    .verdict-MIXED {
+      background: var(--mixed-bg);
+      color: var(--mixed-text);
+      border-color: var(--mixed-border);
+    }
+
+    .verdict-INAUSPICIOUS {
+      background: var(--challenging-bg);
+      color: var(--challenging-text);
+      border-color: var(--challenging-border);
+    }
+
+    /* Sub-Word Choice Chips (Native Radio Cards per Modern Web Guidance) */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .chip-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 2px solid var(--border-soft);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .chip-card:has(> input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .chip-card:has(> input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .chip-card__top {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .chip-card__sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* Letter-by-Letter Breakdown */
+    .letters-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .word-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .letter-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      padding: 0.25rem 0.35rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fffdf8;
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+
+    .letter-box strong {
+      font-size: 0.82rem;
+    }
+
+    .letter-box span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    .word-sum-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* Signification Cards */
+    .signification-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .reading-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .reading-card header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .reading-card h3 {
+      margin: 0;
+      font-size: 0.94rem;
+      color: #1e3a8a;
+    }
+
+    .reading-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      max-width: 72ch;
+    }
+
+  </style>
+</head>
+<body>
+  <header class="mock-toolbar" aria-label="Interactive Mock Controls">
+    <div class="mock-toolbar__brand">
+      <span>Numerology Analyzer UX Mock</span>
+      <span class="mock-badge">Explicit Submit Prototype</span>
+    </div>
+
+    <div class="mock-controls">
+      <div class="control-group" role="group" aria-label="Viewport preview">
+        <button type="button" class="segmented-btn is-active" id="vp-web">Web / Desktop</button>
+        <button type="button" class="segmented-btn" id="vp-mobile">Mobile (375px)</button>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Language">
+        <button type="button" class="segmented-btn is-active" id="lang-en">English</button>
+        <button type="button" class="segmented-btn" id="lang-ta">தமிழ்</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="app-frame" id="app-frame">
+      <div class="app-shell">
+        <!-- Input Card -->
+        <section class="panel" aria-labelledby="analyzer-heading">
+          <div class="panel__header">
+            <h1 class="section-title" id="analyzer-heading">Numerology Analyzer</h1>
+            <div class="quick-fill-row">
+              <button type="button" class="pill-btn" id="qf-name">Use Chart Name</button>
+              <button type="button" class="pill-btn" id="qf-dob">Use Chart DOB</button>
+            </div>
+          </div>
+
+          <form class="input-form" id="numerology-form" novalidate>
+            <label class="input-label" for="numerology-input" id="input-label">
+              Name / Date of Birth / Number (English A–Z &amp; Digits):
+            </label>
+
+            <div class="input-row">
+              <div class="input-wrap">
+                <input
+                  id="numerology-input"
+                  class="text-input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="e.g. W.V. PANNATH, 17-10-1931, or 41"
+                >
+                <button type="button" class="clear-btn" id="clear-btn" aria-label="Clear input">&times;</button>
+              </div>
+
+              <div class="input-actions-mobile">
+                <div class="mode-pill" id="mode-pill">
+                  <span class="mode-pill__kicker" id="mode-kicker">Syntactic Preview</span>
+                  <span class="mode-pill__value" id="mode-value">Ready</span>
+                </div>
+
+                <div style="display:flex; gap:0.45rem; align-items:center;">
+                  <button type="submit" class="analyze-btn" id="analyze-btn" disabled>
+                    <progress class="loading-spinner" id="btn-spinner" aria-label="Analyzing" hidden></progress>
+                    <span id="analyze-label">Analyze</span>
+                  </button>
+                  <button type="button" class="cancel-btn" id="cancel-btn" hidden>Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="filter-notice" id="filter-notice" hidden></p>
+
+            <div class="history-bar" id="history-bar" hidden>
+              <span id="history-label">Recent (0 API calls):</span>
+              <div class="quick-fill-row" id="history-chips"></div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Contextual State Banners (Dirty / Error) -->
+        <div class="state-banner state-banner--dirty" id="dirty-banner" hidden role="status">
+          <span id="dirty-text">Input changed — press Analyze to update results.</span>
+          <div class="banner-actions">
+            <button type="button" class="link-btn" id="revert-btn">Revert</button>
+          </div>
+        </div>
+
+        <div class="state-banner state-banner--error" id="error-banner" hidden role="alert">
+          <span id="error-text">Unable to reach /api/prediction/numerology. Your input was preserved.</span>
+          <div class="banner-actions">
+            <button type="button" class="link-btn" id="retry-btn">Retry</button>
+          </div>
+        </div>
+
+        <!-- Results Region -->
+        <div class="results-region" id="results-region" aria-live="polite">
+          <!-- Empty State -->
+          <article class="panel empty-card" id="empty-state">
+            <h2 id="empty-title">Enter a Name, Date of Birth, or Number</h2>
+            <p id="empty-desc">
+              Nothing is sent to <code>POST /api/prediction/numerology</code> while you type.
+              Press <strong>Analyze</strong> (or <strong>Enter</strong>) when ready, or try a sample below:
+            </p>
+            <div class="quick-fill-row" style="justify-content:center;">
+              <button type="button" class="pill-btn sample-btn" data-sample="W.V. PANNATH">W.V. PANNATH</button>
+              <button type="button" class="pill-btn sample-btn" data-sample="17-10-1931">17-10-1931 (DOB)</button>
+              <button type="button" class="pill-btn sample-btn" data-sample="41">41 (Number)</button>
+              <button type="button" class="pill-btn sample-btn" data-sample="500">500 (&gt;108 Rule)</button>
+              <button type="button" class="pill-btn sample-btn" data-sample="31-02-1990">31-02-1990 (Invalid DOB)</button>
+            </div>
+          </article>
+
+          <!-- Populated Analysis Panels -->
+          <div id="analysis-content" class="analysis-content" hidden>
+            <section class="panel" aria-label="Summary Metrics">
+              <div class="hero-grid" id="hero-grid"></div>
+            </section>
+
+            <section class="panel" id="breakdown-panel" aria-labelledby="breakdown-heading">
+              <div class="panel__header">
+                <h2 class="section-title" id="breakdown-heading">
+                  Letter &amp; Sub-Word Chaldean Breakdown (Click any chip — 0 API calls)
+                </h2>
+              </div>
+              <div class="chip-row" id="chip-row" role="radiogroup" aria-label="Word Breakdown Selection"></div>
+              <div class="letters-wrap" id="letters-wrap"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="signification-heading">
+              <div class="panel__header">
+                <h2 class="section-title" id="signification-heading">Signification</h2>
+                <span style="font-size:0.78rem; color:var(--text-secondary);" id="focus-indicator"></span>
+              </div>
+              <div class="signification-list" id="signification-list"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // --- Domain Tables (matching Astrosoft2 NumerologyEngine.java) ---
+      const CHALDEAN_MAP = {
+        A: 1, I: 1, J: 1, Q: 1, Y: 1,
+        B: 2, K: 2, R: 2,
+        C: 3, G: 3, L: 3, S: 3,
+        D: 4, M: 4, T: 4,
+        E: 5, H: 5, N: 5, X: 5,
+        U: 6, V: 6, W: 6,
+        O: 7, Z: 7,
+        F: 8, P: 8
+      };
+
+      const RULERS = {
+        1: { en: "Sun", ta: "சூரியன்", summaryEn: "Governed by Surya (Sun). Signifies leadership, individuality, vitality, and steady willpower.", summaryTa: "சூரியனின் ஆதிக்கம். தலைமைப் பண்பு, தன்னம்பிக்கை, சுயமரியாதை மற்றும் உறுதியான மனவலிமையைத் தரும்." },
+        2: { en: "Moon", ta: "சந்திரன்", summaryEn: "Governed by Chandra (Moon). Signifies intuition, diplomacy, imagination, and emotional sensitivity.", summaryTa: "சந்திரனின் ஆதிக்கம். கற்பனைத் திறன், இணக்கமான போக்கு, உணர்ச்சி நுட்பம் மற்றும் மன அமைதியைத் தரும்." },
+        3: { en: "Jupiter", ta: "குரு", summaryEn: "Governed by Guru (Jupiter). Signifies wisdom, discipline, expansion, and honorable counsel.", summaryTa: "குருவின் ஆதிக்கம். அறிவாற்றல், ஒழுக்கம், வளர்ச்சி மற்றும் உயர்ந்த ஆலோசனைத் திறனைத் தரும்." },
+        4: { en: "Rahu", ta: "ராகு", summaryEn: "Governed by Rahu. Signifies unconventional thinking, sudden shifts, and perseverance through obstacles.", summaryTa: "ராகுவின் ஆதிக்கம். மாறுபட்ட சிந்தனை, திடீர் திருப்பங்கள் மற்றும் தடைகளைத் தாண்டும் விடாமுயற்சியைத் தரும்." },
+        5: { en: "Mercury", ta: "புதன்", summaryEn: "Governed by Budha (Mercury). Signifies commercial acumen, intellectual versatility, quick wit, and persuasive rapport.", summaryTa: "புதனின் ஆதிக்கம். வணிகத் திறன், அறிவுக் கூர்மை, விரைவான சிந்தனை மற்றும் வசீகரமான பேச்சுத் திறனைத் தரும்." },
+        6: { en: "Venus", ta: "சுக்கிரன்", summaryEn: "Governed by Shukra (Venus). Signifies harmony, artistic refinement, comfort, and magnetic charm.", summaryTa: "சுக்கிரனின் ஆதிக்கம். கலை உணர்வு, இனிமை, வசதி வாய்ப்புகள் மற்றும் ஈர்ப்பு சக்தியைத் தரும்." },
+        7: { en: "Ketu", ta: "கேது", summaryEn: "Governed by Ketu. Signifies spiritual inquiry, analytical depth, and independent philosophical insight.", summaryTa: "கேதுவின் ஆதிக்கம். ஆன்மிக நாட்டம், ஆழ்ந்த ஆராய்ச்சி மற்றும் தனித்துவமான தத்துவப் பார்வையைத் தரும்." },
+        8: { en: "Saturn", ta: "சனி", summaryEn: "Governed by Shani (Saturn). Signifies endurance, karmic responsibility, structural discipline, and delayed but lasting rewards.", summaryTa: "சனியின் ஆதிக்கம். பொறுமை, கடின உழைப்பு, ஒழுங்கு மற்றும் தாமதமானாலும் நிலையான வெற்றியைத் தரும்." },
+        9: { en: "Mars", ta: "செவ்வாய்", summaryEn: "Governed by Mangala (Mars). Signifies courage, decisive energy, protective drive, and pioneering action.", summaryTa: "செவ்வாயின் ஆதிக்கம். துணிச்சல், செயல்திறன், ஆற்றல் மற்றும் முன்னின்று வழிநடத்தும் குணத்தைத் தரும்." }
+      };
+
+      const COMPOUND_READINGS = {
+        5:  { verdict: "AUSPICIOUS", en: "Quick intellect, adaptability, and commercial success through clear communication.", ta: "விரைவான அறிவாற்றல், சூழ்நிலைக்கு ஏற்ப செயல்படும் திறன் மற்றும் வணிக வெற்றி." },
+        12: { verdict: "MIXED", en: "Sacrifice or dual responsibilities; steady progress when personal ego yields to higher purpose.", ta: "இரட்டைப் பொறுப்புகள் மற்றும் தியாக உணர்வு; பணிவுடன் செயல்பட்டால் நிலையான முன்னேற்றம்." },
+        17: { verdict: "AUSPICIOUS", en: "Star of the Magi: spiritual protection, enduring legacy, and triumph after early tests.", ta: "ஆன்மிகப் பாதுகாப்பு, நீடித்த புகழ் மற்றும் ஆரம்பச் சோதனைகளுக்குப் பின் பெரும் வெற்றி." },
+        23: { verdict: "AUSPICIOUS", en: "Royal Star of the Lion: favors from authority, sharp intellect, and steady career ascent.", ta: "அரசு மற்றும் உயரதிகாரிகளின் ஆதரவு, கூர்மையான அறிவு மற்றும் தொழில் உயர்வு." },
+        25: { verdict: "MIXED", en: "Strength gained through experience and careful observation; avoid impulsive financial risks.", ta: "அனுபவத்தால் கிடைக்கும் வலிமை; அவசர முடிவுகளைத் தவிர்த்து நிதானமாகச் செயல்பட வேண்டும்." },
+        29: { verdict: "INAUSPICIOUS", en: "Testing number marked by uncertainty and hidden opposition unless balanced by disciplined planning.", ta: "நிச்சயமற்ற தன்மை மற்றும் மறைமுக எதிர்ப்புகள்; திட்டமிட்ட உழைப்பால் சமாளிக்கலாம்." },
+        37: { verdict: "AUSPICIOUS", en: "Harmonious partnerships, persuasive speech (Vak), and creative recognition.", ta: "இணக்கமான கூட்டாண்மை, வாக்கு வன்மை மற்றும் கலை/தொழில் அங்கீகாரம்." },
+        41: { verdict: "AUSPICIOUS", en: "Confers Janavasyam (public magnetism), decisive leadership, and widespread respect.", ta: "ஜனவசியம், மக்கள் செல்வாக்கு, உறுதியான தலைமை மற்றும் பரவலான மரியாதை." },
+        46: { verdict: "AUSPICIOUS", en: "Steadfastness, public honor, and steady accumulation of resources.", ta: "நிலையான உறுதி, பொது மரியாதை மற்றும் படிப்படியான செல்வ வளர்ச்சி." },
+        108: { verdict: "AUSPICIOUS", en: "Complete 12×9 cosmic cycle: synthesis of discipline, wisdom, and spiritual fulfillment.", ta: "முழுமையான 12×9 சுழற்சி எண்: ஒழுக்கம், ஞானம் மற்றும் நிறைவான வெற்றி." }
+      };
+
+      const DOB_DMY_RE = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/;
+      const DOB_YMD_RE = /^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/;
+      const PURE_NUM_RE = /^[0-9\s.\-]+$/;
+      const DIRECT_COMPOUND_RE = /^[1-9]\d{0,2}$/;
+
+      function toNumeroRoot(n) {
+        if (n <= 0) return 0;
+        const r = n % 9;
+        return r === 0 ? 9 : r;
+      }
+
+      function isValidCalendarDate(day, month, year) {
+        if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+        const d = new Date(Date.UTC(year, month - 1, day));
+        return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+      }
+
+      function detectSyntacticMode(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        let m = DOB_DMY_RE.exec(trimmed);
+        if (m && isValidCalendarDate(+m[1], +m[2], +m[3])) return "DOB";
+        m = DOB_YMD_RE.exec(trimmed);
+        if (m && isValidCalendarDate(+m[3], +m[2], +m[1])) return "DOB";
+        if (PURE_NUM_RE.test(trimmed) && /\d/.test(trimmed)) return "NUMBER";
+        if (/[A-Za-z0-9]/.test(trimmed)) return "NAME";
+        return null;
+      }
+
+      function getCompoundReading(num) {
+        if (num == null || num < 3 || num > 108) return null;
+        if (COMPOUND_READINGS[num]) return { number: num, ...COMPOUND_READINGS[num] };
+        const root = toNumeroRoot(num);
+        const verdict = [1, 3, 5, 6, 9].includes(root) ? "AUSPICIOUS" : (root === 2 || root === 7 ? "MIXED" : "INAUSPICIOUS");
+        return {
+          number: num,
+          verdict,
+          en: `Compound #${num} (Root ${root} — ${RULERS[root].en}): Classical Chaldean reading combining root ${root} traits with cyclic compound #${num}.`,
+          ta: `கூட்டு எண் #${num} (மூல எண் ${root} — ${RULERS[root].ta}): மூல எண் ${root}-ன் குணங்களுடன் இணைந்த பலன்.`
+        };
+      }
+
+      function simulateServerAnalyze(raw) {
+        const trimmed = raw.trim();
+        let m = DOB_DMY_RE.exec(trimmed);
+        let dob = null;
+        if (m && isValidCalendarDate(+m[1], +m[2], +m[3])) dob = { day: +m[1], month: +m[2], year: +m[3] };
+        if (!dob) {
+          m = DOB_YMD_RE.exec(trimmed);
+          if (m && isValidCalendarDate(+m[3], +m[2], +m[1])) dob = { day: +m[3], month: +m[2], year: +m[1] };
+        }
+        if (dob) {
+          const digits = String(dob.day).padStart(2, "0") + String(dob.month).padStart(2, "0") + String(dob.year).padStart(4, "0");
+          const sum = [...digits].reduce((a, c) => a + Number(c), 0);
+          const root = toNumeroRoot(sum);
+          const dayRoot = toNumeroRoot(dob.day);
+          return {
+            mode: "DOB",
+            input: trimmed,
+            compoundSum: sum,
+            rootNumber: root,
+            birthDayNumber: dob.day,
+            birthDayRoot: dayRoot,
+            birthDayCompound: getCompoundReading(dob.day),
+            primaryCompound: getCompoundReading(sum),
+            wrappedNumber: sum > 108 ? ((sum - 1) % 108) + 1 : null,
+            wordBreakdowns: []
+          };
+        }
+
+        if (PURE_NUM_RE.test(trimmed) && /\d/.test(trimmed)) {
+          let sum = -1;
+          if (DIRECT_COMPOUND_RE.test(trimmed)) {
+            const val = parseInt(trimmed, 10);
+            if (val >= 1 && val <= 108) sum = val;
+          }
+          const digitChars = [...trimmed].filter(c => c >= "0" && c <= "9");
+          if (sum < 0) {
+            sum = digitChars.reduce((a, c) => a + Number(c), 0);
+          }
+          if (sum <= 0) return { mode: "EMPTY", input: trimmed };
+          const root = toNumeroRoot(sum);
+          return {
+            mode: "NUMBER",
+            input: trimmed,
+            compoundSum: sum,
+            rootNumber: root,
+            primaryCompound: getCompoundReading(sum),
+            wrappedNumber: sum > 108 ? ((sum - 1) % 108) + 1 : null,
+            wordBreakdowns: []
+          };
+        }
+
+        const rawParts = trimmed.split(/[\s./\-]+/).filter(Boolean);
+        const validParts = rawParts
+          .map(p => [...p].filter(c => /[A-Za-z0-9]/.test(c)).join(""))
+          .filter(Boolean);
+
+        const breakdowns = [];
+        let i = 0;
+        while (i < validParts.length) {
+          const tok = validParts[i];
+          if (tok.length === 1 && /[A-Za-z]/.test(tok)) {
+            let j = i + 1;
+            while (j < validParts.length && validParts[j].length === 1 && /[A-Za-z]/.test(validParts[j])) j++;
+            const chars = validParts.slice(i, j).map(s => s.toUpperCase());
+            const display = chars.map(c => c + ".").join("");
+            const letters = chars.map(c => ({ ch: c, val: CHALDEAN_MAP[c] || 0 }));
+            const sum = letters.reduce((a, l) => a + l.val, 0);
+            if (sum > 0) {
+              breakdowns.push({ token: display, letters, sum, root: toNumeroRoot(sum), reading: getCompoundReading(sum) });
+            }
+            i = j;
+          } else {
+            const letters = [...tok.toUpperCase()].map(c => ({
+              ch: c,
+              val: /[A-Z]/.test(c) ? (CHALDEAN_MAP[c] || 0) : Number(c)
+            }));
+            const sum = letters.reduce((a, l) => a + l.val, 0);
+            if (sum > 0) {
+              breakdowns.push({ token: tok.toUpperCase(), letters, sum, root: toNumeroRoot(sum), reading: getCompoundReading(sum) });
+            }
+            i++;
+          }
+        }
+
+        const total = breakdowns.reduce((a, b) => a + b.sum, 0);
+        if (total <= 0) return { mode: "EMPTY", input: trimmed };
+        const wrapped = total > 108 ? ((total - 1) % 108) + 1 : null;
+        return {
+          mode: "NAME",
+          input: trimmed,
+          compoundSum: total,
+          rootNumber: toNumeroRoot(total),
+          primaryCompound: getCompoundReading(total),
+          wrappedNumber: wrapped,
+          wrappedReading: getCompoundReading(wrapped),
+          wordBreakdowns: breakdowns
+        };
+      }
+
+      // --- UI State ---
+      const state = {
+        lang: "en",
+        draftInput: "",
+        submittedInput: "",
+        analysis: null,
+        selectedWordIdx: -1,
+        inFlight: false,
+        error: false,
+        history: [],
+        abortTimer: null,
+        cancelShowTimer: null,
+        lastCompositionEndAt: null
+      };
+
+      const el = {
+        frame: document.getElementById("app-frame"),
+        vpWeb: document.getElementById("vp-web"),
+        vpMobile: document.getElementById("vp-mobile"),
+        langEn: document.getElementById("lang-en"),
+        langTa: document.getElementById("lang-ta"),
+        form: document.getElementById("numerology-form"),
+        input: document.getElementById("numerology-input"),
+        clearBtn: document.getElementById("clear-btn"),
+        analyzeBtn: document.getElementById("analyze-btn"),
+        analyzeLabel: document.getElementById("analyze-label"),
+        btnSpinner: document.getElementById("btn-spinner"),
+        cancelBtn: document.getElementById("cancel-btn"),
+        qfName: document.getElementById("qf-name"),
+        qfDob: document.getElementById("qf-dob"),
+        modePill: document.getElementById("mode-pill"),
+        modeKicker: document.getElementById("mode-kicker"),
+        modeValue: document.getElementById("mode-value"),
+        filterNotice: document.getElementById("filter-notice"),
+        historyBar: document.getElementById("history-bar"),
+        historyChips: document.getElementById("history-chips"),
+        dirtyBanner: document.getElementById("dirty-banner"),
+        revertBtn: document.getElementById("revert-btn"),
+        errorBanner: document.getElementById("error-banner"),
+        retryBtn: document.getElementById("retry-btn"),
+        resultsRegion: document.getElementById("results-region"),
+        emptyState: document.getElementById("empty-state"),
+        analysisContent: document.getElementById("analysis-content"),
+        heroGrid: document.getElementById("hero-grid"),
+        breakdownPanel: document.getElementById("breakdown-panel"),
+        chipRow: document.getElementById("chip-row"),
+        lettersWrap: document.getElementById("letters-wrap"),
+        focusIndicator: document.getElementById("focus-indicator"),
+        significationList: document.getElementById("signification-list")
+      };
+
+      const LABELS = {
+        en: {
+          analyze: "Analyze",
+          analyzing: "Analyzing…",
+          compound: "Compound Number",
+          root: "Root Number",
+          ruler: "Planetary Ruler",
+          birthDay: "Birth Day Number",
+          destiny: "Destiny Number",
+          overall: "Overall Total",
+          verdict: { AUSPICIOUS: "Auspicious", MIXED: "Mixed", INAUSPICIOUS: "Challenging" },
+          modes: { NAME: "Name Mode", DOB: "DOB Mode", NUMBER: "Number Mode" }
+        },
+        ta: {
+          analyze: "ஆய்வு செய்",
+          analyzing: "ஆய்வு நடக்கிறது…",
+          compound: "கூட்டு எண்",
+          root: "மூல எண்",
+          ruler: "ஆதிக்க கிரகம்",
+          birthDay: "பிறந்த தேதி எண்",
+          destiny: "விதி / கூட்டு எண்",
+          overall: "மொத்த கூட்டு எண்",
+          verdict: { AUSPICIOUS: "சுபம்", MIXED: "மத்திமம்", INAUSPICIOUS: "அசுபம்" },
+          modes: { NAME: "பெயர் முறை", DOB: "பிறந்த தேதி முறை", NUMBER: "எண் முறை" }
+        }
+      };
+
+      function isDirty() {
+        return Boolean(state.analysis) && state.draftInput.trim() !== state.submittedInput;
+      }
+
+      function renderControls() {
+        const t = LABELS[state.lang];
+        const trimmed = state.draftInput.trim();
+        const dirty = isDirty();
+
+        el.input.disabled = state.inFlight;
+        el.clearBtn.disabled = state.inFlight || !state.draftInput;
+        el.qfName.disabled = state.inFlight;
+        el.qfDob.disabled = state.inFlight;
+        el.analyzeBtn.disabled = state.inFlight || !trimmed;
+        el.btnSpinner.hidden = !state.inFlight;
+        el.analyzeLabel.textContent = state.inFlight ? t.analyzing : t.analyze;
+        el.resultsRegion.setAttribute("aria-busy", String(state.inFlight));
+
+        // Mode pill (syntactic preview while typing, analyzed mode when clean)
+        const previewMode = detectSyntacticMode(state.draftInput);
+        if (dirty || !state.analysis) {
+          el.modePill.classList.add("is-draft");
+          el.modeKicker.textContent = "Syntactic Preview";
+          el.modeValue.textContent = previewMode ? `Draft: ${t.modes[previewMode]}` : "Ready";
+        } else {
+          el.modePill.classList.remove("is-draft");
+          el.modeKicker.textContent = "Analyzed Mode";
+          el.modeValue.textContent = t.modes[state.analysis.mode] || "Ready";
+        }
+
+        el.dirtyBanner.hidden = !dirty || state.inFlight || state.error;
+        el.errorBanner.hidden = !state.error || state.inFlight;
+
+        el.resultsRegion.classList.toggle("is-dirty", dirty && !state.inFlight);
+        el.resultsRegion.classList.toggle("is-loading", state.inFlight);
+      }
+
+      function renderHistory() {
+        if (state.history.length === 0) {
+          el.historyBar.hidden = true;
+          return;
+        }
+        el.historyBar.hidden = false;
+        el.historyChips.innerHTML = "";
+        state.history.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn";
+          btn.disabled = state.inFlight;
+          btn.textContent = `${item.input} (${item.analysis.compoundSum})`;
+          btn.addEventListener("click", () => {
+            if (state.inFlight) return;
+            state.draftInput = item.input;
+            state.submittedInput = item.input;
+            state.analysis = item.analysis;
+            state.selectedWordIdx = -1;
+            state.error = false;
+            el.input.value = item.input;
+            renderAll();
+          });
+          el.historyChips.appendChild(btn);
+        });
+      }
+
+      function renderAnalysis() {
+        const a = state.analysis;
+        if (!a || a.mode === "EMPTY") {
+          el.emptyState.hidden = false;
+          el.analysisContent.hidden = true;
+          return;
+        }
+
+        el.emptyState.hidden = true;
+        el.analysisContent.hidden = false;
+        const t = LABELS[state.lang];
+
+        // 1. Hero Grid
+        el.heroGrid.classList.toggle("is-dob", a.mode === "DOB");
+        el.heroGrid.innerHTML = "";
+        if (a.mode === "DOB") {
+          const bRuler = RULERS[a.birthDayRoot];
+          const dRuler = RULERS[a.rootNumber];
+          el.heroGrid.append(
+            createHeroCard(t.birthDay, `${a.birthDayNumber} → ${a.birthDayRoot}`, `${bRuler[state.lang]}`, a.birthDayCompound?.verdict),
+            createHeroCard(t.destiny, `${a.compoundSum} → ${a.rootNumber}`, `${dRuler[state.lang]}`, a.primaryCompound?.verdict)
+          );
+        } else {
+          const ruler = RULERS[a.rootNumber];
+          const subCompound = a.wrappedNumber
+            ? `Wrapped #${a.wrappedNumber} (108-cycle)`
+            : `Input: ${a.input}`;
+          el.heroGrid.append(
+            createHeroCard(t.compound, String(a.compoundSum), subCompound, a.primaryCompound?.verdict),
+            createHeroCard(t.root, String(a.rootNumber), `Digital Root (${a.compoundSum} → ${a.rootNumber})`),
+            createHeroCard(t.ruler, ruler[state.lang], `Chaldean Ruler #${a.rootNumber}`)
+          );
+        }
+
+        // 2. Breakdown (NAME mode only)
+        if (a.mode === "NAME" && a.wordBreakdowns.length > 0) {
+          el.breakdownPanel.hidden = false;
+          el.chipRow.innerHTML = "";
+
+          const overallChip = createChoiceChip(
+            -1,
+            `★ ${t.overall}: ${a.compoundSum}`,
+            `Root ${a.rootNumber} • ${RULERS[a.rootNumber][state.lang]}`,
+            a.primaryCompound?.verdict
+          );
+          el.chipRow.appendChild(overallChip);
+
+          a.wordBreakdowns.forEach((wb, idx) => {
+            el.chipRow.appendChild(
+              createChoiceChip(
+                idx,
+                `${idx + 1}. ${wb.token} = ${wb.sum}`,
+                `Root ${wb.root} • ${RULERS[wb.root][state.lang]}`,
+                wb.reading?.verdict
+              )
+            );
+          });
+
+          // Letter boxes
+          el.lettersWrap.innerHTML = "";
+          const visibleWords = state.selectedWordIdx >= 0 ? [a.wordBreakdowns[state.selectedWordIdx]] : a.wordBreakdowns;
+          visibleWords.forEach((wb) => {
+            const grp = document.createElement("div");
+            grp.className = "word-group";
+            wb.letters.forEach((lv) => {
+              const box = document.createElement("div");
+              box.className = "letter-box";
+              box.innerHTML = `<strong>${lv.ch}</strong><span>${lv.val}</span>`;
+              grp.appendChild(box);
+            });
+            const sumPill = document.createElement("span");
+            sumPill.className = "word-sum-pill";
+            sumPill.textContent = `= ${wb.sum}`;
+            grp.appendChild(sumPill);
+            el.lettersWrap.appendChild(grp);
+          });
+        } else {
+          el.breakdownPanel.hidden = true;
+        }
+
+        // 3. Significations
+        el.significationList.innerHTML = "";
+        if (a.mode === "DOB") {
+          el.focusIndicator.textContent = `DOB: ${a.input}`;
+          if (a.primaryCompound) {
+            el.significationList.appendChild(createReadingCard(
+              `${t.destiny} (#${a.compoundSum}) — ${RULERS[a.rootNumber][state.lang]}`,
+              a.primaryCompound[state.lang],
+              a.primaryCompound.verdict
+            ));
+          }
+          if (a.birthDayCompound) {
+            el.significationList.appendChild(createReadingCard(
+              `${t.birthDay} (#${a.birthDayNumber}) — ${RULERS[a.birthDayRoot][state.lang]}`,
+              a.birthDayCompound[state.lang],
+              a.birthDayCompound.verdict
+            ));
+          }
+          el.significationList.appendChild(createReadingCard(
+            `${t.ruler}: ${a.birthDayRoot} — ${RULERS[a.birthDayRoot][state.lang]}`,
+            state.lang === "en" ? RULERS[a.birthDayRoot].summaryEn : RULERS[a.birthDayRoot].summaryTa
+          ));
+        } else {
+          const focused = state.selectedWordIdx >= 0 ? a.wordBreakdowns[state.selectedWordIdx] : null;
+          const targetSum = focused ? focused.sum : a.compoundSum;
+          const targetRoot = focused ? focused.root : a.rootNumber;
+          const targetReading = focused ? focused.reading : a.primaryCompound;
+          const label = focused ? `${focused.token} (#${targetSum})` : `★ ${t.overall} (#${targetSum})`;
+          el.focusIndicator.textContent = `Showing: ${label}`;
+
+          if (targetReading) {
+            el.significationList.appendChild(createReadingCard(
+              `${label} — ${t.root} ${targetRoot} — ${RULERS[targetRoot][state.lang]}`,
+              targetReading[state.lang],
+              targetReading.verdict
+            ));
+          }
+          if (!focused && a.wrappedNumber && a.wrappedReading) {
+            el.significationList.appendChild(createReadingCard(
+              `108-Cycle Wrapped Reference (#${a.wrappedNumber})`,
+              a.wrappedReading[state.lang],
+              a.wrappedReading.verdict
+            ));
+          }
+          el.significationList.appendChild(createReadingCard(
+            `${t.ruler}: #${targetRoot} — ${RULERS[targetRoot][state.lang]}`,
+            state.lang === "en" ? RULERS[targetRoot].summaryEn : RULERS[targetRoot].summaryTa
+          ));
+        }
+      }
+
+      function createHeroCard(label, value, sub, verdict) {
+        const t = LABELS[state.lang];
+        const card = document.createElement("article");
+        card.className = "hero-card";
+        const badgeHtml = verdict
+          ? `<span class="verdict-badge verdict-${verdict}">${t.verdict[verdict]}</span>`
+          : "";
+        card.innerHTML = `
+          <div class="hero-card__header">
+            <span class="hero-card__label">${label}</span>
+            ${badgeHtml}
+          </div>
+          <div class="hero-card__value">${value}</div>
+          <div class="hero-card__sub">${sub}</div>
+        `;
+        return card;
+      }
+
+      function createChoiceChip(idx, title, sub, verdict) {
+        const t = LABELS[state.lang];
+        const label = document.createElement("label");
+        label.className = "chip-card";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "word-chip";
+        radio.className = "visually-hidden";
+        radio.checked = state.selectedWordIdx === idx;
+        radio.addEventListener("change", () => {
+          state.selectedWordIdx = idx;
+          renderAnalysis();
+        });
+        const badgeHtml = verdict
+          ? `<span class="verdict-badge verdict-${verdict}">${t.verdict[verdict]}</span>`
+          : "";
+        label.appendChild(radio);
+        const top = document.createElement("div");
+        top.className = "chip-card__top";
+        top.innerHTML = `<span>${title}</span>${badgeHtml}`;
+        const subEl = document.createElement("div");
+        subEl.className = "chip-card__sub";
+        subEl.textContent = sub;
+        label.append(top, subEl);
+        return label;
+      }
+
+      function createReadingCard(title, body, verdict) {
+        const t = LABELS[state.lang];
+        const art = document.createElement("article");
+        art.className = "reading-card";
+        const badgeHtml = verdict
+          ? `<span class="verdict-badge verdict-${verdict}">${t.verdict[verdict]}</span>`
+          : "";
+        art.innerHTML = `
+          <header>
+            <h3>${title}</h3>
+            ${badgeHtml}
+          </header>
+          <p>${body}</p>
+        `;
+        return art;
+      }
+
+      function renderAll() {
+        renderControls();
+        renderHistory();
+        renderAnalysis();
+      }
+
+      function cancelInFlight() {
+        if (!state.inFlight) return;
+        clearTimeout(state.abortTimer);
+        clearTimeout(state.cancelShowTimer);
+        state.inFlight = false;
+        el.cancelBtn.hidden = true;
+        renderAll();
+        el.input.focus();
+      }
+
+      function submitAnalyze(overrideText) {
+        if (state.inFlight) return;
+        if (typeof overrideText === "string") {
+          state.draftInput = overrideText;
+          el.input.value = overrideText;
+        }
+        const payload = state.draftInput.trim();
+        if (!payload) return;
+
+        state.inFlight = true;
+        state.error = false;
+        el.cancelBtn.hidden = true;
+        renderAll();
+
+        const delayMs = 350;
+
+        state.cancelShowTimer = setTimeout(() => {
+          if (state.inFlight) el.cancelBtn.hidden = false;
+        }, 1800);
+
+        state.abortTimer = setTimeout(() => {
+          clearTimeout(state.cancelShowTimer);
+          state.inFlight = false;
+          el.cancelBtn.hidden = true;
+
+          const result = simulateServerAnalyze(payload);
+          state.submittedInput = payload;
+          state.analysis = result;
+          state.selectedWordIdx = -1;
+          if (result.mode !== "EMPTY") {
+            state.history = [
+              { input: payload, analysis: result },
+              ...state.history.filter(h => h.input !== payload)
+            ].slice(0, 5);
+          }
+          renderAll();
+        }, delayMs);
+      }
+
+      // --- Event Wiring ---
+      el.input.addEventListener("input", () => {
+        const raw = el.input.value;
+        const cleaned = raw.replace(/[^A-Za-z0-9\s.\-/]/g, "");
+        if (cleaned !== raw) {
+          el.input.value = cleaned;
+          el.filterNotice.textContent = "Only English letters (A–Z), digits (0–9), spaces, '.', '-', and '/' are supported.";
+          el.filterNotice.hidden = false;
+        } else {
+          el.filterNotice.hidden = true;
+        }
+        state.draftInput = cleaned;
+        state.error = false;
+        renderControls();
+      });
+
+      el.input.addEventListener("compositionend", (e) => {
+        state.lastCompositionEndAt = e.timeStamp;
+      });
+
+      el.input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (e.isComposing || e.keyCode === 229) return;
+          if (state.lastCompositionEndAt !== null && Math.abs(e.timeStamp - state.lastCompositionEndAt) < 50) return;
+          el.form.requestSubmit();
+        }
+      });
+
+      el.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitAnalyze();
+      });
+
+      el.clearBtn.addEventListener("click", () => {
+        if (state.inFlight) return;
+        state.draftInput = "";
+        state.submittedInput = "";
+        state.analysis = null;
+        state.selectedWordIdx = -1;
+        state.error = false;
+        el.input.value = "";
+        el.filterNotice.hidden = true;
+        renderAll();
+        el.input.focus();
+      });
+
+      el.cancelBtn.addEventListener("click", cancelInFlight);
+      el.retryBtn.addEventListener("click", () => submitAnalyze());
+      el.revertBtn.addEventListener("click", () => {
+        if (!state.submittedInput) return;
+        state.draftInput = state.submittedInput;
+        el.input.value = state.submittedInput;
+        state.error = false;
+        renderControls();
+      });
+
+      el.qfName.addEventListener("click", () => submitAnalyze("W.V. PANNATH"));
+      el.qfDob.addEventListener("click", () => submitAnalyze("17-10-1931"));
+      document.querySelectorAll(".sample-btn").forEach((btn) => {
+        btn.addEventListener("click", () => submitAnalyze(btn.dataset.sample));
+      });
+
+      // Toolbar Controls
+      el.vpWeb.addEventListener("click", () => {
+        el.frame.classList.remove("is-mobile");
+        el.vpWeb.classList.add("is-active");
+        el.vpMobile.classList.remove("is-active");
+      });
+      el.vpMobile.addEventListener("click", () => {
+        el.frame.classList.add("is-mobile");
+        el.vpMobile.classList.add("is-active");
+        el.vpWeb.classList.remove("is-active");
+      });
+      el.langEn.addEventListener("click", () => {
+        state.lang = "en";
+        el.langEn.classList.add("is-active");
+        el.langTa.classList.remove("is-active");
+        renderAll();
+      });
+      el.langTa.addEventListener("click", () => {
+        state.lang = "ta";
+        el.langTa.classList.add("is-active");
+        el.langEn.classList.remove("is-active");
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

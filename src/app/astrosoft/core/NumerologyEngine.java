@@ -1,5 +1,7 @@
 package app.astrosoft.core;
 
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +46,7 @@ public final class NumerologyEngine {
 	private static final Pattern DOB_DMY_PATTERN = Pattern.compile("^(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{4})$");
 	private static final Pattern DOB_YMD_PATTERN = Pattern.compile("^(\\d{4})[/\\-.](\\d{1,2})[/\\-.](\\d{1,2})$");
 	private static final Pattern PURE_NUMBER_PATTERN = Pattern.compile("^[0-9\\s.\\-]+$");
+	private static final Pattern DIRECT_COMPOUND_NUMBER_PATTERN = Pattern.compile("^[1-9]\\d{0,2}$");
 
 	private NumerologyEngine() {
 	}
@@ -54,10 +57,13 @@ public final class NumerologyEngine {
 		}
 		String trimmed = input.trim();
 
-		// 1. Check Date of Birth (DOB) mode
+		// 1. Check Date of Birth (DOB) mode — reject invalid calendar dates explicitly
 		int[] dmy = parseValidDob(trimmed);
 		if (dmy != null) {
 			return analyzeDob(trimmed, dmy[0], dmy[1], dmy[2]);
+		}
+		if (matchesDobPattern(trimmed)) {
+			return analysisWithMode(InputMode.INVALID_DATE, trimmed);
 		}
 
 		// 2. Check Pure Number mode (digits/spaces/dots/hyphens only, no letters)
@@ -70,8 +76,12 @@ public final class NumerologyEngine {
 	}
 
 	private static NumerologyAnalysis emptyAnalysis(String raw) {
+		return analysisWithMode(InputMode.EMPTY, raw);
+	}
+
+	private static NumerologyAnalysis analysisWithMode(InputMode mode, String raw) {
 		return new NumerologyAnalysis(
-				InputMode.EMPTY,
+				mode,
 				raw,
 				0,
 				0,
@@ -86,6 +96,10 @@ public final class NumerologyEngine {
 				null,
 				null,
 				Collections.emptyList());
+	}
+
+	private static boolean matchesDobPattern(String trimmed) {
+		return DOB_DMY_PATTERN.matcher(trimmed).matches() || DOB_YMD_PATTERN.matcher(trimmed).matches();
 	}
 
 	private static int[] parseValidDob(String trimmed) {
@@ -111,7 +125,15 @@ public final class NumerologyEngine {
 	}
 
 	private static boolean isValidCalendarDate(int day, int month, int year) {
-		return day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 1000 && year <= 9999;
+		if (year < 1000 || year > 9999) {
+			return false;
+		}
+		try {
+			LocalDate.of(year, month, day);
+			return true;
+		} catch (DateTimeException e) {
+			return false;
+		}
 	}
 
 	private static boolean containsAsciiDigit(String s) {
@@ -173,10 +195,14 @@ public final class NumerologyEngine {
 			return emptyAnalysis(raw);
 		}
 
-		int compoundSum;
-		if (digits.length() <= 3) {
-			compoundSum = Integer.parseInt(digits.toString());
-		} else {
+		int compoundSum = -1;
+		if (DIRECT_COMPOUND_NUMBER_PATTERN.matcher(raw).matches()) {
+			int directVal = Integer.parseInt(raw);
+			if (directVal >= 1 && directVal <= 108) {
+				compoundSum = directVal;
+			}
+		}
+		if (compoundSum < 0) {
 			compoundSum = 0;
 			for (int i = 0; i < digits.length(); i++) {
 				compoundSum += (digits.charAt(i) - '0');

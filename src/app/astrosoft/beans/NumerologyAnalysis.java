@@ -15,8 +15,10 @@ import app.astrosoft.consts.Planet;
  *   <li>{@link InputMode#DOB}: Calendar date ({@code DD-MM-YYYY}, {@code DD/MM/YYYY}, {@code DD.MM.YYYY},
  *       or {@code YYYY-MM-DD}) evaluated for both <b>Birth Day Number</b> ({@code DD}) and
  *       <b>Destiny / Compound Number</b> ({@code DD + MM + YYYY} digit sum) per p. 49.</li>
- *   <li>{@link InputMode#NUMBER}: Pure numeric input evaluated directly as a compound number (1–3 digits)
- *       or summed across digits (4+ digits, e.g. vehicle/account numbers).</li>
+ *   <li>{@link InputMode#NUMBER}: Pure numeric input evaluated directly as a compound number (1–108)
+ *       or summed across digits (values {@code > 108}, leading zeros, or separated digit groups).</li>
+ *   <li>{@link InputMode#INVALID_DATE}: Input matching a date format ({@code DD-MM-YYYY} or {@code YYYY-MM-DD})
+ *       that is not a valid calendar date (e.g. {@code 31-02-2006}).</li>
  * </ul>
  * For any compound total {@code > 108}, both the primary Root Number + Planetary Ruler reading and
  * the secondary 108-cycle wrapped reference ({@code ((sum - 1) % 108) + 1}) are populated.
@@ -42,7 +44,8 @@ public record NumerologyAnalysis(
 		EMPTY,
 		NAME,
 		DOB,
-		NUMBER
+		NUMBER,
+		INVALID_DATE
 	}
 
 	/**

@@ -11,6 +11,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -152,6 +153,49 @@ public class NumerologyAnalyzerViewTest {
 			}
 		});
 		System.out.println("\n--- PASS: testActiveChartQuickFillAndSessionStateRestore (0.00s)\ntestActiveChartQuickFillAndSessionStateRestore ... ok");
+	}
+
+	@Test
+	public void testExplicitAnalyzeButtonAndInvalidDateClearsPreviousResult() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			NumerologyAnalyzerView view = new NumerologyAnalyzerView();
+			view.setBounds(0, 0, 1020, 720);
+			view.doLayout();
+			view.validate();
+
+			JTextField tf = findByName(view, "numeroInputField", JTextField.class);
+			JButton analyzeBtn = findByName(view, "analyzeButton", JButton.class);
+			assertNotNull("Analyze button must exist", analyzeBtn);
+			assertNotNull(tf);
+
+			// Seed a valid computation first
+			view.setInputText("W.V. PANNATH");
+			assertEquals(InputMode.NAME, view.getCurrentAnalysis().mode());
+			assertEquals(41, view.getCurrentAnalysis().compoundSum());
+
+			// Typing an invalid date does NOT auto-compute until Analyze is pressed
+			tf.setText("31-02-2006");
+			assertEquals("31-02-2006", view.getInputText());
+			assertEquals("Previous analysis must remain until Analyze is clicked", 41, view.getCurrentAnalysis().compoundSum());
+			assertTrue("Dirty notice must be visible while unsubmitted edits exist", view.isInputDirty());
+
+			// Clicking Analyze evaluates 31-02-2006, clears previous result, shows invalid date message, hides readings
+			analyzeBtn.doClick();
+			assertEquals(InputMode.INVALID_DATE, view.getCurrentAnalysis().mode());
+			assertEquals(0, view.getCurrentAnalysis().compoundSum());
+			assertFalse(view.isInputDirty());
+
+			List<JLabel> labels = findAll(view, JLabel.class);
+			assertTrue("Invalid calendar date message must be shown",
+					labels.stream().anyMatch(l -> l.getText() != null && l.getText().contains("Invalid calendar date (31-02-2006)")));
+			assertFalse("No Compound Number hero card should be shown for invalid date",
+					labels.stream().anyMatch(l -> "41".equals(l.getText()) && l.isVisible()));
+			assertFalse("Signification card must be hidden for invalid date",
+					findByName(view, "significationCard", Component.class).isVisible());
+			assertFalse("Breakdown card must be hidden for invalid date",
+					findByName(view, "breakdownCard", Component.class).isVisible());
+		});
+		System.out.println("\n--- PASS: testExplicitAnalyzeButtonAndInvalidDateClearsPreviousResult (0.00s)\ntestExplicitAnalyzeButtonAndInvalidDateClearsPreviousResult ... ok");
 	}
 
 	@Test

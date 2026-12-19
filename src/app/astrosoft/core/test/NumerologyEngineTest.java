@@ -149,20 +149,71 @@ public class NumerologyEngineTest {
 		assertNull(sum2.primaryCompoundReading());
 		assertNotNull(sum2.rulerReading());
 
-		// Sum > 108 -> Primary Root + Ruler AND Secondary Wrapped ((sum - 1) % 108) + 1
-		NumerologyAnalysis over108 = NumerologyEngine.analyze("109");
-		assertEquals(InputMode.NUMBER, over108.mode());
-		assertEquals(109, over108.compoundSum());
-		assertEquals(1, over108.rootNumber());
-		assertEquals(Integer.valueOf(1), over108.wrappedCompoundNumber());
-		assertNull(over108.wrappedCompoundReading());
+		// Sum > 108 in NAME mode -> Primary Root + Ruler AND Secondary Wrapped ((sum - 1) % 108) + 1
+		NumerologyAnalysis name109 = NumerologyEngine.analyze("PPPPPPPPPPPPPH"); // 13*8 + 5 = 109
+		assertEquals(InputMode.NAME, name109.mode());
+		assertEquals(109, name109.compoundSum());
+		assertEquals(1, name109.rootNumber());
+		assertEquals(Integer.valueOf(1), name109.wrappedCompoundNumber());
+		assertNull(name109.wrappedCompoundReading());
 
-		NumerologyAnalysis num142 = NumerologyEngine.analyze("142");
-		assertEquals(142, num142.compoundSum());
-		assertEquals(7, num142.rootNumber());
-		assertEquals(Integer.valueOf(34), num142.wrappedCompoundNumber());
-		assertNotNull(num142.wrappedCompoundReading());
-		assertEquals(34, num142.wrappedCompoundReading().number());
+		NumerologyAnalysis longName = NumerologyEngine.analyze("Global Enterprise Solutions Corporation");
+		assertEquals(InputMode.NAME, longName.mode());
+		assertEquals(145, longName.compoundSum());
+		assertEquals(1, longName.rootNumber());
+		assertEquals(Integer.valueOf(37), longName.wrappedCompoundNumber());
+		assertNotNull(longName.wrappedCompoundReading());
+		assertEquals(37, longName.wrappedCompoundReading().number());
+
+		// NUMBER mode: direct lookup only for ^[1-9]\d{0,2}$ in 1..108
+		NumerologyAnalysis num108 = NumerologyEngine.analyze("108");
+		assertEquals(InputMode.NUMBER, num108.mode());
+		assertEquals(108, num108.compoundSum());
+		assertEquals(9, num108.rootNumber());
+		assertNull(num108.wrappedCompoundNumber());
+
+		// NUMBER mode: > 108 sums ASCII digits (500 -> 5+0+0 = 5, 109 -> 1+0+9 = 10)
+		NumerologyAnalysis num500 = NumerologyEngine.analyze("500");
+		assertEquals(InputMode.NUMBER, num500.mode());
+		assertEquals(5, num500.compoundSum());
+		assertEquals(5, num500.rootNumber());
+		assertEquals(Planet.Mercury, num500.planetaryRuler());
+		assertNull(num500.wrappedCompoundNumber());
+
+		NumerologyAnalysis num109 = NumerologyEngine.analyze("109");
+		assertEquals(InputMode.NUMBER, num109.mode());
+		assertEquals(10, num109.compoundSum());
+		assertEquals(1, num109.rootNumber());
+		assertNull(num109.wrappedCompoundNumber());
+
+		// NUMBER mode: leading zeros (007 -> 0+0+7 = 7) and separated digits (49-65 -> 24)
+		NumerologyAnalysis num007 = NumerologyEngine.analyze("007");
+		assertEquals(InputMode.NUMBER, num007.mode());
+		assertEquals(7, num007.compoundSum());
+		assertEquals(7, num007.rootNumber());
+
+		NumerologyAnalysis numSep = NumerologyEngine.analyze("49-65");
+		assertEquals(InputMode.NUMBER, numSep.mode());
+		assertEquals(24, numSep.compoundSum());
+		assertEquals(6, numSep.rootNumber());
+
+		// Invalid calendar dates are rejected as INVALID_DATE (never fall back to NUMBER mode)
+		NumerologyAnalysis invalidDob = NumerologyEngine.analyze("31-02-1990");
+		assertEquals(InputMode.INVALID_DATE, invalidDob.mode());
+		assertEquals(0, invalidDob.compoundSum());
+		assertEquals(0, invalidDob.rootNumber());
+		assertNull(invalidDob.planetaryRuler());
+		assertNull(invalidDob.birthDayNumber());
+		assertNull(invalidDob.primaryCompoundReading());
+
+		NumerologyAnalysis invalidDob2 = NumerologyEngine.analyze("31-02-2006");
+		assertEquals(InputMode.INVALID_DATE, invalidDob2.mode());
+		assertEquals(0, invalidDob2.compoundSum());
+		assertNull(invalidDob2.primaryCompoundReading());
+
+		NumerologyAnalysis invalidIsoDob = NumerologyEngine.analyze("2006-02-31");
+		assertEquals(InputMode.INVALID_DATE, invalidIsoDob.mode());
+		assertEquals(0, invalidIsoDob.compoundSum());
 
 		// DOB Mode (Athirsta Vignanam p. 49: 17-10-1931 -> Birth Day 17/8, Destiny 23/5)
 		NumerologyAnalysis dob = NumerologyEngine.analyze("17-10-1931");
